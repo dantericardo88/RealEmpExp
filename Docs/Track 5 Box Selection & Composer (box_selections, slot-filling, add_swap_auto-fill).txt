@@ -1,0 +1,1252 @@
+TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+System to Ratify: TRACK 5 — Box Selection & Composer (Owns the weekly “fill my box” experience for Real Empanada subscribers. This machine manages the slot-filling UI where users select exactly N empanadas per delivery based on their plan size (12/24/36 slots), apply filters (spice, vegetarian, allergens exclude, kid-friendly, protein type), swap items, use auto-fill (“Chef’s picks” or preference-based), handle sold-out / low-stock warnings from the current menu window, and support add-ons outside the main slots. It enforces slot completion before checkout, provides real-time feedback on constraints, and emits final box selections to order creation and delivery provisioning.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract UI patterns, slot-filling mechanics, filter application, auto-fill heuristics, swap workflows, sold-out handling, and completion gating from OSS donors — never copy layouts, component code, styling, or exact interaction sequences.
+Donor-First Superpower Extraction: Prioritize donors with strong product grid + cart / slot completion flows, faceted filtering, auto-suggest / auto-fill, out-of-stock UX, and personalization in food/meal-kit / subscription contexts using Next.js + Supabase.
+Organ Metaphor: This is the “choice completion organ” — inputs: validated plan draft + current menu window + user preferences; outputs: completed box_selections ready for order creation.
+Mechanical Purity: Slot counts are strictly enforced; selections are atomic per change; sold-out items cannot be added; completion is binary (full or not).
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to slot-filling / fixed-quantity selection, faceted filtering (diet/allergens/spice), auto-fill / smart suggestions, swap / replace UX, sold-out / low-stock handling, add-on attachment, and completion gating in a Next.js + Supabase or headless commerce context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Fixed-slot / quantity-constrained selection UI (e.g., “choose exactly 8 items”)
+Multi-faceted filtering + exclusion (allergens, diet, spice, etc.)
+Auto-fill / smart suggestion / “fill for me” mechanics
+Swap / replace / edit selected items workflow
+Sold-out / unavailable item handling + alternatives提示
+
+Explicitly Allowed Donor Families:
+
+Headless commerce frontends with cart / meal builder (Medusa, Saleor, Vendure Next.js starters)
+Meal-kit / recipe subscription OSS frontends
+Next.js + Supabase e-commerce templates with product grid + filters
+Open-source food customization / basket builders
+MIT/Apache Next.js commerce examples with faceted selection
+Any permissive repo showing slot-based or quantity-locked composition
+
+Explicitly Forbidden Donors:
+
+Proprietary meal-kit builders (Fresh Prep, Goodfood, HelloFresh customization flows)
+Pure static product listings without quantity constraints
+Non-Next.js or non-commerce focused UIs
+Repos without visible filtering or completion gating
+Any donor focused only on open-cart without slot limits
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to slot-filling + filtering + auto-fill.
+
+medusajs/nextjs-starter-medusa (MIT)
+Why it matters: Strong product grid + cart composition with quantity limits.
+Superpowers: Faceted filtering, add-to-cart with constraints, sold-out handling, swap in cart.
+vercel/commerce (MIT – Next.js Commerce v2)
+Why it matters: Adaptable product selection + variant picker + cart flow.
+Superpowers: Multi-faceted filters, quantity-constrained selection, out-of-stock UX.
+saleor/react-storefront (or Saleor Next.js frontend forks)
+Why it matters: Advanced faceted product discovery + basket composition.
+Superpowers: Allergen/diet exclusion filters, auto-suggest, completion gating.
+vendure-ecommerce/storefront (MIT)
+Why it matters: TypeScript storefront with custom fields + filtering.
+Superpowers: Facet-based selection, add-on attachment, sold-out alternatives.
+supabase-community/supabase-commerce (various Next.js forks)
+Why it matters: Postgres-backed product grid + cart with filters.
+Superpowers: Tag/array filtering, quantity limits, real-time availability checks.
+blitz-js/blitz (examples with product builders)
+Why it matters: Prisma + Next.js with custom selection flows.
+Superpowers: Slot-like composition, auto-fill heuristics, swap UX.
+medusajs/medusa (admin + storefront patterns)
+Why it matters: Backend patterns for filtered product lists + cart rules.
+Superpowers: Sold-out flags, low-stock warnings, completion validation.
+open-saas-sh/open-saas (or similar Supabase SaaS frontends)
+Why it matters: Subscription-style customization + basket flows.
+Superpowers: Preference-based auto-fill, constraint enforcement.
+strapi/strapi (with e-commerce frontend plugins)
+Why it matters: Headless content + product filtering + basket composition.
+Superpowers: Custom facet filters, add-on logic, completion checks.
+directus/directus (with Next.js frontend examples)
+Why it matters: Instant API + rich filtering on product data.
+Superpowers: Dynamic facet generation, exclusion rules, real-time updates.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Slot-Filling & Quantity Constraint UI
+
+Fixed number of slots (N items required)
+Visual slot grid / progress indicator
+Completion gating (cannot proceed until full)
+
+Cluster B: Multi-Faceted Filtering & Exclusion
+
+Tag-based include/exclude (spice, vegetarian, allergens)
+Protein / diet / kid-friendly filters
+Real-time result updating on filter change
+
+Cluster C: Auto-Fill & Smart Suggestions
+
+“Fill for me” / Chef’s picks button
+Preference-profile-based auto-selection
+Balanced variety auto-fill rules
+
+Cluster D: Swap / Edit / Replace Workflow
+
+Click-to-swap selected item
+Drag-and-drop reordering (if grid)
+Remove + replace flow
+
+Cluster E: Sold-Out / Low-Stock & Alternatives
+
+Sold-out item blocking / gray-out
+Low-stock warnings
+Show alternatives / substitution prompt
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorSlot-Filling & QuantityMulti-Faceted FilteringAuto-Fill & SuggestionsSwap/Edit WorkflowSold-Out & Alternativesmedusajs/nextjs-starter-medusaXXXXXvercel/commerceXXXXsaleor/react-storefrontXXXXXvendure-ecommerce/storefrontXXXXsupabase-community/...commerceXXXblitz-js examplesXXXXmedusajs/medusa (patterns)XXXopen-saas / similar SaaSXXXstrapi e-commerce frontendsXXXdirectus Next.js examplesXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary UI flows copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the next link in the chain. 🚀3.3sFastPlease continue with step 2 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ is assigned a precise mandate (what it is permitted / required to do), prohibitions (what it must never do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic behavior, no overlap, and clean separation of concerns. This machine is the “choice completion” stage — it takes a validated plan draft + current menu window + user preferences and produces a complete, constraint-satisfying box_selections record ready for order creation.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Slot-Filling & Completion Mechanics
+
+Fixed number of slots based on plan size (exactly N selections required)
+Visual slot grid / progress bar / completion indicator
+Strict gating: cannot proceed until all slots filled
+
+Cluster B: Multi-Faceted Filtering & Exclusion
+
+Include/exclude filters (spice level, vegetarian/vegan, allergens, kid-friendly, protein type)
+Real-time result updating on filter toggle
+Exclusion priority (allergens > diet > spice)
+
+Cluster C: Auto-Fill & Smart Completion
+
+“Fill for me” / “Chef’s picks” / preference-based auto-fill
+Variety/balance rules (e.g., max 30% spicy, at least 2 vegetarian)
+Low-effort completion for decision-fatigued users
+
+Cluster D: Swap / Edit / Replace Workflow
+
+Select slot → swap with alternative SKU
+Remove item + re-fill slot
+Drag-and-drop reordering (if grid layout)
+
+Cluster E: Sold-Out / Low-Stock & Fallback Handling
+
+Block add of sold-out items
+Gray-out / warning on low-stock
+Prompt alternatives / substitution candidates
+Graceful degradation when menu has limited options
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Slot Manager & Completion Gate
+
+Mandate (may / must do):
+Initialize N slots based on plan size from validated draft
+Track filled vs empty slots
+Enforce exactly N selections (reject add when full, reject proceed when incomplete)
+Provide real-time completion percentage / visual progress
+Emit BoxCompletionStatus on every slot change
+
+Prohibitions (must not):
+Never perform filtering, auto-fill, or swap logic
+Never allow >N or duplicate SKUs unless permitted
+Never bypass completion gate
+Never modify menu availability or sold-out status
+
+Wiring:
+Input: validated plan draft (size N)
+Output: BoxCompletionStatus (filled_count, total_slots)
+Signals: BoxFull (when filled == N)
+
+
+Organ 2: Filter & Result Engine
+
+Mandate (may / must do):
+Apply multi-faceted filters (include/exclude) on current menu window SKUs
+Return filtered result set sorted by relevance / popularity
+Update results instantly on filter toggle
+Respect user exclusions (allergens > diet preferences)
+Emit FilteredResultsUpdated on filter change
+
+Prohibitions (must not):
+Never persist filter state beyond session
+Never modify underlying menu items or availability
+Never auto-select or fill slots
+Never show sold-out items in results
+
+Wiring:
+Input: current menu window + user filters + exclusions
+Output: FilteredResultsUpdated (result list, facet counts)
+Signals: FilterChanged (filter state snapshot)
+
+
+Organ 3: Auto-Fill & Suggestion Engine
+
+Mandate (may / must do):
+Execute “auto-fill” on user request or low-effort mode
+Apply rules: variety balance, preference match, avoid allergens
+Fill remaining slots with Chef’s picks or balanced selection
+Provide preview of auto-filled items before commit
+Emit AutoFillApplied on success
+
+Prohibitions (must not):
+Never fill with sold-out or unavailable SKUs
+Never override user-selected slots without explicit re-fill
+Never use non-menu-window SKUs
+Never persist auto-fill as final without user confirmation
+
+Wiring:
+Input: remaining slots + filtered results + user preferences
+Output: AutoFillApplied (list of added SKUs)
+Signals: AutoFillPreview (proposed fill list)
+
+
+Organ 4: Slot Editor & Swap Handler
+
+Mandate (may / must do):
+Allow user to select slot → swap with new SKU from filtered results
+Support remove + re-fill slot
+Handle drag-and-drop reordering if grid layout
+Validate swap (SKU available, not duplicate if forbidden)
+Emit SlotChanged on every edit
+
+Prohibitions (must not):
+Never allow swap with sold-out items
+Never permit >1 item per slot
+Never bypass slot count limits
+Never modify menu availability
+
+Wiring:
+Input: user edit actions + filtered results
+Output: SlotChanged (slot_index, sku_id or removed)
+Signals: SlotEditCompleted
+
+
+Organ 5: Availability & Constraint Checker
+
+Mandate (may / must do):
+Block add/swap of sold-out items
+Show low-stock warnings on hover/select
+Provide real-time availability status per SKU
+Emit AvailabilityConstraintViolation on blocked action
+Integrate with menu window sold-out flags
+
+Prohibitions (must not):
+Never modify availability counts (read-only from Menu/Inventory)
+Never auto-substitute (defer to separate flow)
+Never show sold-out items as selectable
+Never ignore low-stock warnings
+
+Wiring:
+Input: menu window availability + user action
+Output: AvailabilityConstraintViolation (if blocked)
+Signals: ItemStatusUpdated (for UI feedback)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Slot Manager & CompletionOrgan 2: Filter & Result EngineOrgan 3: Auto-Fill & SuggestionOrgan 4: Slot Editor & SwapOrgan 5: Availability & ConstraintA: Slot-Filling & CompletionXXXXB: Multi-Faceted FilteringXXC: Auto-Fill & Smart SuggestionsXD: Swap / Edit / ReplaceXXE: Sold-Out / Low-Stock HandlingXXXX
+This completes STEP 2. Organs are tightly scoped: Slot Manager owns completion truth, Filter owns result visibility, Auto-Fill owns smart completion, Slot Editor owns user edits, Availability owns constraint enforcement — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀2.3sFastPlease continue with step 3 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Box Selection & Composer machine to reinforce slot count integrity, real-time constraint enforcement, sold-out blocking, completion gating, and clean-room separation from menu availability truth and final order creation.
+Per-Organ Mandates & Prohibitions
+Organ 1: Slot Manager & Completion Gate
+MANDATE (must / may do):
+
+Initialize exactly N empty slots based on plan size (N = 12/24/36 from validated draft).
+Track which slots are filled (sku_id present) vs empty.
+Enforce strict N-selection rule: reject add when all slots full; reject proceed when any slot empty.
+Provide real-time filled count / completion percentage for progress UI.
+Allow slot reordering (if grid layout) via drag-and-drop.
+Emit BoxCompletionStatus after every slot change.
+Emit BoxFull when filled_count == N.
+
+PROHIBITIONS (must not):
+
+Never allow > N items or duplicate SKUs unless explicitly permitted by business rule.
+Never bypass completion check — proceed must be blocked until full.
+Never modify menu availability, sold-out flags, or inventory counts.
+Never auto-fill or suggest items (defer to Organ 3).
+Never persist selections outside box_selections table.
+Never expose internal slot state to other machines without completion.
+
+Organ 2: Filter & Result Engine
+MANDATE (must / may do):
+
+Apply user-selected filters (spice include/exclude, vegetarian/vegan, allergens exclude, kid-friendly, protein type).
+Return filtered list of available SKUs from current menu window.
+Update results in real-time on filter toggle/change.
+Prioritize exclusions (allergens > diet > spice) in result filtering.
+Provide facet counts (e.g., “12 vegetarian remaining”).
+Emit FilteredResultsUpdated after every filter change.
+
+PROHIBITIONS (must not):
+
+Never show sold-out or unavailable SKUs in filtered results.
+Never persist filter state beyond current session / box edit.
+Never auto-apply filters or selections.
+Never modify underlying menu_items or availability data.
+Never include add-ons in main slot results (separate section).
+Never bypass menu window validity (use only current/published window).
+
+Organ 3: Auto-Fill & Suggestion Engine
+MANDATE (must / may do):
+
+Execute auto-fill on user request (“Fill for me” / “Chef’s picks”).
+Fill remaining empty slots using rules: variety balance, preference profile match, avoid allergens, prioritize popular/seasonal items.
+Generate preview of proposed auto-fill selections before commit.
+Commit auto-fill only on user confirmation.
+Emit AutoFillApplied with final added SKUs.
+Support partial fill (fill only X remaining slots).
+
+PROHIBITIONS (must not):
+
+Never fill slots with sold-out / unavailable items.
+Never overwrite user-selected slots without explicit “re-fill all” or “fill remaining”.
+Never use SKUs outside current menu window.
+Never commit auto-fill without user confirmation.
+Never violate slot count (must not exceed N).
+Never apply add-ons during main auto-fill.
+
+Organ 4: Slot Editor & Swap Handler
+MANDATE (must / may do):
+
+Allow user to select any filled slot → open swap UI with filtered alternatives.
+Execute swap: remove old SKU → add new SKU (atomic operation).
+Support remove item (free slot) + optional re-fill.
+Support drag-and-drop slot reordering (if visual grid).
+Validate swap/add: SKU available, not duplicate (if rule applies), slot empty or replaced.
+Emit SlotChanged after every edit.
+
+PROHIBITIONS (must not):
+
+Never allow swap/add of sold-out or unavailable SKUs.
+Never permit duplicate SKUs in box unless explicitly allowed.
+Never bypass slot count limits during edit.
+Never modify menu availability or inventory.
+Never persist edits without atomicity (partial swap failure → rollback).
+Never allow add-ons in main slot editor (separate flow).
+
+Organ 5: Availability & Constraint Checker
+MANDATE (must / may do):
+
+Block add/swap actions for sold-out SKUs (reject immediately).
+Show real-time low-stock warnings on hover/select.
+Provide per-SKU availability status (available / low / sold-out) from current window.
+Emit AvailabilityConstraintViolation on blocked action attempt.
+Integrate with menu window sold-out / low-stock flags.
+Log blocked attempts for analytics.
+
+PROHIBITIONS (must not):
+
+Never modify availability counts or sold-out status (read-only).
+Never auto-substitute or choose alternatives (defer to separate flow).
+Never show sold-out items as selectable options.
+Never ignore low-stock thresholds.
+Never bypass availability checks for admin/testing.
+Never allow add when remaining ≤ 0.
+
+GLOBAL MANDATES (entire machine):
+
+All slot changes (add/swap/remove/auto-fill) must generate audit_events entry with user_id, action, box_id, slot_index, sku_id, before/after state, payload_hash.
+Slot count must be strictly enforced: exactly N selections at completion.
+Sold-out items must be unselectable at all times.
+Completion gate must be binary: full or not full — no partial proceed.
+All operations must respect current menu window only (no cross-window mixing).
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor UI/code — only pattern-derived implementations.
+No silent add/swap of unavailable items.
+No bypassing of completion requirement for checkout.
+No exposure of internal availability numbers to users (only status flags).
+No persistence of incomplete boxes as orders.
+
+This completes STEP 3. Constitutional boundaries for the Box Selection & Composer are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀2.5sFastPlease continue with step 4 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: slot counts are strictly enforced, selections are atomic where required, sold-out blocking is deterministic, and all state transitions are verifiable and produce defined signals.
+Per-Organ States, Operations, Signals
+Organ 1: Slot Manager & Completion Gate
+STATES:
+
+Initialized
+Invariant: N slots created (N = plan size); all slots empty; filled_count = 0.
+Partial
+Invariant: 0 < filled_count < N; no duplicates (if rule applies); no sold-out items present.
+Complete
+Invariant: filled_count = N; all slots valid; no sold-out items.
+Overfull (transient error)
+Invariant: Attempted > N (rejected immediately); never persisted.
+
+OPERATIONS:
+
+initializeSlots(plan_size)
+Inputs: plan_size (12|24|36)
+Outputs: slots array (empty)
+Pre: Validated plan draft
+Post: Creates N empty slot objects; emits BoxInitialized.
+addToSlot(slot_index, sku_id)
+Inputs: slot_index, sku_id
+Pre: slot_index < N; slot empty; sku available
+Post: Assigns sku_id to slot; increments filled_count; emits SlotFilled.
+removeFromSlot(slot_index)
+Inputs: slot_index
+Pre: slot filled
+Post: Clears sku_id; decrements filled_count; emits SlotEmptied.
+checkCompletion()
+Inputs: None
+Outputs: { isComplete: bool, filled_count: int }
+Pre: None
+Post: Returns current status; emits BoxCompletionStatus.
+
+SIGNALS:
+
+Output: BoxInitialized (box_id, total_slots, timestamp)
+Output: SlotFilled (box_id, slot_index, sku_id, timestamp)
+Output: SlotEmptied (box_id, slot_index, timestamp)
+Output: BoxCompletionStatus (box_id, filled_count, total_slots, is_complete, timestamp)
+Output: BoxFull (box_id, timestamp)
+
+Organ 2: Filter & Result Engine
+STATES:
+
+NoFilters
+Invariant: All filters off; showing full available menu.
+Filtered
+Invariant: At least one filter active; result set reduced accordingly.
+EmptyResults
+Invariant: No matching SKUs after filters (valid outcome).
+
+OPERATIONS:
+
+applyFilters(filter_state)
+Inputs: filter_state { spice: [...], allergens_exclude: [...], diet: [...], etc. }
+Pre: Current menu window
+Post: Queries menu_items → applies include/exclude → returns filtered list + facets; emits FilteredResultsUpdated.
+clearFilters()
+Inputs: None
+Post: Resets to full menu view; emits FilteredResultsUpdated.
+
+SIGNALS:
+
+Output: FilteredResultsUpdated (box_id, result_count, facet_counts, timestamp)
+
+Organ 3: Auto-Fill & Suggestion Engine
+STATES:
+
+Idle
+Invariant: No auto-fill in progress.
+Generating
+Invariant: Computing fill proposal.
+PreviewReady
+Invariant: Proposal generated; waiting for commit.
+Committed
+Invariant: Auto-fill applied to box.
+
+OPERATIONS:
+
+generateAutoFill(box_id, remaining_slots)
+Inputs: box_id, remaining_slots
+Pre: Slots exist; menu window valid
+Post: Selects SKUs per rules (variety, preferences, avoid allergens); returns preview list; emits AutoFillPreview.
+commitAutoFill(box_id, preview_list)
+Inputs: box_id, preview_list
+Pre: Preview accepted by user
+Post: Assigns SKUs to empty slots; emits AutoFillApplied.
+
+SIGNALS:
+
+Output: AutoFillPreview (box_id, proposed_skus: array, timestamp)
+Output: AutoFillApplied (box_id, filled_slots: array, timestamp)
+
+Organ 4: Slot Editor & Swap Handler
+STATES:
+
+Idle
+Invariant: No edit in progress.
+EditingSlot
+Invariant: One slot selected for swap/remove.
+SwapPreview
+Invariant: New SKU proposed for slot.
+
+OPERATIONS:
+
+swapSlot(box_id, slot_index, new_sku_id)
+Inputs: box_id, slot_index, new_sku_id
+Pre: Slot filled; new_sku available; not duplicate
+Post: Replaces sku_id; emits SlotSwapped.
+removeSlot(box_id, slot_index)
+Inputs: box_id, slot_index
+Pre: Slot filled
+Post: Clears sku_id; emits SlotRemoved.
+reorderSlots(box_id, new_order)
+Inputs: box_id, new_order (array of slot indices)
+Pre: All slots valid
+Post: Reorders slots; emits SlotsReordered.
+
+SIGNALS:
+
+Output: SlotSwapped (box_id, slot_index, old_sku_id, new_sku_id, timestamp)
+Output: SlotRemoved (box_id, slot_index, removed_sku_id, timestamp)
+Output: SlotsReordered (box_id, new_order, timestamp)
+
+Organ 5: Availability & Constraint Checker
+STATES:
+
+AllAvailable
+Invariant: All menu SKUs available.
+SomeLowStock
+Invariant: At least one low-stock SKU.
+SomeSoldOut
+Invariant: At least one sold-out SKU.
+
+OPERATIONS:
+
+checkSkuAvailability(sku_id, window_id)
+Inputs: sku_id, window_id
+Outputs: { status: 'available'|'low'|'soldout', remaining?: int }
+Pre: Current window
+Post: Returns current status.
+validateAddOrSwap(box_id, sku_id)
+Inputs: box_id, sku_id
+Pre: Action attempted
+Post: If sold-out → reject → emit AvailabilityConstraintViolation.
+
+SIGNALS:
+
+Output: AvailabilityConstraintViolation (box_id, sku_id, reason, timestamp)
+Output: ItemStatusUpdated (sku_id, status, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀2.3sFastPlease continue with step 5 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 5: FAILURES & HALTS
+Objective: Catalog the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve slot count integrity, sold-out blocking, completion gating, and no silent over-selection or invalid box states. All failures must be logged to audit_events with severity, never result in proceeding with incomplete boxes, overfilled slots, or sold-out items, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Add/Swap Sold-Out Item Attempt
+Trigger: User tries to add or swap into a sold-out SKU.
+Effect: Action blocked; slot unchanged.
+Handling: Immediate rejection; emit AvailabilityConstraintViolation; show “Sold out – try another” message; log attempt with sku_id.
+Overfill Attempt (Race or Bug)
+Trigger: Concurrent adds try to exceed N slots (e.g., two tabs adding last slot).
+Effect: One succeeds, others must be rejected to prevent >N.
+Handling: Use optimistic lock (version) or advisory lock → reject excess; emit OverfillRejected; log conflict with box_id.
+Incomplete Box Proceed Attempt
+Trigger: User clicks “Review & Checkout” with filled_count < N.
+Effect: Proceed blocked; CTA disabled or error modal.
+Handling: Emit CompletionViolation; highlight empty slots; log attempt.
+Auto-Fill Failure (No Valid Candidates)
+Trigger: Auto-fill requested but insufficient available SKUs after filters/allergens.
+Effect: Partial or no fill; preview shows warning.
+Handling: Return partial fill + message (“Could only fill X slots – add manually”); emit AutoFillPartial; log remaining unfilled.
+Swap with Invalid SKU
+Trigger: Swap proposed with unavailable / duplicate (if forbidden) SKU.
+Effect: Swap rejected; slot unchanged.
+Handling: Emit SwapRejected; show error (“Item unavailable”); log sku_id.
+Filter Results Empty After Constraints
+Trigger: Strict filters (e.g., exclude all allergens + vegan only) → no results.
+Effect: Empty grid; user stuck.
+Handling: Show helpful message (“No items match – try removing filters”); emit EmptyResultsWarning; suggest reset filters.
+Concurrent Edit Conflict
+Trigger: Two tabs editing same box; one commits swap while other is open.
+Effect: Second tab may overwrite or see stale state.
+Handling: Optimistic lock → reject stale save; emit ConflictDetected; force reload of latest box state.
+Low-Stock Race (Item Goes Low/Sold-Out Mid-Session)
+Trigger: User views item as available → during selection it becomes sold-out (another user took last).
+Effect: Add/swap fails at commit.
+Handling: Re-check availability on commit → reject if changed; emit StatusChangedMidSession; notify user.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Slot Manager & Completion Gate
+
+Halt if filled_count > N persisted (integrity violation) — immediate rollback + block further adds.
+Halt on repeated overfill attempts (>5 in 60s from same user → potential abuse).
+
+Organ 2: Filter & Result Engine
+
+Halt if filter computation fails persistently (>3 retries) after filter change.
+Halt on empty results persisting after multiple filter resets (possible menu depletion).
+
+Organ 3: Auto-Fill & Suggestion Engine
+
+Halt if auto-fill generates invalid SKUs (sold-out, unavailable).
+Halt on repeated generation failures (>5 in short period).
+
+Organ 4: Slot Editor & Swap Handler
+
+Halt if swap succeeds but slot count becomes inconsistent.
+Halt on repeated swap rejections from same slot (>10 → stuck UI).
+
+Organ 5: Availability & Constraint Checker
+
+Halt if availability check returns inconsistent state (sold-out but still shown selectable).
+Halt on repeated violation attempts (>10 in 60s from same box).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Optimistic Lock Rejection & Reload
+Applies to: concurrent edits, stale add/swap.
+Mechanism: version column + WHERE version = expected → reject stale → reload latest box_selections; emit ConflictDetected.
+Atomic Rollback on Failure
+Applies to: add/swap failures, auto-fill partial commit.
+Mechanism: Wrap in transaction → rollback on violation; emit ActionRejected; preserve prior state.
+User-Guided Fallback
+Applies to: empty results, auto-fill failure.
+Mechanism: Show message + “Reset filters” / “Add manually” CTA; log reset attempts.
+Session Re-sync
+Applies to: mid-session status change (sold-out race).
+Mechanism: On commit failure → force refresh box state from DB; emit StatusChangedMidSession; notify user.
+Critical Integrity Halt
+Applies to: overfill persisted, invalid SKUs in box.
+Mechanism: Emit CriticalHalt → block checkout → force box reset to last valid state; log severity HIGH; notify support.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, user_id, box_id, slot_index/sku_id where applicable. No failure is allowed to result in incomplete boxes proceeding to checkout, overfilled states, or sold-out items being selected.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of box integrity and user experience.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀1.9sFastPlease continue with step 6 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (box_id, slot_index, sku_id, timestamp, user_id), and route only through defined channels to maintain separation and deterministic completion.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+BoxInitialized
+Schema: { box_id: uuid, total_slots: int, user_id: uuid, timestamp: iso8601 }
+Invariant: Emitted exactly once per box; total_slots = plan size.
+SlotFilled
+Schema: { box_id: uuid, slot_index: int, sku_id: uuid, timestamp: iso8601 }
+Invariant: slot_index < total_slots; sku_id valid.
+SlotEmptied
+Schema: { box_id: uuid, slot_index: int, removed_sku_id: uuid, timestamp: iso8601 }
+Invariant: slot_index was previously filled.
+BoxCompletionStatus
+Schema: { box_id: uuid, filled_count: int, total_slots: int, is_complete: bool, timestamp: iso8601 }
+Invariant: filled_count ≤ total_slots; is_complete = (filled_count == total_slots).
+FilteredResultsUpdated
+Schema: { box_id: uuid, result_count: int, facet_counts: object, timestamp: iso8601 }
+Invariant: result_count ≥ 0; emitted after filter change.
+AutoFillApplied
+Schema: { box_id: uuid, filled_slots: array<{slot_index, sku_id}>, timestamp: iso8601 }
+Invariant: No sold-out SKUs; does not exceed remaining slots.
+SlotSwapped
+Schema: { box_id: uuid, slot_index: int, old_sku_id: uuid, new_sku_id: uuid, timestamp: iso8601 }
+Invariant: new_sku_id valid and available.
+AvailabilityConstraintViolation
+Schema: { box_id: uuid, sku_id: uuid, reason: string, timestamp: iso8601 }
+Invariant: reason from predefined codes (e.g., 'sold_out', 'low_stock_blocked').
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Slot Manager & Completion Gate) → all other organs: BoxInitialized (initial broadcast)
+Organ 1 → downstream (Review & Checkout): BoxFull / BoxCompletionStatus
+Organ 2 (Filter & Result Engine) → Organ 1: FilteredResultsUpdated (for UI refresh)
+Organ 2 → Organ 3: FilteredResultsUpdated (for auto-fill candidates)
+Organ 2 → Organ 4: FilteredResultsUpdated (for swap alternatives)
+Organ 3 (Auto-Fill & Suggestion Engine) → Organ 1: AutoFillApplied (adds to slots)
+Organ 3 → Organ 5: AutoFillApplied (triggers availability re-check)
+Organ 4 (Slot Editor & Swap Handler) → Organ 1: SlotFilled / SlotEmptied / SlotSwapped (updates slot state)
+Organ 4 → Organ 5: SlotSwapped / add attempt (triggers availability check)
+Organ 5 (Availability & Constraint Checker) → Organ 1: AvailabilityConstraintViolation (blocks add/swap)
+Organ 5 → Organ 4: AvailabilityConstraintViolation (blocks swap)
+Organ 5 → Organ 3: AvailabilityConstraintViolation (blocks auto-fill candidates)
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Validated Plan Draft + Current Menu Window] ──► [Organ 1: Slot Manager & Completion Gate]
+                                                    │
+                                                    ├─► BoxInitialized ──► [Organ 2,3,4,5] (broadcast)
+                                                    │
+                                                    └─► BoxCompletionStatus ──► UI / downstream
+
+User filter changes ──► [Organ 2: Filter & Result Engine]
+                                                    │
+                                                    └─► FilteredResultsUpdated ──► UI + Organ 3 + Organ 4
+
+Auto-fill request ──► [Organ 3: Auto-Fill & Suggestion Engine]
+                                                    │
+                                                    ├─► AutoFillApplied ──► Organ 1 (fill slots)
+                                                    │
+                                                    └─► AutoFillApplied ──► Organ 5 (re-check)
+
+User edit/swap/remove ──► [Organ 4: Slot Editor & Swap Handler]
+                                                    │
+                                                    ├─► SlotFilled / SlotEmptied / SlotSwapped ──► Organ 1 (update count)
+                                                    │
+                                                    └─► SlotSwapped / add attempt ──► Organ 5 (validate)
+
+Availability checks ──► [Organ 5: Availability & Constraint Checker]
+                                                    │
+                                                    └─► AvailabilityConstraintViolation ──► Organ 1 + Organ 4 + Organ 3 (block action)
+Critical Paths (must never break):
+
+Box init → BoxInitialized → filters load → user selects → slot filled → completion status updates
+Auto-fill request → preview generated → user confirms → AutoFillApplied → slots updated → completion status
+Swap attempt → availability check → if ok → SlotSwapped → completion status; if sold-out → violation → blocked
+Last slot filled → BoxFull emitted → proceed enabled to review/checkout
+
+Global Wiring Invariants:
+
+All slot-mutating signals originate from user interaction or confirmed auto-fill only.
+BoxCompletionStatus acts as the primary heartbeat for UI gating and checkout readiness.
+No organ directly modifies another organ’s internal state — only through signals or shared box_selections record (write guarded by ownership/atomicity).
+Signals include box_id + slot_index + sku_id for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration point with Review & Checkout clearly defined via BoxFull / BoxCompletionStatus.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀3.5sFastPlease continue with step 7 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every slot initialization, selection/add/swap/remove, filter change, auto-fill execution, completion status transition, constraint violation, and failure condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full box composition replay, completion traceability, sold-out blocking auditability, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every slot mutation (add, swap, remove, auto-fill commit) must produce an audit_events entry containing:
+actor_id (user_id), action (add|swap|remove|auto_fill), target (box_id + slot_index), before_snapshot (previous sku_id or null), after_snapshot (new sku_id or null), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related slot_index / sku_id context.
+All constraint violations / blocked actions (sold-out add, overfill attempt) must include: error_code, input_hash, violation_details (sku_id, reason), user_ip_hash.
+Box_selections records must be immutable after completion (append-only changes via triggers preventing UPDATE after is_complete=true).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Slot Manager & Completion Gate
+
+Slots initialization: audit_events + snapshot of N empty slots.
+Every slot fill / empty: audit_events + slot_index + sku_id before/after + filled_count delta.
+Completion status change: audit_events + filled_count + is_complete bool.
+Overfill attempt: rejection entry + attempted sku_id + ConflictDetected flag.
+
+Organ 2: Filter & Result Engine
+
+Filter application: audit_events + filter_state snapshot + result_count + facet_counts.
+Empty results: audit_events + filter_state + EmptyResultsWarning emitted.
+Filter reset / clear: audit_events + before/after filter state.
+
+Organ 3: Auto-Fill & Suggestion Engine
+
+Auto-fill generation: audit_events + input (remaining slots + preferences) + proposed list + AutoFillPreview.
+Auto-fill commit: audit_events + committed skus + slot_indices filled + AutoFillApplied.
+Partial auto-fill: audit_events + reason (insufficient candidates) + filled vs remaining count.
+
+Organ 4: Slot Editor & Swap Handler
+
+Swap execution: audit_events + slot_index + old_sku_id → new_sku_id + SwapSuccess / SwapRejected.
+Remove: audit_events + slot_index + removed_sku_id.
+Reorder: audit_events + before/after order array + SlotsReordered.
+
+Organ 5: Availability & Constraint Checker
+
+Every add/swap validation: audit_events + sku_id + status check result + AvailabilityConstraintViolation if blocked.
+Sold-out / low-stock display: observability log (ItemStatusUpdated) with sku_id + status.
+Repeated violation attempts: audit_events + escalation note if > threshold.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No box_selections row has filled_count > plan_size (N) at any point.
+No slot contains a sold-out SKU from the current menu window (trigger prevents).
+Every completed box (is_complete=true) has exactly N distinct SKUs (no duplicates unless allowed).
+All slot changes are logged with before/after snapshots in audit_events.
+No incomplete box (filled_count < N) has a corresponding order creation signal.
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Every AvailabilityConstraintViolation is followed by no slot mutation for that sku_id.
+Box completion status is consistent with actual filled slots (DB assertion).
+Auto-fill never introduces sold-out SKUs (pre-check invariant).
+No box proceeds to checkout without BoxFull signal in audit_events.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Box Completion Flow
+
+Initialize box → manual fill all slots → verify BoxFull emitted → proceed enabled.
+Evidence: Full audit_events trace + slot snapshots + BoxCompletionStatus progression.
+Pass if: All signals in order; exactly N slots filled; no sold-out items.
+
+Gate 2: Constraint & Sold-Out Enforcement
+
+Attempt add/swap sold-out item → blocked → AvailabilityConstraintViolation logged.
+Attempt overfill → rejected → OverfillRejected logged.
+Evidence: audit_events rejection entries + no slot mutation.
+Pass if: All violations blocked, audited, state preserved.
+
+Gate 3: Auto-Fill Integrity
+
+Request auto-fill → preview generated → commit → verify slots filled, no sold-out items.
+Insufficient candidates → partial fill + warning.
+Evidence: AutoFillPreview + AutoFillApplied + audit_events + filled_count match.
+Pass if: No invalid SKUs; completion status correct.
+
+Gate 4: Failure & Concurrent Edit Coverage
+
+Simulate concurrent edit race → conflict detected → stale save rejected.
+Trigger empty results, auto-fill failure, mid-session sold-out race.
+Evidence: ConflictDetected / AvailabilityConstraintViolation + reload logs.
+Pass if: All failures handled; no corruption or invalid state persisted.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM box_selections WHERE filled_count > plan_size → 0
+SELECT COUNT(*) FROM box_selections WHERE is_complete=true AND EXISTS (SELECT 1 FROM menu_items WHERE sku_id = ANY(slots) AND sold_out=true) → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no incomplete boxes have checkout signals.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Performance & Load Consistency
+
+Simulate 100 concurrent slot adds/swaps → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: audit_events timestamps + race-free outcomes + completion accuracy.
+Pass if: No overfill, no sold-out leakage under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify slot integrity, completion correctness, and constraint enforcement.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀1.9sFastPlease continue with step 8 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, slot count integrity, sold-out blocking, auto-fill correctness, swap atomicity, completion gating, failure resilience, concurrent edit handling, and adversarial resilience for the Box Selection & Composer machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, races, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Slot Initialization & Completion Gating
+
+Initialize box with plan size 24 → verify exactly 24 empty slots created, filled_count=0, completion=false.
+Manually fill all 24 slots → verify BoxFull emitted, is_complete=true, proceed enabled.
+Fill 23 slots → attempt proceed → blocked, CompletionViolation logged, empty slot highlighted.
+Fill 24 slots → remove one → completion=false, proceed re-disabled.
+Reorder slots (drag-and-drop) → verify new order persisted, completion status unchanged.
+
+Category B: Filtering & Result Correctness
+
+Apply spice=medium + vegetarian → verify filtered results exclude spicy/non-veg, facet counts accurate.
+Exclude all allergens present in menu → verify empty results + helpful message shown.
+Toggle filters rapidly → verify results update in <300ms, no stale data.
+Clear all filters → verify full menu restored, facet counts reset.
+Filter with sold-out items → verify none appear in results.
+
+Category C: Auto-Fill & Suggestion Correctness
+
+Request auto-fill with 12 empty slots → verify 12 items filled, variety balanced, no sold-out.
+Auto-fill with strict filters (vegan only) → partial fill if insufficient + warning message.
+Auto-fill after manual selection → fills only remaining slots, preserves user choices.
+Preview auto-fill → verify proposed list shown before commit.
+Commit auto-fill → slots updated, AutoFillApplied emitted, completion status correct.
+
+Category D: Swap, Remove & Edit Workflow
+
+Fill slot 1 → swap with different SKU → verify old removed, new added, SlotSwapped emitted.
+Remove item from slot → verify slot empty, filled_count decremented, SlotEmptied emitted.
+Attempt swap to sold-out item → blocked, SwapRejected logged.
+Attempt duplicate SKU swap (if forbidden) → rejected with error.
+Reorder slots → verify new order saved, SlotsReordered emitted.
+
+Category E: Sold-Out / Low-Stock & Constraint Handling
+
+Attempt add sold-out SKU → blocked immediately, AvailabilityConstraintViolation emitted.
+Hover low-stock item → warning shown, no add blocked yet.
+Mid-session sold-out (another user takes last) → commit fails, StatusChangedMidSession emitted.
+Add low-stock item → warning logged, add succeeds.
+Attempt add when box full → rejected, OverfillRejected logged.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass concurrent adds (simulate 200 rapid add attempts on same box) → only valid adds succeed, excess rejected, no overfill, OverfillRejected logged.
+Sold-out race (user views item available → another user exhausts it → user tries add) → commit-time check fails, StatusChangedMidSession emitted.
+Filter spam (toggle 100+ filters in 5s) → throttled or debounced, UI responsive, no infinite loop.
+Auto-fill abuse (repeated auto-fill requests) → rate-limited, AutoFillPartial or error returned.
+Swap tampering (force swap to unavailable SKU via dev tools) → server-side validation rejects, SwapRejected logged.
+Incomplete box force proceed (script clicks checkout) → server-side gate blocks, CompletionViolation logged.
+Concurrent tab conflict (edit slot in tab A, swap in tab B) → stale tab rejected, ConflictDetected, reload latest.
+Menu depletion stress (menu has only 10 items, plan size 36) → auto-fill partial + warning, manual fill required, no invalid state.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Completion Flow
+
+Initialize → filter → manual/auto-fill → swap → complete → BoxFull emitted.
+Evidence: Full audit_events trace + slot snapshots + completion progression.
+Pass if: Exactly N slots filled, no sold-out items, proceed enabled only at end.
+
+Gate 2: Constraint & Sold-Out Enforcement
+
+Attempt add/swap sold-out, overfill, incomplete proceed → all blocked.
+Evidence: AvailabilityConstraintViolation / OverfillRejected / CompletionViolation logs.
+Pass if: All violations rejected, state unchanged, audited.
+
+Gate 3: Auto-Fill & Suggestion Integrity
+
+Auto-fill full box + partial + commit → verify correct slots filled, no sold-out.
+Evidence: AutoFillPreview + AutoFillApplied + filled_count match.
+Pass if: No invalid SKUs, completion correct.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–7 + concurrent race, mid-session sold-out.
+Evidence: ConflictDetected / StatusChangedMidSession + rejection logs.
+Pass if: All failures handled, no corruption or invalid state persisted.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no overfill, no sold-out in box, completion accurate).
+
+Gate 6: Performance & Load Consistency
+
+150 concurrent add/swap actions → verify atomicity, median latency <400ms, no deadlocks.
+Evidence: audit_events timestamps + race-free outcomes + completion accuracy.
+Pass if: No overfill, no sold-out leakage under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀4.2sFastPlease continue with step 9 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching slot count enforcement, sold-out blocking, completion gating, or auto-fill rules) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent add/swap, correct auto-fill variety balance edge cases, harden against malformed SKU add attempts, add missing audit logging on constraint violations or auto-fill partials, add Prometheus metrics (completion rate, average slots filled manually vs auto, sold-out block rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, slot enforcement rule, sold-out blocking, or completion gating logic from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional filter dimension (e.g., “gluten-free” as a toggle), introduce optional “max spicy per box” user preference that influences auto-fill, add new auto-fill strategy variant (e.g., “maximize variety” vs “maximize preference match”) selectable by user, extend swap UI with one new suggestion source (e.g., “similar spice level”).
+Preconditions: New features must be optional, have zero impact on existing slot count rules, sold-out blocking, completion gating, or signal schemas. Must not relax any constraint (e.g., cannot allow >N slots, cannot permit sold-out adds). Full re-run of Gates 1–6 required, including all invariant assertions. New options must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Next.js patch/minor, Supabase client patch, add new UI library patch for drag-and-drop, add new index on box_selections for faster completion queries.
+Preconditions: Must maintain identical behavior for all existing flows, validations, signals, and UI states (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & user-experience micro-additions
+Allowed changes: Add inline tooltips on sold-out items, add visual progress ring for completion, increase audit_events granularity (e.g., add client_user_agent_hash on add/swap), add slow-auto-fill alert threshold.
+Preconditions: Purely additive — no change to core logic, slot enforcement, sold-out rules, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to slot count enforcement (N slots strict), sold-out blocking, completion gating, or auto-fill irreversibility.
+Relaxation of any constraint (e.g., allowing incomplete boxes to proceed, permitting sold-out adds).
+Introduction of post-completion box modifications.
+Any change that would require downstream machines (Review & Checkout, Order Manager, Delivery Scheduler) to adapt their signal consumption or box interpretation.
+Any change to auto-fill rules that could allow sold-out items or violate variety mandates.
+Any in-place migration that could orphan incomplete boxes, corrupt slot counts, or allow invalid boxes to reach checkout.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing from strict N slots to soft limit, relaxing sold-out rules).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track5-box-composer-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, box history preserved (append-only changes).
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Review & Checkout and Order creation (same BoxFull / completion signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for A/B testing (e.g., alternative auto-fill algorithm in shadow mode).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > 0, or persistent invalid/incomplete boxes proceeding to checkout.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (overfilled box, sold-out item selected, incomplete box proceeded).
+Any change applied that falls outside the allowed evolution surface without a new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Evidence of box tampering or mass invalid proceeds.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass sold-out items added or incomplete boxes reaching checkout.
+Evidence of slot count corruption or overfill persisted.
+Action: Immediate block of new box composer sessions, rollback to last valid version, force re-authentication of affected users, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving slot integrity, sold-out enforcement, completion gating, and deterministic user choice while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 5. 🚀3.9sFastPlease continue with step 10 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Box Selection & Composer machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 5 — Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in slot count integrity, sold-out blocking, completion gating, and separation from menu availability truth (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent over-selection, invalid boxes, or sold-out leakage allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, race conditions, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Box Selection & Composer machine for the Real Empanada subscription system.
+All implementations — whether in Next.js components, slot grid logic, filter handlers, auto-fill rules, or completion gating — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+blocking of new box composer sessions,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced re-authentication of affected user sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Review & Checkout, Order Manager, Delivery Scheduler) may consume only the defined output signals (BoxFull, BoxCompletionStatus) and the completed box_selections read interface; they must never reach into transient editing state, bypass completion gating, or assume mutable selections post-completion.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 5 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 6 (e.g., Delivery Slot & Scheduler, Subscription Orchestrator, or another from your original inventory)
+Start the corresponding UX Harvest track for the box composer UI (slot grid, filters, auto-fill button, sold-out warnings, swap modal)
+Request a consolidated summary / signal-flow overview across Tracks 1–5 (Identity → Catalog → Menu/Inventory → Plan Draft → Box Selection)
+Move toward high-level implementation notes, Supabase box_selections schema sketch, or slot-filling component pseudocode based on the five ratified machines
+
+The core user choice organ is now fully locked and constitutionally secure. Ready for your next direction. 🚀2sFastPlease continue with step 11 of 11 for Track 5 Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)TITAN HARVEST TRACK 5: Box Selection & Composer (box_selections, slot-filling, add/swap/auto-fill)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (slot grid state management, filter composition, auto-fill selection heuristics, swap atomicity flows, sold-out guard checks, completion gating logic) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, component names, state shapes, hook names, file structures, or styling from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/nextjs-starter-medusa
+Superpowers used: Product grid + cart composition with quantity limits, faceted filtering, sold-out handling
+Metacode patterns (pseudo-functions):
+
+initializeCartSlots(quantity) → create array of N empty slots → set filled=0 → emit initialized
+addItemToCart(productId, slotIndex) → check slot empty && product available → assign product → increment filled → emit slot filled
+checkCartCompletion() → if filled === N → emit complete else emit partial
+
+Donor 2: vercel/commerce
+Superpowers used: Multi-faceted filters, quantity-constrained selection, out-of-stock UX
+Metacode patterns:
+
+applyProductFilters(filterState) → compose query → include tags @> array → exclude allergens @> array → return filtered list + facet counts → emit results updated
+attemptAddToCart(productId) → if product.stock <= 0 → reject → emit constraint violation else proceed
+
+Donor 3: saleor/react-storefront
+Superpowers used: Faceted product discovery, basket composition, alternatives提示
+Metacode patterns:
+
+generateAutoFillProposal(remainingSlots, preferences) → sort products by match score → take top N → return preview list → emit preview
+swapBasketItem(oldItemId, newItemId) → if newItem available → replace atomically → emit swapped else reject
+
+Donor 4: vendure-ecommerce/storefront
+Superpowers used: Custom fields filtering, add-on attachment, sold-out alternatives
+Metacode patterns:
+
+validateBasketItemAdd(itemId) → check stock > 0 && !already_in_basket (if unique) → else raise violation → emit violation
+commitAutoFill(previewList) → batch insert items → update filled count → emit applied
+
+Donor 5: supabase-community/supabase-commerce
+Superpowers used: Postgres-backed product grid + cart with filters, real-time availability
+Metacode patterns:
+
+watchAvailabilityChanges() → subscribe to menu_items changes → on sold_out update → emit status changed
+checkAndFillSlot(slotIndex, skuId) → optimistic UI update → server validation → if ok persist else rollback UI → emit status
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Slot-Filling & Completion Mechanics
+
+initializeCartSlots() + checkCartCompletion() (Donor 1)
+commitAutoFill() batch + filled count update (Donor 4)
+
+Cluster B: Multi-Faceted Filtering & Exclusion
+
+applyProductFilters() include/exclude composition (Donor 2)
+Real-time result + facet update pattern (Donor 2)
+
+Cluster C: Auto-Fill & Smart Completion
+
+generateAutoFillProposal() score + top N selection (Donor 3)
+Preview → commit flow (Donor 3, 4)
+
+Cluster D: Swap / Edit / Replace Workflow
+
+swapBasketItem() atomic replace (Donor 3)
+checkAndFillSlot() optimistic + server validation (Donor 5)
+
+Cluster E: Sold-Out / Low-Stock & Fallback Handling
+
+attemptAddToCart() stock <=0 rejection (Donor 2)
+watchAvailabilityChanges() real-time sold-out emit (Donor 5)
+Violation emit on blocked action (Donor 2, 5)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Allowing add/swap of sold-out items via client-only check (no server re-validation).
+Permitting >N items via race or missing completion gate.
+Auto-filling sold-out items due to stale availability cache.
+No atomicity on swap → partial failure leaves inconsistent slots.
+Persisting incomplete boxes as orders (violates completion mandate).
+Showing sold-out items in filtered results (no real-time exclusion).
+No logging of blocked attempts → untraceable user friction.
+Infinite auto-fill loop on insufficient menu items (no partial handling).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 5 — Box Selection & Composer is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+Next possible moves:
+
+Begin TRACK 6 (e.g., Delivery Slot & Scheduler, Subscription Orchestrator, Billing & Payment Processor, or another from the original 18-machine inventory)
+Start the parallel UX Harvest track for the box composer UI (slot grid, filters, auto-fill button, sold-out warnings, swap modal)
+Request a consolidated summary / signal-flow overview across Tracks 1–5 (Identity → Catalog → Menu/Inventory → Plan Draft → Box Selection)
+Move toward high-level implementation notes, Supabase box_selections schema sketch, or slot-filling transaction pseudocode based on the five ratified machines
+
+Let me know how you would like to proceed — the subscription flywheel is now very robustly defined.

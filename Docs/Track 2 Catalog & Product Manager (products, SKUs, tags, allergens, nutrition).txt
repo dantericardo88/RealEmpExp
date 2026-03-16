@@ -1,0 +1,1276 @@
+TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+System to Ratify: TRACK 2 — Catalog & Product Manager (Manages the master product catalog for Real Empanada subscription service. This machine owns the definition, versioning, and availability metadata of empanada SKUs, including names, descriptions, pricing base, tags (spice level, vegetarian, kid-friendly, etc.), allergen flags, nutritional information (calories, macros per serving), images/metadata references, and active/inactive status. It provides read-optimized access for menu windows, box composer filtering, and frontend PDP views. It enforces immutability of core SKU attributes after creation, supports soft deletes/versions for historical pricing/nutrition accuracy, and integrates with inventory availability signals without owning stock logic.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only architectural patterns, schema idioms, filtering/tagging strategies, nutritional data models, and catalog versioning patterns from OSS donors — never copy table schemas, code, or UI directly.
+Donor-First Superpower Extraction: Prioritize donors with strong product/catalog primitives in headless commerce, food/meal delivery, or subscription contexts using Supabase/Postgres.
+Organ Metaphor: This is the "source of truth organ" for product identity — inputs: admin creation/update; outputs: immutable SKU views, tag/filter indexes, nutrition/allergen facts.
+Mechanical Purity: SKU definitions are deterministic, versioned, and queryable only through defined interfaces; no runtime mutation of published attributes.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos and headless commerce projects) that demonstrate superpowers relevant to a robust, filterable, nutrition/allergen-aware product catalog in a Supabase/Postgres + Next.js context. Focus on systems that handle SKU-level granularity, rich metadata (tags, attributes, nutrition facts), filtering/indexing patterns, versioning/soft-deletes, and read-optimized access for subscription/menu selection.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Product/SKU schema with tags, variants, attributes, nutrition/allergens
+Efficient filtering & faceted search (spice, diet, allergens, protein)
+Versioning or history for pricing/nutrition changes
+Soft-delete/archive patterns for discontinued items
+Read-optimized views/materialized views for menu composition
+
+Explicitly Allowed Donor Families:
+
+Headless commerce platforms (Medusa, Saleor, Vendure forks)
+Supabase/Postgres-based e-commerce/SaaS starters with product catalogs
+Food/meal-kit OSS (open-source recipe/subscription systems)
+Next.js + Supabase commerce templates with rich metadata
+MIT/Apache-licensed product management modules
+Drizzle/Postgres schema examples for e-commerce/food catalogs
+
+Explicitly Forbidden Donors:
+
+Proprietary food delivery catalogs (yumba.ca, Fresh Prep, HelloFresh APIs)
+Non-Postgres stacks (Firebase Firestore catalogs, MongoDB-only)
+Outdated monoliths without modern schema patterns
+Repos without visible product metadata handling
+Any donor focused only on cart/checkout without catalog depth
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to food/subscription catalog needs.
+
+medusajs/medusa (MIT)
+Why it matters: Full headless commerce with strong product + variant + metadata model.
+Superpowers: Product + variant schema, tags, metadata JSONB, attribute filtering, soft-delete, publish/unpublish.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Advanced product model with attributes, variants, rich metadata.
+Superpowers: Product attributes (allergen/nutrition as custom attrs), faceted search, product versioning, channel-based availability.
+vendure-ecommerce/vendure (MIT)
+Why it matters: TypeScript-first headless with excellent custom fields.
+Superpowers: Custom fields for nutrition/allergens, facet values, product option groups, asset references, history plugin.
+supabase-community/supabase-commerce (various forks, MIT-like)
+Why it matters: Supabase-specific commerce starters with product tables.
+Superpowers: Postgres product schema + tags array, RLS for admin vs public, JSONB metadata for nutrition.
+medusajs/nextjs-starter-medusa (MIT)
+Why it matters: Next.js + Medusa integration showing catalog read patterns.
+Superpowers: Product listing with filters, tag-based queries, metadata exposure.
+vercel/commerce (MIT – Next.js Commerce v2)
+Why it matters: Adaptable product schema across backends.
+Superpowers: Normalized product model, variant handling, attributes for dietary/allergens.
+blitz-js/blitz (examples with product catalog – MIT)
+Why it matters: Prisma + Next.js patterns for rich entities.
+Superpowers: Prisma schema for products with tags relation, nutrition model.
+strapi/strapi (with food/recipe plugins – MIT)
+Why it matters: Headless CMS patterns for content-rich products.
+Superpowers: Component-based nutrition/allergen fields, tags plugin, draft/publish workflow.
+directus/directus (GPL-3 – extensions)
+Why it matters: Instant API on Postgres with rich field types.
+Superpowers: JSON fields for nutrition, relations for allergens, filtering API.
+supabase/supabase/examples (e.g., e-commerce starter forks)
+Why it matters: Official/community Postgres patterns.
+Superpowers: Array of tags/allergens, JSONB nutrition facts, materialized views for menu.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Core SKU & Metadata Model
+
+Product + SKU/variant separation
+JSONB or structured fields for nutrition (calories, protein, fat, carbs)
+Array or relation for tags/allergens
+Description, base_price, images array
+
+Cluster B: Filtering & Faceting
+
+Tag-based filtering (spice:mild, diet:vegetarian)
+Allergen exclusion queries
+Multi-faceted search (protein + low-calorie)
+Read-optimized views/materialized
+
+Cluster C: Versioning & Immutability
+
+Soft-delete/archive instead of hard delete
+Price/history table or snapshot on menu window
+Publish/unpublish status
+Change tracking for nutrition updates
+
+Cluster D: Admin vs Public Access
+
+RLS separating admin CRUD from public read
+Draft/published states
+Admin-only metadata fields
+
+Cluster E: Integration Readiness
+
+Asset/image references (not storage)
+Availability signal hooks (for menu windows)
+Exportable catalog views for frontend
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorCore SKU & MetadataFiltering & FacetingVersioning & ImmutabilityAdmin vs Public AccessIntegration Readinessmedusajs/medusaXXXXXsaleor/saleorXXXXXvendure-ecommerce/vendureXXXXXsupabase-community/...commerceXXXXmedusajs/nextjs-starter-medusaXXXvercel/commerceXXXblitz-js/blitz (examples)XXXstrapi/strapi (food plugins)XXXXdirectus/directusXXXXsupabase/examplesXXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready to continue the chain. 🚀2.1sFastPlease continue with step 2 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a small number of tightly scoped organs that encapsulate those clusters. Each organ receives a clear mandate (what it is allowed / required to do), prohibitions (what it must never do), and wirings (inputs it receives, outputs/signals it emits). The design enforces separation: this machine owns product definition and metadata truth, but never owns inventory counts, menu window availability, pricing overrides, or subscription-specific logic.
+1. SUPERPOWER CLUSTERS (refined and consolidated into 5 clusters from Step 1)
+Cluster A: Core Product & SKU Identity Model
+
+Product entity with name, description, base_price, status (draft/active/archived)
+SKU/variant level granularity (different fillings/sizes/flavors)
+Structured or JSONB fields for nutrition facts (calories, protein, fat, carbs per serving)
+Allergen array/relation (nuts, dairy, gluten, etc.)
+Image/asset references (URLs or IDs)
+
+Cluster B: Rich Metadata & Classification
+
+Tags array or relation (spice:mild/medium/spicy, diet:vegetarian/vegan, kid-friendly, chef-pick)
+Custom attributes / key-value metadata (freezer life, reheat instructions, portion count)
+Multi-lingual or localized description support (future-proof)
+Categorization / collection grouping (breakfast, party, classic)
+
+Cluster C: Filtering, Faceting & Read Optimization
+
+Efficient tag/allergen/protein filtering queries
+Faceted navigation patterns (spice AND diet NOT allergen)
+Read-optimized views or materialized views for menu composer
+Searchable full-text on name/description/tags
+
+Cluster D: Immutability, Versioning & Lifecycle
+
+Soft-delete / archive instead of hard delete
+Immutable snapshots of nutrition/pricing at time of menu creation
+Publish/draft workflow (admin-only)
+Change history / audit trail for attribute updates
+
+Cluster E: Access Control & Integration Boundaries
+
+RLS separating admin CRUD from public/anonymous read
+Public read interface (no sensitive admin fields)
+Signals for catalog changes (new SKU, attribute updated)
+No direct writes from frontend or subscription flows
+
+2. PROPOSED ORGANS (5 organs – one per cluster for maximum boundary clarity)
+Organ 1: Product & SKU Registry
+
+Mandate (may / must do):
+Create, read, update, soft-delete product and SKU records
+Define base attributes (name, desc, base_price, status)
+Store structured nutrition facts and allergen arrays
+Maintain image/asset references
+Enforce SKU uniqueness within product
+
+Prohibitions (must not):
+Never store real-time inventory counts or availability
+Never apply subscription-specific pricing or discounts
+Never expose admin-only metadata to public reads
+Never mutate published SKUs without versioning/snapshot
+
+Wiring:
+Input: Admin create/update events
+Output: ProductCreated / ProductUpdated signals
+Signals: CatalogChange (sku_id, change_type)
+
+
+Organ 2: Metadata & Classification Engine
+
+Mandate (may / must do):
+Attach / manage tags, categories, custom attributes
+Validate tag values against controlled vocabulary
+Support multi-value tags (spice + diet + protein)
+Allow admin to define new tag types (future)
+
+Prohibitions (must not):
+Never override core SKU fields (name, nutrition)
+Never filter or query inventory/menu windows
+Never expose classification logic to subscription rules
+
+Wiring:
+Input: Tag/attribute assignment from admin
+Output: MetadataUpdated signal (if impacts filtering)
+Signals: TagsAssigned (sku_id, tags_added)
+
+
+Organ 3: Catalog Query & Filter Surface
+
+Mandate (may / must do):
+Provide read-optimized queries for filtering (tags, allergens exclude, nutrition ranges)
+Expose public catalog view (active SKUs only)
+Support faceted counts (how many vegetarian, how many spicy)
+Use materialized views or indexes for performance
+
+Prohibitions (must not):
+Never write or mutate data
+Never include draft/unpublished SKUs in public results
+Never join with inventory or menu_window tables
+
+Wiring:
+Input: Filter parameters from box composer / frontend
+Output: Paginated/filtered SKU list + facets
+Signals: CatalogQueried (for observability only)
+
+
+Organ 4: Lifecycle & Immutability Guard
+
+Mandate (may / must do):
+Enforce publish/draft transitions (admin only)
+Create immutable snapshots on publish (nutrition/price freeze)
+Soft-delete (archive) discontinued SKUs
+Log attribute changes to audit_events
+
+Prohibitions (must not):
+Never allow direct update of published nutrition/pricing
+Never delete records physically
+Never expose snapshot logic to read surface
+
+Wiring:
+Input: Publish / archive commands (admin)
+Output: ProductPublished / ProductArchived signals
+Signals: SnapshotCreated (sku_id, version)
+
+
+Organ 5: Access & RLS Boundary
+
+Mandate (may / must do):
+Define and enforce RLS policies (public read vs admin write)
+Hide admin-only fields (cost, supplier notes) from public
+Allow anonymous read of active catalog
+Support row-level filtering by status
+
+Prohibitions (must not):
+Never bypass RLS in any operation
+Never grant write access to non-admin roles
+Never expose internal versioning fields publicly
+
+Wiring:
+Input: Query context (auth role)
+Output: Filtered result set
+Signals: AccessDenied (if violation attempted)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Product & SKU RegistryOrgan 2: Metadata & ClassificationOrgan 3: Catalog Query & FilterOrgan 4: Lifecycle & ImmutabilityOrgan 5: Access & RLS BoundaryA: Core Product & SKU IdentityXXB: Rich Metadata & ClassificationXXC: Filtering, Faceting & Read Opt.XXD: Versioning & ImmutabilityXXE: Access Control & IntegrationXXX
+This completes STEP 2. Organs are tightly scoped: Registry owns truth, Query owns read performance, Lifecycle owns immutability, Access owns security — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ rules). Chain continues. 🚀2sFastPlease continue with step 3 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Catalog & Product Manager machine to reinforce immutability, separation of concerns, data minimization, and clean-room integrity.
+Per-Organ Mandates & Prohibitions
+Organ 1: Product & SKU Registry
+MANDATE (must / may do):
+
+Create new Product records with required fields (name, description, status='draft').
+Create one or more SKUs under a Product (unique SKU code, variant-specific name, base_price).
+Store structured nutrition facts per SKU (calories, protein_g, fat_g, carbs_g, serving_size_g).
+Maintain allergen array per SKU (standardized codes: nuts, dairy, gluten, soy, eggs, etc.).
+Store image references (array of public URLs or storage paths) and alt text.
+Allow admin to update draft SKUs (name, nutrition, allergens, images).
+Soft-delete (set status='archived') discontinued SKUs.
+Generate immutable SKU identifier on creation (never changeable).
+
+PROHIBITIONS (must not):
+
+Never store or update real-time inventory quantity or availability.
+Never apply dynamic pricing, discounts, or subscription multipliers.
+Never join with menu_windows, delivery_slots, or subscription tables.
+Never allow non-admin roles to create or update SKUs.
+Never physically delete records (only soft-archive).
+Never expose internal cost/supplier fields in any read path.
+Never mutate nutrition/allergens on published (status='active') SKUs without versioning.
+Never generate SKU codes that are not globally unique within the catalog.
+
+Organ 2: Metadata & Classification Engine
+MANDATE (must / may do):
+
+Attach / remove tags from SKUs (controlled vocabulary: spice:mild, diet:vegetarian, etc.).
+Validate tag values against predefined enums or lookup table.
+Support multi-tag assignment (e.g., spicy + beef + kid-friendly).
+Store custom key-value attributes (freezer_days: 90, reheat_minutes: 15).
+Allow admin to define new tag categories (future extension).
+Emit MetadataUpdated signal when tags/attributes change on active SKU.
+
+PROHIBITIONS (must not):
+
+Never override or duplicate core fields (name, nutrition, allergens).
+Never filter, search, or expose inventory/menu data.
+Never allow tags to contain free-text user input (must be validated).
+Never expose classification rules or tag definitions to public reads.
+Never remove required tags without admin intent.
+Never use tags for pricing or availability logic.
+
+Organ 3: Catalog Query & Filter Surface
+MANDATE (must / may do):
+
+Provide paginated list of active SKUs with applied filters (tags include/exclude, allergens exclude, nutrition ranges).
+Return faceted counts (e.g., count of vegetarian, count of <400 cal).
+Support full-text search on name + description + tags.
+Use materialized views or indexes for <200ms response on common filters.
+Expose only public fields (no cost, no supplier, no draft SKUs).
+Support anonymous reads for catalog browsing.
+
+PROHIBITIONS (must not):
+
+Never perform writes or updates.
+Never include draft, archived, or unpublished SKUs in results.
+Never join with inventory, menu_windows, or user-specific tables.
+Never cache results beyond standard Postgres query planner.
+Never expose admin-only metadata in query results.
+Never allow filter parameters to bypass RLS.
+
+Organ 4: Lifecycle & Immutability Guard
+MANDATE (must / may do):
+
+Transition SKU status: draft → active (publish), active → archived.
+Create immutable snapshot of nutrition, price, allergens on publish (for menu windows).
+Prevent updates to published core attributes (nutrition, allergens, base_price).
+Log all status changes and attribute modifications to audit_events.
+Enforce publish requires complete nutrition/allergens filled.
+Allow admin to revert to draft (rare, audited).
+
+PROHIBITIONS (must not):
+
+Never allow direct update of published nutrition/allergens/pricing.
+Never physically delete records.
+Never auto-archive based on sales or time (defer to admin).
+Never expose snapshot internals in public reads.
+Never bypass audit logging on lifecycle events.
+Never change SKU identifier after creation.
+
+Organ 5: Access & RLS Boundary
+MANDATE (must / may do):
+
+Define RLS policies: public read → active SKUs only + public fields.
+Admin write → full access to all fields and status transitions.
+Hide internal fields (supplier_id, cost_price, notes) from non-admin.
+Enforce row-level filtering by status='active' for anonymous/public.
+Support service_role overrides only for admin console (audited).
+Log attempted unauthorized access to audit_events.
+
+PROHIBITIONS (must not):
+
+Never disable RLS on any table.
+Never grant write access to customer/anonymous roles.
+Never expose cost/supplier data in public views.
+Never allow client-side bypass of RLS.
+Never relax status filter for public queries.
+Never use service_role in routine frontend queries.
+
+GLOBAL MANDATES (entire machine):
+
+All SKU changes (create/update/publish) must generate audit_events entry with actor, diff, timestamp, payload_hash.
+Nutrition and allergen data must be mandatory on publish (enforced at transition).
+All public reads must respect RLS and return only active SKUs.
+Base_price stored in smallest currency unit (cents) with currency code.
+Allergen and tag values must use standardized, controlled vocabularies.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor schemas/code — only pattern-derived implementations.
+No runtime mutation of published SKU core attributes (nutrition, allergens, name).
+No storage of user-generated content in catalog fields.
+No silent failures — all constraint violations logged and signaled.
+No exposure of Supabase service_role key in client bundles or routine server code.
+
+This completes STEP 3. Constitutional boundaries for the Catalog & Product Manager are now explicitly frozen at the rule level.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀2sFastPlease continue with step 4 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite, discrete states each organ can occupy (with invariants that must always hold true in that state), and catalog the deterministic operations each organ exposes or performs. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This ensures the machine remains mechanical: no side effects outside defined wirings, no implicit decisions, everything verifiable and deterministic.
+Per-Organ States, Operations, Signals
+Organ 1: Product & SKU Registry
+STATES:
+
+Draft
+Invariant: status = 'draft'; all fields editable; no snapshots exist; not visible in public catalog.
+Active
+Invariant: status = 'active'; core attributes (nutrition, allergens, base_price) immutable; snapshot exists; visible in public queries.
+Archived
+Invariant: status = 'archived'; no longer appears in active catalog; historical reads still possible; no further updates allowed except admin revert.
+Error / Incomplete
+Invariant: required fields missing or validation failed; cannot transition to Active; flagged for admin.
+
+OPERATIONS:
+
+createProduct(name, description, base_currency)
+Inputs: name (string), description (text), base_currency ('CAD')
+Outputs: product_id
+Pre: name unique, admin authenticated
+Post: Inserts product row with status='draft'; emits ProductCreated.
+createSKU(product_id, variant_name, nutrition_json, allergens_array)
+Inputs: product_id, variant_name, nutrition (JSONB), allergens (array)
+Pre: Product in Draft; nutrition complete; allergens validated
+Post: Inserts SKU row; generates unique sku_code; emits SKUCreated.
+updateDraftSKU(sku_id, fields)
+Inputs: sku_id, fields (partial: nutrition, allergens, images, etc.)
+Pre: status='draft'; admin authenticated
+Post: Updates row; emits SKUUpdated (draft).
+getSKU(sku_id, context)
+Inputs: sku_id, context ('public' | 'admin')
+Outputs: SKU row (filtered by RLS)
+Pre: None
+Post: Returns redacted version if public.
+
+SIGNALS:
+
+Output: ProductCreated (product_id, timestamp)
+Output: SKUCreated (sku_id, product_id, timestamp)
+Output: SKUUpdated (sku_id, changed_fields, timestamp)
+
+Organ 2: Metadata & Classification Engine
+STATES:
+
+Unclassified
+Invariant: No tags or custom attributes attached.
+Classified
+Invariant: At least one tag present; all tags valid per vocabulary.
+StaleClassification
+Invariant: Transient: tags exist but vocabulary updated (rare); flagged for review.
+
+OPERATIONS:
+
+assignTags(sku_id, tags_array)
+Inputs: sku_id, tags_array (validated)
+Pre: SKU exists; admin authenticated
+Post: Upserts tags relation/array; emits TagsAssigned.
+removeTags(sku_id, tags_to_remove)
+Inputs: sku_id, tags_to_remove
+Pre: Tags exist on SKU
+Post: Removes specified tags; emits TagsRemoved.
+setCustomAttribute(sku_id, key, value)
+Inputs: sku_id, key (string), value (any JSON serializable)
+Pre: Key allowed; admin authenticated
+Post: Upserts in metadata JSONB; emits AttributeSet.
+
+SIGNALS:
+
+Output: TagsAssigned (sku_id, tags_added, timestamp)
+Output: TagsRemoved (sku_id, tags_removed, timestamp)
+Output: AttributeSet (sku_id, key, timestamp)
+
+Organ 3: Catalog Query & Filter Surface
+STATES:
+
+Ready
+Invariant: Indexes/views up-to-date; queries return consistent active SKUs.
+Stale
+Invariant: Catalog changed but materialized view not refreshed (transient).
+EmptyResult
+Invariant: No matching SKUs after filters (valid outcome).
+
+OPERATIONS:
+
+listActiveSKUs(filters, pagination)
+Inputs: filters (tags_include, tags_exclude, allergens_exclude, nutrition_min/max, search_term), page, limit
+Outputs: { skus: array, total_count, facets: { tag: count, ... } }
+Pre: None (public allowed)
+Post: Returns only active SKUs; facets computed.
+getFacets(filters)
+Inputs: partial filters
+Outputs: Facet counts (e.g., vegetarian: 42, spicy: 18)
+Pre: None
+Post: Aggregates over active catalog.
+
+SIGNALS:
+
+Output: CatalogQueried (filter_hash, result_count, timestamp) — observability only
+
+Organ 4: Lifecycle & Immutability Guard
+STATES:
+
+DraftPending
+Invariant: SKU in draft; no snapshot.
+Published
+Invariant: Snapshot exists; core fields frozen; status='active'.
+Archived
+Invariant: status='archived'; snapshot retained; no edits.
+
+OPERATIONS:
+
+publishSKU(sku_id)
+Inputs: sku_id
+Pre: status='draft'; nutrition/allergens complete; admin authenticated
+Post: Creates immutable snapshot; sets status='active'; emits ProductPublished.
+archiveSKU(sku_id, reason)
+Inputs: sku_id, reason (text)
+Pre: admin authenticated
+Post: Sets status='archived'; emits ProductArchived.
+createSnapshot(sku_id)
+Inputs: sku_id (internal)
+Pre: Called on publish
+Post: Inserts frozen copy of nutrition, price, allergens into snapshot table.
+
+SIGNALS:
+
+Output: ProductPublished (sku_id, snapshot_id, timestamp)
+Output: ProductArchived (sku_id, reason, timestamp)
+
+Organ 5: Access & RLS Boundary
+STATES:
+
+Enforced
+Invariant: All queries filtered by RLS; public sees only active/public fields.
+AdminOverride
+Invariant: Service role used; full access; audited.
+ViolationDetected
+Invariant: Attempted bypass logged; query denied.
+
+OPERATIONS:
+
+applyPublicView(query)
+Inputs: Base query
+Outputs: RLS-filtered result
+Pre: None
+Post: Excludes drafts, archives, internal fields.
+checkAdminAccess(context)
+Inputs: Auth context
+Outputs: Boolean (full access)
+Pre: Route requires admin
+Post: True if role allows; emits AccessDenied otherwise.
+
+SIGNALS:
+
+Output: AccessDenied (actor_id, resource, reason, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit boundaries and signals routed only through defined wirings.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀1.9sFastPlease continue with step 5 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve auditability, immutability, and no silent state corruption. All failures are logged to audit_events with severity, actor, payload_hash, and never result in partial/inconsistent catalog data.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Incomplete Publish Attempt
+Trigger: publishSKU called but nutrition facts missing required fields or allergens array empty.
+Effect: Transition blocked; SKU remains in draft.
+Handling: Emit PublishFailed signal; return validation error to admin; log detailed missing fields to audit_events.
+Duplicate SKU Code Collision
+Trigger: createSKU with sku_code that already exists (race or manual error).
+Effect: Insert fails due to unique constraint.
+Handling: Catch constraint violation; emit DuplicateDetected; suggest auto-generated alternative; log attempt.
+Invalid Tag / Attribute Assignment
+Trigger: assignTags with value not in controlled vocabulary or malformed custom key.
+Effect: Assignment rejected; tags not updated.
+Handling: Validate pre-insert; return error; emit ValidationFailed; log rejected values.
+Snapshot Creation Failure
+Trigger: publishSKU but snapshot insert fails (timeout, constraint, DB error).
+Effect: Publish aborted; SKU stays draft; no frozen version created.
+Handling: Rollback transaction; emit SnapshotFailed; retry once (if transient); escalate to dead-letter if persistent.
+Query Performance Degradation / Timeout
+Trigger: listActiveSKUs with complex filters on large catalog (>10k SKUs) without proper indexes.
+Effect: Query exceeds 5s → 504-like response.
+Handling: Log slow query to audit_events; emit QueryTimeout; fallback to paginated base query without facets.
+RLS Bypass Attempt Detected
+Trigger: Query attempts to access draft/archived/internal fields without admin role.
+Effect: RLS returns zero rows or error.
+Handling: Log AccessDenied with query hash; emit SecurityViolation; no data leak.
+Orphan Snapshot or Stale Metadata
+Trigger: SKU archived but snapshot retained; or tags reference deleted vocabulary entry.
+Effect: Historical inconsistency (rare).
+Handling: Admin reconciliation view flags orphans; emit IntegrityWarning; no auto-cleanup.
+Mass Update Race Condition
+Trigger: Multiple admins updating same draft SKU concurrently.
+Effect: Last write wins (Postgres default).
+Handling: Use optimistic locking (version column) → reject stale updates; emit ConflictDetected; return current version to admin.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Product & SKU Registry
+
+Halt if createSKU succeeds but nutrition/allergens insert fails (partial SKU).
+Halt on repeated duplicate sku_code attempts (>5 in 60s from same actor → potential abuse).
+
+Organ 2: Metadata & Classification Engine
+
+Halt if >10 consecutive invalid tag assignments from admin (malformed input or vocab drift).
+Halt on foreign key violation to tag vocabulary (inconsistent state).
+
+Organ 3: Catalog Query & Filter Surface
+
+Halt if materialized view refresh fails persistently (>3 attempts) after catalog change.
+Halt on repeated query timeouts (>5 in 5 min) → flag for index/optimization.
+
+Organ 4: Lifecycle & Immutability Guard
+
+Halt if publish succeeds but snapshot creation fails (immutability broken).
+Halt on attempted update of active SKU core fields (nutrition/allergens/base_price) — immediate rejection + critical log.
+
+Organ 5: Access & RLS Boundary
+
+Halt if RLS policy appears disabled (row count anomaly on public query).
+Halt on repeated AccessDenied from service_role context (misuse pattern).
+
+3. RECOVERY PATHS (global – deterministic and auditable)
+
+Transaction Rollback + Retry (transient DB errors)
+Applies to: snapshot creation, tag insert, SKU update.
+Mechanism: Wrap in transaction; retry up to 3 times with exponential backoff; log each attempt; dead-letter after max retries.
+Admin Reconciliation Queue
+Applies to: incomplete publish, orphan snapshots, stale metadata.
+Mechanism: Dead-letter table + admin console view; one-click retry/fix (e.g., force publish after filling fields); all actions audited.
+Optimistic Concurrency Rejection
+Applies to: concurrent draft updates.
+Mechanism: version column + WHERE version = expected → if conflict return current state + error; admin resolves manually.
+Index / View Refresh Trigger
+Applies to: materialized view staleness after publish/archive.
+Mechanism: Postgres NOTIFY/LISTEN or cron job → refresh on CatalogChange signal; log refresh success/failure.
+Critical Halt Escalation
+Applies to: immutability violations, RLS anomalies.
+Mechanism: Emit CriticalHalt signal → block public catalog reads until admin clears; force sign-out of affected admin sessions if tampering suspected; open incident ticket via notification_jobs.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, and actor_id. No failure results in inconsistent visible catalog (e.g., partial publish never succeeds).
+This completes STEP 5. Failure surface is fully bounded, deterministic, and auditable.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀1.9sFastPlease continue with step 6 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a clean dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking. Signals are immutable once emitted, include traceability (sku_id, timestamp, actor), and route only through defined channels to maintain mechanical separation.
+1. SIGNAL CONTRACTS (core signals – 6–9 total)
+
+ProductCreated
+Schema: { product_id: uuid, name: string, timestamp: iso8601, actor_id: uuid }
+Invariant: Emitted exactly once per product; name is non-empty.
+SKUCreated
+Schema: { sku_id: uuid, product_id: uuid, variant_name: string, timestamp: iso8601, actor_id: uuid }
+Invariant: sku_id globally unique; emitted only on successful insert.
+SKUUpdated
+Schema: { sku_id: uuid, changed_fields: string[], timestamp: iso8601, actor_id: uuid }
+Invariant: changed_fields non-empty; only emitted for draft SKUs.
+ProductPublished
+Schema: { sku_id: uuid, snapshot_id: uuid, timestamp: iso8601, actor_id: uuid }
+Invariant: Emitted only on successful publish + snapshot; core fields frozen.
+ProductArchived
+Schema: { sku_id: uuid, reason: string, timestamp: iso8601, actor_id: uuid }
+Invariant: reason non-empty; SKU no longer appears in active queries.
+TagsAssigned / TagsRemoved
+Schema: { sku_id: uuid, tags_added | tags_removed: string[], timestamp: iso8601, actor_id: uuid }
+Invariant: tags valid per vocabulary; emitted only on change.
+AttributeSet
+Schema: { sku_id: uuid, key: string, timestamp: iso8601, actor_id: uuid }
+Invariant: key allowed; value not sensitive.
+CatalogChange
+Schema: { change_type: 'create'|'update'|'publish'|'archive'|'metadata', sku_id: uuid | null, timestamp: iso8601 }
+Invariant: Emitted for any event that may require view refresh or downstream notification.
+AccessDenied
+Schema: { actor_id: uuid, resource: string, reason: string, timestamp: iso8601 }
+Invariant: reason from predefined codes (e.g., 'status_not_active', 'field_internal').
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Product & SKU Registry) → Organ 4 (Lifecycle & Immutability Guard): SKUUpdated (draft only)
+Organ 1 → Organ 3 (Catalog Query & Filter Surface): CatalogChange (create/update)
+Organ 1 → downstream machines (Menu & Inventory Manager): ProductCreated / SKUCreated
+Organ 1 → downstream: CatalogChange
+Organ 2 (Metadata & Classification Engine) → Organ 3: CatalogChange (tags/attributes changed → potential re-filter)
+Organ 2 → Organ 1: MetadataUpdated (if affects core record – rare)
+Organ 2 → downstream (Box Composer): CatalogChange
+Organ 4 (Lifecycle & Immutability Guard) → Organ 1: Publish command → triggers snapshot
+Organ 4 → Organ 3: CatalogChange (publish/archive)
+Organ 4 → downstream (Menu & Inventory Manager): ProductPublished / ProductArchived
+Organ 5 (Access & RLS Boundary) → audit_events: AccessDenied
+Organ 5 → all query operations: Enforces filtering on inputs to Organ 3
+Organ 3 (Catalog Query & Filter Surface) → audit_events: CatalogQueried (observability only – no downstream dependency)
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Admin Console] ──► [Organ 1: Product & SKU Registry]
+                     │
+                     ├─► SKUCreated / ProductCreated ──► [Downstream: Menu & Inventory Manager]
+                     │
+                     ├─► SKUUpdated (draft) ──► [Organ 4: Lifecycle & Immutability Guard]
+                     │
+                     └─► CatalogChange ──► [Organ 3: Catalog Query & Filter Surface]
+
+[Admin Console] ──► [Organ 2: Metadata & Classification Engine]
+                     │
+                     └─► TagsAssigned / AttributeSet ──► CatalogChange ──► [Organ 3]
+
+[Admin Console] ──► [Organ 4: Lifecycle & Immutability Guard]
+                     │
+                     ├─► publish / archive command ──► Organ 1 (update status + snapshot)
+                     │
+                     └─► ProductPublished / ProductArchived ──► [Downstream: Menu & Inventory Manager]
+                     │
+                     └─► CatalogChange ──► [Organ 3]
+
+[Frontend / Box Composer] ──► [Organ 3: Catalog Query & Filter Surface]
+                                 │
+                                 └─► filtered results (RLS enforced by Organ 5)
+                                 │
+                                 └─► CatalogQueried ──► audit_events (observability)
+
+[All operations] ──► [Organ 5: Access & RLS Boundary] ──► AccessDenied ──► audit_events
+Critical Paths (must be unbreakable):
+
+Admin create SKU → SKUCreated → downstream menu readiness
+Draft → publish → ProductPublished + snapshot → CatalogChange → query surface reflects active SKU
+Archive → ProductArchived → CatalogChange → SKU disappears from public queries
+Tag change on active SKU → CatalogChange → facets potentially updated (after view refresh)
+Any attempted unauthorized access → AccessDenied → logged, no data leak
+
+Global Wiring Invariants:
+
+All write-triggered signals originate from admin-authenticated context only.
+CatalogChange acts as the primary fan-out signal for downstream reactivity (menu windows, box composer cache invalidation).
+No organ directly queries another organ’s tables — only through public query surface (Organ 3) or signals.
+Signals include actor_id for full audit traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within machine, and integration points with downstream machines clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀25.4sFastPlease continue with step 7 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every state transition, operation execution, signal emission, lifecycle event, and failure condition across this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full historical replay, forensic traceability, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every write operation (create/update/publish/archive/assign tags) must produce an audit_events entry containing:
+actor_id (admin user), action (operation name), target (product_id or sku_id), before_snapshot (JSONB diff if applicable), after_snapshot (JSONB diff), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and delivery status (emitted / failed).
+All failures / validation rejections must include: error_code, input_hash, validation_details (missing fields, invalid values), stack_trace (server-side).
+Snapshots created on publish must be immutable (append-only table with row-level immutability via triggers preventing updates).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Product & SKU Registry
+
+Product creation: audit_events + full row snapshot at insert time.
+SKU creation: audit_events + nutrition/allergens JSONB snapshot + generated sku_code.
+Draft update: audit_events with before/after diff of changed fields.
+Get operation (public): query log entry with filter params + result_count (for observability).
+
+Organ 2: Metadata & Classification Engine
+
+Tag assignment/removal: audit_events + before/after tags array snapshot.
+Custom attribute set: audit_events + key-value pair before/after.
+Validation failure: audit_events + rejected values + reason code.
+
+Organ 3: Catalog Query & Filter Surface
+
+Every listActiveSKUs call: observability log (CatalogQueried) with filter_hash, result_count, execution_time_ms.
+Facet computation: log if >500ms (slow query indicator).
+Timeout / error: audit_events + query params + error details.
+
+Organ 4: Lifecycle & Immutability Guard
+
+Publish: audit_events + snapshot_id + before/after status + validation checklist (nutrition complete? allergens filled?).
+Archive: audit_events + reason + before/after status.
+Snapshot creation: immutable row insert log + hash of frozen nutrition/allergens/price.
+Attempted illegal update on active SKU: audit_events + rejected payload + Critical violation flag.
+
+Organ 5: Access & RLS Boundary
+
+AccessDenied: audit_events + attempted query shape + actor role + reason code.
+Admin override (service_role): audit_events with justification field (manual entry required).
+Public query anomaly (e.g., draft rows visible): immediate critical log + halt trigger.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+Every active SKU has complete nutrition facts (calories, protein_g, fat_g, carbs_g, serving_size_g all non-null).
+Every active SKU has non-empty allergens array (even if empty [] meaning no known allergens).
+No SKU with status='active' has been modified in core fields (nutrition, allergens, base_price) since its publish snapshot.
+All public queries return only rows where status='active' AND no internal fields are visible.
+Every snapshot row has a corresponding active or archived SKU (no orphan snapshots).
+Tag values on any SKU are always a subset of the current controlled vocabulary (stale tags flagged).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No record in products or skus has status='active' without a corresponding snapshot entry.
+Base_price is always stored with currency_code and in smallest unit (e.g., 1299 for $12.99 CAD).
+No anonymous query can see draft, archived, or internal-admin fields (RLS enforcement).
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: Creation & Publish Flow Replay
+
+Simulate: create product → create SKU with full nutrition/allergens → assign tags → publish.
+Verify: ProductCreated → SKUCreated → TagsAssigned → ProductPublished + snapshot created.
+Evidence: Full audit_events trace + snapshot row + before/after diffs.
+Pass if: All signals in order; nutrition/allergens frozen in snapshot; no orphans.
+
+Gate 2: Public Read Integrity
+
+Run listActiveSKUs with various filters as anonymous user.
+Verify: Only active SKUs returned; no draft/archived/internal fields visible; facets correct.
+Evidence: Query logs + result snapshots + RLS row counts.
+Pass if: Zero rows leaked; facets match expected aggregates.
+
+Gate 3: Immutability & Lifecycle Enforcement
+
+Attempt update nutrition on active SKU → rejected.
+Attempt publish without complete nutrition → blocked.
+Archive SKU → verify disappears from public queries.
+Evidence: audit_events rejection entries + post-archive query results.
+Pass if: No illegal updates succeed; archived SKUs invisible publicly.
+
+Gate 4: Failure & Validation Coverage
+
+Trigger incomplete publish, invalid tag, duplicate sku_code, concurrent draft edit.
+Verify: All failures logged, signals emitted (PublishFailed, ValidationFailed, ConflictDetected), no partial state.
+Evidence: audit_events + dead-letter if applicable.
+Pass if: All errors auditable; no silent proceed or corruption.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM skus WHERE status='active' AND (calories IS NULL OR allergens IS NULL OR allergens = '{}') → 0
+SELECT COUNT(*) FROM skus_active WHERE EXISTS (SELECT 1 FROM snapshots WHERE sku_id = skus_active.id) → 100% match
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Performance & Staleness
+
+After publish/archive → verify materialized view refreshed within 10s.
+Run 100 concurrent listActiveSKUs calls → median <300ms, no deadlocks.
+Evidence: Query logs + refresh timestamps.
+Pass if: No timeouts; view staleness < threshold.
+
+This completes STEP 7. Evidence model is now comprehensive, replayable, and sufficient to certify the machine's correctness and safety.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is progressing firmly. 🚀2.1sFastPlease continue with step 8 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, security enforcement, immutability guarantees, failure resilience, performance under load, and adversarial resilience for the Catalog & Product Manager machine. Each charter includes specific test cases (3–5 per category). List 5–10 high-signal adversarial scenarios designed to trigger halts, rejections, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Product & SKU Creation & Draft Management
+
+Create product → create 3 SKUs with full nutrition/allergens → verify unique sku_codes, draft status, no public visibility.
+Update draft SKU (change nutrition, add image) → verify changes applied, SKUUpdated emitted, no snapshot created.
+Attempt create SKU with incomplete nutrition → validation rejection, no insert, ValidationFailed logged.
+Create SKU with duplicate sku_code (race simulation) → constraint violation caught, DuplicateDetected emitted.
+Bulk create 50 draft SKUs → verify all inserted transactionally, no partial success.
+
+Category B: Publish & Immutability Enforcement
+
+Publish fully valid draft SKU → status='active', snapshot created, ProductPublished emitted, core fields frozen.
+Attempt publish with missing calories → blocked, PublishFailed emitted, SKU remains draft.
+Attempt update nutrition on active SKU → rejected, audit_events entry with Critical flag, no change applied.
+Publish SKU → query public catalog → verify appears with correct nutrition/allergens.
+Re-publish same SKU (no changes) → idempotent, new snapshot created only if fields differ.
+
+Category C: Metadata & Tag Classification
+
+Assign valid tags to active SKU → tags stored, TagsAssigned emitted, facets reflect new count.
+Assign invalid tag (not in vocabulary) → rejected, ValidationFailed logged, no change.
+Remove tags from SKU → TagsRemoved emitted, facets decrement correctly.
+Set custom attribute (reheat_minutes: 12) → stored in metadata JSONB, AttributeSet emitted.
+Assign duplicate tags → deduplicated automatically, no error.
+
+Category D: Public Query & Filtering
+
+listActiveSKUs(no filters) → returns all active SKUs, facets correct, no drafts/archived.
+Filter spicy + vegetarian NOT nuts → returns matching subset, allergen exclusion enforced.
+Search “beef” + nutrition <400 cal → combined filter works, results paginated.
+Anonymous query attempts internal field (cost_price) → field absent in response (RLS redaction).
+Facet counts after publish new spicy SKU → counts increment correctly post-view refresh.
+
+Category E: Lifecycle Transitions & Archive
+
+Archive active SKU → status='archived', ProductArchived emitted, disappears from public queries.
+Attempt archive draft SKU → allowed (cleanup), no snapshot impact.
+Attempt re-publish archived SKU → blocked or requires explicit revert (admin), audited.
+Concurrent admin archive + query → query sees consistent state (snapshot isolation).
+Mass archive 100 SKUs → transaction succeeds, all removed from public view atomically.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass concurrent publish attempts (50 admins publishing different SKUs simultaneously) → all succeed transactionally, no deadlocks, view refresh triggered once.
+Malformed nutrition JSON injection (via API attempt) → validation rejects, no partial insert, ValidationFailed logged.
+Tag vocabulary drift attack (delete tag from vocab while assigned to SKUs) → queries still work, but admin view flags stale tags, IntegrityWarning emitted.
+RLS policy tampering attempt (client modifies query to include status='draft') → RLS returns zero rows, AccessDenied logged, no leak.
+Optimistic lock race on draft update (two admins edit same draft SKU) → second update rejected, ConflictDetected, current version returned.
+Slow query flood (1000 concurrent complex filters) → some timeout, QueryTimeout emitted, no catalog corruption.
+Snapshot integrity violation (attempt manual update of snapshot row) → trigger blocks, Critical halt, audit_events flags tampering.
+Catalog staleness under rapid changes (publish/archive 20 SKUs in 10s) → view refresh lags <15s, eventual consistency verified, no inconsistent results.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Creation → Publish → Query
+
+Full flow: create product/SKU → classify → publish → public query + facets.
+Evidence: audit_events trace + snapshot + public result snapshot.
+Pass if: Immutable fields frozen, public sees correct data, no drafts leaked.
+
+Gate 2: Immutability & Rejection Surface
+
+Attempt illegal updates on active SKUs, incomplete publish, invalid tags.
+Evidence: Rejection logs, PublishFailed / ValidationFailed signals, no state changes.
+Pass if: All violations blocked, audited, no corruption.
+
+Gate 3: Public Read Security & Correctness
+
+Anonymous + filtered queries + facet validation.
+Evidence: Query results + RLS redaction proof + facet accuracy.
+Pass if: Only active/public data returned, counts match aggregates.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–5 + failure modes from Step 5.
+Evidence: audit_events + halt/rejection signals + no silent proceed.
+Pass if: All failures handled deterministically, no data leak or corruption.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold after stress.
+
+Gate 6: Performance & Refresh Consistency
+
+Rapid publish/archive burst → verify view refresh + query latency.
+Evidence: Timestamps + median latency <400ms under load.
+Pass if: No persistent staleness, timeouts handled gracefully.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀1.5sFastPlease continue with step 9 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly delineate the narrow, permissible ways in which this machine may evolve after ratification without violating its constitutional invariants. Define exactly which classes of change are allowed (and the preconditions they must satisfy), how versioning and lineage must be tracked, what qualifies as breaking vs preserving, and the final conditions that determine whether the machine remains in a ratified, valid state. The evolution surface is deliberately minimal — most substantive changes require initiation of a new, full Track rather than incremental mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level fixes & hardening
+Allowed changes: Correct validation bugs (e.g., missing allergen enum), fix index performance regressions, adjust retry logic for snapshot creation, harden against malformed JSON nutrition input, add missing audit logging on tag changes.
+Preconditions: Must not alter any mandate, prohibition, state transition rule, operation signature, signal schema, wiring, invariant, or failure mode from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% pass rate. Must include at least one new adversarial test covering the fixed behavior. Version increment: PATCH only (e.g., 1.0.3 → 1.0.4).
+
+Minor additive extensions (non-breaking)
+Allowed changes: Add support for one new standardized allergen code or tag category (e.g., add “sesame” to allergen enum, add “gluten-free” tag family) without removing existing ones; introduce optional custom attribute keys (e.g., “packaging_type”, “shelf_life_days”) with default null; add new public read field (e.g., “portion_count”) that is backward-compatible and non-sensitive.
+Preconditions: New fields/tags must be optional, have no impact on existing filter logic or immutability rules, and not require downstream changes. Must not relax any RLS policy, validation requirement, or global prohibition. Full re-run of Gates 1–6 required, including invariant assertions. New vocabulary entries must be auditable. Version increment: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infra upgrades (controlled)
+Allowed changes: Bump Postgres extension versions, Supabase client patch/minor, Next.js patch for query helpers, add new index type (e.g., GIN on tags).
+Preconditions: Behavior of all existing operations and queries must remain identical (regression suite 100% pass). No breaking changes in dependency APIs. Must re-verify all Step 7 invariants post-upgrade. Version increment: PATCH or MINOR depending on risk/scope.
+
+Observability & monitoring additions
+Allowed changes: Add Prometheus metrics (publish success rate, average query latency by filter complexity), increase audit_events granularity (e.g., add client_ip_hash), add slow-query threshold alerting.
+Preconditions: Purely additive — no change to core logic, mandates, wirings, or performance profile (>5% latency regression = fail). Version increment: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any modification to existing mandates, prohibitions, states, operations, signals, wirings, invariants, or failure modes.
+Removal or deprecation of existing allergen codes, tag families, or required nutrition fields.
+Relaxation of publish validation (e.g., making calories optional).
+Any change to RLS policies, snapshot immutability rules, or public field visibility.
+Introduction of dynamic pricing, real-time inventory integration, or user-generated catalog content.
+Any change that would require downstream machines (Menu & Inventory, Box Composer) to adapt their signal consumption or filtering logic.
+Any in-place schema migration that could orphan snapshots or cause inconsistent public views.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Any breaking change (requires new Track — e.g., making allergens optional on publish).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix, hardening, observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must carry a reference to its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at original ratification).
+Git tag format: vX.Y.Z-track2-catalog-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, snapshots preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR versions are always backward-compatible for all public query consumers and downstream signal subscribers.
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., new facet algorithm in parallel).
+Fork must be promoted via new Track if moved to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > 0, or snapshot integrity violations.
+
+Invalid state (must rollback / halt deployment):
+
+Any detected violation of a Step 7 invariant in production.
+Any change applied that falls outside the allowed evolution surface without a new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Evidence of snapshot tampering, orphan records, or public query returning draft/internal data.
+
+Compromised state (critical security or integrity incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Unauthorized direct write to snapshots or active SKU core fields.
+Mass leakage of internal fields (cost_price, supplier notes) in public responses.
+Action: Immediate read-only mode for public catalog, rollback to last valid version, force admin re-authentication, open new Track for forensic re-ratification and root-cause analysis.
+
+This completes STEP 9. The evolution surface is now locked — narrow, auditable, and protective of the machine’s constitutional core.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 2. 🚀1.7sFastPlease continue with step 10 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 10: RATIFICATION STATEMENT
+Objective: Deliver the final, irrevocable declaration that the Catalog & Product Manager machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 2 — Catalog & Product Manager (products, SKUs, tags, allergens, nutrition):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in immutability, data minimization, and separation of concerns (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent corruption or partial state allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, leakage, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Catalog & Product Manager machine for the Real Empanada subscription system.
+All implementations — whether in Supabase schema, Next.js API routes, admin console flows, or public catalog views — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+read-only mode for the public catalog,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced re-authentication of all admin sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Menu & Inventory Manager, Box Selection & Composer, Delivery Scheduler) may consume only the defined output signals (ProductCreated, SKUCreated, ProductPublished, ProductArchived, CatalogChange) and public read interface (Organ 3 queries under RLS); they must never reach into internal tables, bypass wirings, or assume mutable core attributes.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 2 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 3 (e.g., Menu & Inventory Manager)
+Start the corresponding UX Harvest Track for this area (Catalog Browser / Product PDP / Filter UI)
+Request a consolidated summary of Tracks 1 & 2
+Move toward implementation planning, migration strategy, or test suite outline based on these ratified machines
+
+The catalog organ is now fully locked and constitutionally secure. Ready for your direction. 🚀1.6sFastPlease continue with step 11 of 11 for Track 2 Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)TITAN HARVEST TRACK 2: Catalog & Product Manager (products, SKUs, tags, allergens, nutrition)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (schema idioms, control flow, validation sequences, lifecycle transitions, query composition, immutability enforcement) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/medusa
+Superpowers used: Product + variant model, metadata JSONB, soft-delete, publish status
+Metacode patterns (pseudo-functions):
+
+createProductDraft(baseData) → insert product row → status='draft' → return id
+createVariantUnderProduct(productId, variantData) → insert variant → unique code generation → attach nutrition/allergens JSON → emit variant created
+publishProductVariant(variantId) → validate required nutrition/allergens → create frozen snapshot row → update status='active' → emit published
+softArchiveVariant(variantId, reason) → update status='archived' → log reason → emit archived
+
+Donor 2: saleor/saleor
+Superpowers used: Attributes as key-value, faceted filtering, product/channel status
+Metacode patterns:
+
+assignAttributesToVariant(variantId, attrMap) → upsert JSONB field → validate keys against allowed set → emit attributes changed
+listPublishedVariants(filters) → base query active status → apply tag/array contains filters → apply allergen not-contains → join facets aggregate
+getVariantSnapshot(variantId, atPublish) → select from immutable snapshots where variant_id and publish_timestamp → return frozen nutrition/price
+
+Donor 3: vendure-ecommerce/vendure
+Superpowers used: Custom fields, facet values, history tracking, asset references
+Metacode patterns:
+
+addFacetValuesToVariant(variantId, facetCodes) → insert relation or array append → deduplicate → emit facets updated
+createAssetReference(variantId, url) → append to assets array → validate url format → emit asset added
+preventUpdateOnActive(fieldNames) → trigger BEFORE UPDATE → if status='active' and changing protected field → raise error → log attempt
+
+Donor 4: supabase-community/supabase-commerce (and forks)
+Superpowers used: Postgres product schema, RLS public vs admin, JSONB metadata
+Metacode patterns:
+
+public_catalog_view() → create view → select only status='active' → exclude internal columns → apply RLS policy
+admin_full_catalog() → security definer function → return all columns → restrict to admin role
+validate_and_publish(variantId) → check nutrition fields not null → check allergens array cardinality → insert snapshot → update status
+
+Donor 5: vercel/commerce (product model layer)
+Superpowers used: Normalized product/variant, attribute filtering, read-optimized
+Metacode patterns:
+
+filterProducts(queryParams) → compose where clause → tags @> array → allergens @> NOT array → price/nutrition range → paginate
+getFacetCounts(baseQuery) → group by tag values → count distinct → union for multi-facet
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Core Product & SKU Identity Model
+
+createProductDraft() + createVariantUnderProduct() (Donor 1)
+createAssetReference() (Donor 3)
+Nutrition/allergens as JSONB or structured columns (Donor 1, 4)
+
+Cluster B: Rich Metadata & Classification
+
+assignAttributesToVariant() / addFacetValuesToVariant() (Donor 2, 3)
+Validation + deduplication on tag/attribute upsert (Donor 3)
+
+Cluster C: Filtering, Faceting & Read Optimization
+
+listPublishedVariants(filters) with array contains / not contains (Donor 2)
+filterProducts() dynamic where composition (Donor 5)
+getFacetCounts() aggregate pattern (Donor 5)
+
+Cluster D: Versioning & Immutability
+
+publishProductVariant() → snapshot insert → status update (Donor 1)
+preventUpdateOnActive() trigger guard (Donor 3)
+getVariantSnapshot() frozen read (Donor 2)
+
+Cluster E: Access Control & Integration
+
+public_catalog_view() + RLS policy (Donor 4)
+admin_full_catalog() security definer (Donor 4)
+validate_and_publish() checklist before transition (Donor 4)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common pitfalls)
+
+Updating nutrition/allergens/price fields directly on active/published records (violates immutability).
+Storing real-time stock quantity or availability inside the product/SKU table.
+Allowing free-text tags without controlled vocabulary validation.
+Exposing internal fields (cost, supplier notes) in public or anonymous queries.
+Using hard deletes instead of soft-archive/status flags.
+Making nutrition or allergens optional on publish (breaks completeness invariant).
+Caching public catalog results without invalidation on CatalogChange signals.
+Bypassing RLS with service_role in routine frontend or menu queries.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 2 — Catalog & Product Manager is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and idioms only — ready to inform original implementation without IP contamination.
+
+All material remains pattern-derived and donor-independent.
+Next possible steps:
+
+Begin TRACK 3 (e.g., Menu & Inventory Manager or Box Selection & Composer)
+Start the parallel UX Harvest track for the corresponding frontend area (Catalog Browser, Product Grid, Filters & PDP)
+Request a side-by-side summary / comparison of Track 1 (Identity) and Track 2 (Catalog)
+Move into high-level implementation notes, Supabase schema outline, or admin CRUD flow skeleton based on these two ratified machines
+
+Let me know your preference — we're building a very solid foundation here. 🚀1.4sFast

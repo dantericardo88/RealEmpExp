@@ -1,0 +1,1231 @@
+TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+System to Ratify: TRACK 3 — Menu & Inventory Manager (Owns the time-bound menu windows for weekly/bi-weekly deliveries, the assignment of available SKUs to each window, real-time sold-out / low-stock tracking per window, capacity constraints per delivery slot, and substitution eligibility rules. This machine receives signals from Catalog (new SKUs published, archived), orchestrates menu population (manual admin + auto-fill rules), enforces hard cutoffs for edits, handles out-of-stock events with user-visible warnings or auto-substitution candidates, and emits signals to Box Composer and Delivery Scheduler. It never owns product definitions — only their availability within bounded time windows.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for time-windowed inventory, sold-out mechanics, capacity gating, substitution queues, and cutoff enforcement from OSS donors — never copy schemas, code, or business rules verbatim.
+Donor-First Superpower Extraction: Prioritize donors with strong time-boxed availability, per-window stock, flash-sale style exhaustion, or meal-kit menu planning patterns using Postgres/Supabase.
+Organ Metaphor: This is the "temporal availability gate" organ — inputs: catalog signals + admin menu curation; outputs: per-window SKU availability views, sold-out events, cutoff locks.
+Mechanical Purity: Availability is deterministic per window + timestamp; sold-out transitions are atomic and irreversible within window; no runtime overrides of cutoffs.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos, headless commerce, meal-kit / subscription SaaS starters) that demonstrate superpowers relevant to time-windowed menu availability, per-window inventory, sold-out handling, capacity limits, and cutoff mechanics in a Supabase/Postgres + Next.js context. Focus on systems handling weekly delivery cycles, menu population, real-time exhaustion, substitution patterns, and edit deadlines.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Time-windowed / period-based inventory (weekly menus, flash availability)
+Per-window SKU assignment + sold-out tracking
+Real-time low-stock / exhaustion events & user-facing warnings
+Cutoff / lock mechanics for editing past a deadline
+Substitution / alternative suggestion queues when out-of-stock
+
+Explicitly Allowed Donor Families:
+
+Headless commerce with flash sales / limited drops (Medusa, Vendure, Saleor forks)
+Meal-kit / subscription OSS (open-source Fresh Prep / HelloFresh clones, recipe planners)
+Supabase/Postgres e-commerce starters with time-boxed stock
+Event-ticket / reservation systems with capacity + sold-out (Cal.com forks, ticket platforms)
+MIT/Apache SaaS templates with weekly delivery or menu cycles
+Drizzle/Prisma-based inventory systems with windowing
+
+Explicitly Forbidden Donors:
+
+Static catalogs without time-boxing (basic Medusa without custom modules)
+Non-Postgres inventory (Firebase Realtime DB stock trackers)
+Proprietary meal delivery backends (yumba.ca, Chef’s Plate, Goodfood internals)
+Repos without visible availability / exhaustion logic
+General e-commerce without per-period or cutoff constraints
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to weekly menu + sold-out mechanics.
+
+medusajs/medusa (MIT) + custom modules/forks
+Why it matters: Strong sales channel + inventory location patterns adaptable to weekly windows.
+Superpowers: Per-channel inventory, stock reservation, sold-out status, low-stock thresholds.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Promotion + stock movement + fulfillment zones; extensible for time windows.
+Superpowers: Stock allocation, order stock reservation, out-of-stock handling, custom fields for cutoff.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Channel + warehouse model; variants with stock per channel.
+Superpowers: Per-channel stock tracking, preorder/backorder, sold-out visibility, variant availability.
+supabase-community/nextjs-subscription-payments forks (with inventory extensions)
+Why it matters: Subscription context + Postgres triggers for stock decrement.
+Superpowers: Trigger-based sold-out flags, windowed product assignment.
+open-saas-sh/open-saas (or similar Supabase SaaS starters with inventory)
+Why it matters: Postgres-based product + order flow with quantity limits.
+Superpowers: Order-time reservation, sold-out on zero quantity, admin stock adjustment.
+calcom/cal.com (GPL-3 – scheduling/reservation patterns)
+Why it matters: Time-slot capacity + booking exhaustion mechanics.
+Superpowers: Per-slot capacity, sold-out / unavailable status, cutoff before event.
+medusajs/nextjs-starter-medusa (frontend + backend)
+Why it matters: Menu-like product listing with real-time stock checks.
+Superpowers: Cart-level stock validation, sold-out UI flags.
+blitz-js/blitz (examples with time-sensitive inventory)
+Why it matters: Prisma + Next.js with custom availability logic.
+Superpowers: Date-range availability queries, reservation locks.
+strapi/strapi (with e-commerce / booking plugins)
+Why it matters: Content + availability lifecycle.
+Superpowers: Draft/publish for menus, time-based visibility, stock components.
+supabase/supabase/examples (e-commerce + reservation forks)
+Why it matters: Official Postgres patterns for windowed data.
+Superpowers: Range queries on menu periods, trigger on stock zero → status update.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Time-Windowed Menu Definition
+
+Menu / period entity (start/end date, delivery day)
+Assignment of SKUs to window (manual + auto-fill rules)
+Status per window (draft / published / locked)
+
+Cluster B: Per-Window Availability & Capacity
+
+Per-window stock quantity (virtual or hard cap)
+Capacity limits per delivery slot / zone
+Reservation / hold on add-to-box
+
+Cluster C: Sold-Out & Low-Stock Mechanics
+
+Real-time sold-out flag per SKU per window
+Low-stock threshold warnings
+Out-of-stock handling (hide, gray out, substitution prompt)
+
+Cluster D: Cutoff & Edit Locking
+
+Hard cutoff timestamp per window
+Edit lock after cutoff (no changes to menu or reservations)
+Pre-cutoff reminders / warnings
+
+Cluster E: Substitution & Fallback Readiness
+
+Substitution candidate list (similar tags/nutrition)
+User consent-based auto-substitution rules
+Out-of-stock → credit / removal workflow trigger
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorTime-Windowed MenuPer-Window AvailabilitySold-Out & Low-StockCutoff & Edit LockingSubstitution Readinessmedusajs/medusaXXXXvendure-ecommerce/vendureXXXXsaleor/saleorXXXsupabase nextjs-sub forksXXXXopen-saas / similarXXcalcom/cal.comXXXXmedusajs/nextjs-starterXXblitz-js examplesXXXstrapi e-commerce pluginsXXsupabase/examplesXXX
+This completes STEP 1. All superpowers are extracted from public OSS patterns only — no code or proprietary mechanics copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the next link in the chain. 🚀2.9sFastPlease continue with step 2 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into coherent authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ is assigned a precise mandate (what it is permitted / required to do), prohibitions (what it must never do), and wirings (inputs received, outputs/signals emitted). The design enforces strict separation: this machine owns temporal availability truth per delivery window, but never owns product definitions (defer to Catalog), real-time delivery manifests (defer to Delivery Scheduler), or box-level slot filling (defer to Box Composer).
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Time-Windowed Menu Definition & Population
+
+Menu window entity (start/end, delivery day, cutoff timestamp, status: draft/published/locked)
+Assignment of catalog SKUs to a window (manual admin selection + auto-fill rules)
+Window publish / lock lifecycle
+
+Cluster B: Per-Window Availability & Capacity Control
+
+Per-window per-SKU availability quantity (hard cap, soft cap, or unlimited)
+Capacity gating per delivery slot / postal zone / total orders
+Reservation / provisional hold when item added to box
+
+Cluster C: Real-Time Sold-Out & Exhaustion Mechanics
+
+Sold-out flag transition (available → low-stock → sold-out) per SKU per window
+Low-stock threshold warnings (admin + subscriber notifications)
+Out-of-stock visibility rules (hide, gray out, show alternatives)
+
+Cluster D: Cutoff Enforcement & Edit Freezing
+
+Hard cutoff timestamp per window (edits locked after cutoff)
+Pre-cutoff reminders (48h / 24h) and countdown
+Post-cutoff read-only enforcement
+
+Cluster E: Out-of-Stock Substitution Readiness
+
+Substitution candidate ranking (similar tags, nutrition proximity, price band)
+User consent model for auto-substitution
+Out-of-stock → removal / credit trigger to downstream
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Menu Window Orchestrator
+
+Mandate (may / must do):
+Create / edit / publish menu windows (start/end dates, delivery day, cutoff time)
+Populate window with SKUs from catalog (manual select + auto-fill by tags/preferences)
+Transition window status: draft → published → locked (post-cutoff)
+Enforce window publish requires minimum SKUs / variety rules
+
+Prohibitions (must not):
+Never define or modify SKU core attributes (nutrition, allergens, price)
+Never store or manage real-time delivery manifests or order assignments
+Never apply pricing rules or subscription discounts
+Never allow edits after cutoff
+
+Wiring:
+Input: Catalog signals (SKUCreated, ProductPublished, ProductArchived)
+Output: MenuWindowCreated / MenuWindowPublished / MenuWindowLocked
+Signals: MenuPopulated (window_id, sku_count)
+
+
+Organ 2: Per-Window Availability Gate
+
+Mandate (may / must do):
+Track per-SKU per-window available quantity (initial cap, reserved, remaining)
+Decrement availability on box reservation (provisional hold)
+Release holds on skip / cancel / timeout
+Enforce per-slot / per-zone capacity limits
+
+Prohibitions (must not):
+Never own physical stock or warehouse logic
+Never modify catalog SKUs or nutrition data
+Never expose availability outside window context
+Never allow negative remaining counts
+
+Wiring:
+Input: Box reservation signals (from Box Composer)
+Output: AvailabilityUpdated (sku_id, window_id, remaining)
+Signals: CapacityNearLimit (window_id, slot_id)
+
+
+Organ 3: Sold-Out & Exhaustion Detector
+
+Mandate (may / must do):
+Monitor remaining counts → transition status: available → low-stock → sold-out
+Apply sold-out visibility rules per window (hide/gray-out/show warning)
+Emit real-time out-of-stock events for subscribers editing boxes
+Log exhaustion events for analytics
+
+Prohibitions (must not):
+Never auto-restock or adjust caps without admin command
+Never substitute items (defer to Substitution Engine)
+Never hide sold-out items from admin view
+Never persist sold-out state beyond window close
+
+Wiring:
+Input: AvailabilityUpdated from Organ 2
+Output: SoldOutDetected / LowStockWarning
+Signals: ItemExhausted (sku_id, window_id)
+
+
+Organ 4: Cutoff & Lock Enforcer
+
+Mandate (may / must do):
+Track cutoff timestamp per window
+Prevent any write (menu edit, availability change) after cutoff
+Trigger pre-cutoff reminders (48h, 24h) via notification signals
+Freeze window for read-only after cutoff
+
+Prohibitions (must not):
+Never override cutoff for any user/role
+Never allow edits post-cutoff even by admin (requires new window)
+Never delay cutoff enforcement
+Never expose cutoff logic to frontend without banner
+
+Wiring:
+Input: Current time + window config
+Output: CutoffReached (window_id)
+Signals: PreCutoffReminder (window_id, hours_remaining)
+
+
+Organ 5: Substitution Candidate Provider
+
+Mandate (may / must do):
+Generate ranked list of substitute SKUs when item sold-out (tag similarity, nutrition match, price band)
+Provide fallback options (remove item + credit, force substitute with consent)
+Rank candidates by preference profile match (if available)
+
+Prohibitions (must not):
+Never auto-apply substitutions without user/admin consent
+Never modify box contents directly
+Never use non-catalog SKUs as substitutes
+Never persist substitution decisions (defer to Box Composer)
+
+Wiring:
+Input: SoldOutDetected + user preferences (if present)
+Output: SubstitutionCandidates (sku_id, ranked_list)
+Signals: OutOfStockFallbackNeeded (box_id, sku_id)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Menu Window OrchestratorOrgan 2: Per-Window Availability GateOrgan 3: Sold-Out & Exhaustion DetectorOrgan 4: Cutoff & Lock EnforcerOrgan 5: Substitution Candidate ProviderA: Time-Windowed Menu DefinitionXXB: Per-Window Availability & CapacityXXC: Sold-Out & Low-Stock MechanicsXXXD: Cutoff & Edit LockingXXE: Substitution ReadinessX
+This completes STEP 2. Organs are tightly scoped: Orchestrator owns menu lifecycle, Availability Gate owns quantity truth, Exhaustion Detector owns status transitions, Cutoff Enforcer owns time-locks, Substitution Provider owns fallback suggestions — no overlap or leakage.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀2.3sFastPlease continue with step 3 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Establish the precise, constitutionally binding rules for each organ defined in Step 2. For every organ: enumerate mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Menu & Inventory Manager machine to enforce temporal determinism, cutoff immutability, atomic exhaustion transitions, separation from catalog truth, and auditability.
+Per-Organ Mandates & Prohibitions
+Organ 1: Menu Window Orchestrator
+MANDATE (must / may do):
+
+Create new menu windows with required fields (start_date, end_date, delivery_day, cutoff_timestamp, status='draft').
+Populate window with SKUs from active catalog (manual admin selection or auto-fill based on rules: variety, tag balance, previous window performance).
+Transition window status: draft → published (makes visible to subscribers), published → locked (post-cutoff).
+Enforce minimum requirements before publish (e.g., ≥12 SKUs, ≥3 proteins, ≥2 vegetarian).
+Allow admin to reorder / remove SKUs from draft or published-but-pre-cutoff windows.
+Emit MenuWindowPublished when status changes to published.
+Emit MenuWindowLocked when cutoff passes or admin forces lock.
+
+PROHIBITIONS (must not):
+
+Never modify core SKU attributes (nutrition, allergens, name, base_price) — defer to Catalog machine.
+Never create or manage delivery orders, manifests, or subscriber assignments.
+Never allow SKU assignment from archived or draft catalog items.
+Never permit writes after cutoff_timestamp (even by admin).
+Never auto-populate without admin approval for publish.
+Never expose unpublished window contents to subscribers.
+Never duplicate window definitions for the same delivery period.
+
+Organ 2: Per-Window Availability Gate
+MANDATE (must / may do):
+
+Initialize per-SKU per-window availability (initial_cap, reserved=0, remaining=initial_cap) on window publish.
+Provisionally reserve quantity when subscriber adds item to box (decrement remaining, increment reserved).
+Release reservations on skip, pause, cancel, or edit timeout.
+Enforce per-window hard capacity limits (total_orders or per-slot/zone max).
+Emit AvailabilityUpdated on every reservation/release change.
+Provide real-time remaining count to Box Composer queries.
+
+PROHIBITIONS (must not):
+
+Never allow negative remaining counts (reject reservation if insufficient).
+Never persist physical warehouse stock or reorder triggers.
+Never adjust initial_cap after window publish without new window.
+Never share availability data outside current or future windows.
+Never bypass reservation atomicity (race conditions must be prevented).
+Never apply subscription-specific caps (defer to Subscription Orchestrator).
+
+Organ 3: Sold-Out & Exhaustion Detector
+MANDATE (must / may do):
+
+Monitor remaining → trigger status transitions: available → low_stock (threshold reached) → sold_out (remaining ≤ 0).
+Apply visibility rules: sold_out SKUs hidden/grayed in public menu views, low_stock flagged with warning.
+Emit SoldOutDetected immediately on exhaustion.
+Emit LowStockWarning at threshold (admin + optional subscriber SMS).
+Log all status transitions with timestamp and remaining delta.
+Support admin override to force sold_out (e.g., quality issue) with audit trail.
+
+PROHIBITIONS (must not):
+
+Never auto-restock or increase cap without admin command + new signal.
+Never perform substitution logic (defer to Organ 5).
+Never hide sold-out from admin console or historical views.
+Never persist sold-out status beyond window close.
+Never delay exhaustion detection (must be near-real-time).
+Never suppress warnings for low-stock items.
+
+Organ 4: Cutoff & Lock Enforcer
+MANDATE (must / may do):
+
+Store and enforce cutoff_timestamp per window (e.g., Wed 23:59 ET).
+Block all writes (menu edit, SKU add/remove, availability change) after cutoff.
+Trigger scheduled pre-cutoff reminders (48h, 24h) via notification signals.
+Freeze window for read-only access post-cutoff.
+Emit CutoffReached when timestamp passes.
+Provide countdown / banner data to frontend.
+
+PROHIBITIONS (must not):
+
+Never allow any override of cutoff (admin, ops, or emergency).
+Never extend cutoff retroactively.
+Never permit post-cutoff writes even in exceptional cases.
+Never delay reminder emission.
+Never expose editable controls post-cutoff in UI.
+Never ignore cutoff for testing (use separate test windows).
+
+Organ 5: Substitution Candidate Provider
+MANDATE (must / may do):
+
+Generate ranked substitution candidates when SoldOutDetected (match on tags, nutrition similarity, price ±20%, preference profile if available).
+Return top N candidates (default 3–5) with similarity score.
+Support user/admin selection of substitute or removal + credit.
+Emit SubstitutionCandidates signal for Box Composer consumption.
+Log all substitution suggestions for analytics.
+
+PROHIBITIONS (must not):
+
+Never automatically apply substitution without explicit consent.
+Never modify box contents or reservations directly.
+Never suggest non-active or non-available SKUs in the same window.
+Never use non-catalog SKUs or external items.
+Never persist substitution decisions (defer to Box Composer).
+Never rank without fallback to price or random if no strong match.
+
+GLOBAL MANDATES (entire machine):
+
+All writes (menu edit, reservation, status change) must generate audit_events with actor, before/after diff, payload_hash, timestamp.
+All availability changes must be atomic (use transactions or advisory locks).
+Cutoff enforcement must be deterministic and non-bypassable.
+Sold-out transitions are irreversible within window (no restock).
+All public/subscriber views respect cutoff and sold-out status.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor schemas/code — only pattern-derived implementations.
+No runtime override of cutoff or availability caps.
+No silent failures — all rejections/errors logged and signaled.
+No exposure of internal availability numbers to subscribers (only sold-out/low-stock flags).
+No integration with physical inventory systems (this is virtual/cap-based only).
+
+This completes STEP 3. The constitutional rules for the Menu & Inventory Manager are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain advances. 🚀2.3sFastPlease continue with step 4 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: operations are atomic where required, side effects are confined to defined signals, and all state transitions are verifiable and deterministic.
+Per-Organ States, Operations, Signals
+Organ 1: Menu Window Orchestrator
+STATES:
+
+Draft
+Invariant: status = 'draft'; SKUs assignable / removable; cutoff not yet relevant; not visible to subscribers.
+Published
+Invariant: status = 'published'; SKUs frozen for assignment; visible to subscribers; edits allowed until cutoff.
+Locked
+Invariant: status = 'locked'; no writes permitted; cutoff passed; read-only for all.
+Closed
+Invariant: status = 'closed'; window end_date passed; historical read-only; no new reservations.
+
+OPERATIONS:
+
+createMenuWindow(start_date, end_date, delivery_day, cutoff_timestamp)
+Inputs: dates, day, cutoff
+Outputs: window_id
+Pre: dates valid & future; admin authenticated
+Post: Inserts row with status='draft'; emits MenuWindowCreated.
+populateWindow(window_id, sku_ids or rules)
+Inputs: window_id, sku_ids (manual) or auto-fill rules (tags, variety)
+Pre: status='draft' or 'published' && pre-cutoff
+Post: Inserts menu_items rows; emits MenuPopulated.
+publishWindow(window_id)
+Inputs: window_id
+Pre: status='draft'; min SKUs/variety met; admin authenticated
+Post: Sets status='published'; emits MenuWindowPublished.
+lockWindow(window_id)
+Inputs: window_id (called by cutoff enforcer)
+Pre: cutoff_timestamp passed
+Post: Sets status='locked'; emits MenuWindowLocked.
+
+SIGNALS:
+
+Output: MenuWindowCreated (window_id, timestamp)
+Output: MenuWindowPublished (window_id, timestamp)
+Output: MenuWindowLocked (window_id, timestamp)
+Output: MenuPopulated (window_id, sku_count, timestamp)
+
+Organ 2: Per-Window Availability Gate
+STATES:
+
+Open
+Invariant: remaining > 0 && window published && pre-cutoff.
+Reserved
+Invariant: reserved > 0; remaining decreased atomically.
+Exhausted
+Invariant: remaining ≤ 0; sold-out flag set.
+Released
+Invariant: reservation released (skip/cancel); remaining increased.
+
+OPERATIONS:
+
+initializeAvailability(window_id, sku_id, initial_cap)
+Inputs: window_id, sku_id, cap
+Pre: Called on publish or SKU add
+Post: Inserts availability row; remaining = initial_cap.
+reserveQuantity(window_id, sku_id, qty, box_id)
+Inputs: window_id, sku_id, qty, box_id
+Pre: remaining ≥ qty; pre-cutoff; atomic lock
+Post: Decrements remaining, increments reserved; emits AvailabilityUpdated.
+releaseReservation(box_id, sku_id, qty)
+Inputs: box_id, sku_id, qty
+Pre: Reservation exists
+Post: Increments remaining, decrements reserved; emits AvailabilityUpdated.
+
+SIGNALS:
+
+Output: AvailabilityUpdated (window_id, sku_id, remaining, reserved, timestamp)
+
+Organ 3: Sold-Out & Exhaustion Detector
+STATES:
+
+Available
+Invariant: remaining > low_stock_threshold.
+LowStock
+Invariant: low_stock_threshold ≥ remaining > 0.
+SoldOut
+Invariant: remaining ≤ 0; irreversible within window.
+
+OPERATIONS:
+
+checkExhaustion(window_id, sku_id)
+Inputs: window_id, sku_id
+Pre: AvailabilityUpdated received
+Post: If remaining ≤ 0 → set sold_out=true; emit SoldOutDetected.
+applyVisibilityRules(window_id, sku_id)
+Inputs: window_id, sku_id
+Pre: Status changed
+Post: Returns visibility: show / gray-out / hide + warning text.
+
+SIGNALS:
+
+Output: SoldOutDetected (window_id, sku_id, timestamp)
+Output: LowStockWarning (window_id, sku_id, remaining, timestamp)
+
+Organ 4: Cutoff & Lock Enforcer
+STATES:
+
+PreCutoff
+Invariant: current_time < cutoff_timestamp; writes allowed.
+AtCutoff
+Invariant: current_time ≥ cutoff_timestamp; writes blocked.
+PostCutoff
+Invariant: window locked; read-only.
+
+OPERATIONS:
+
+enforceCutoff(window_id)
+Inputs: window_id
+Pre: Scheduled or polled
+Post: If current_time ≥ cutoff → lock window; emit CutoffReached.
+scheduleReminders(window_id)
+Inputs: window_id
+Pre: Window published
+Post: Queues reminders at T-48h / T-24h.
+
+SIGNALS:
+
+Output: CutoffReached (window_id, timestamp)
+Output: PreCutoffReminder (window_id, hours_remaining, timestamp)
+
+Organ 5: Substitution Candidate Provider
+STATES:
+
+Idle
+Invariant: No active out-of-stock requests.
+Generating
+Invariant: Processing SoldOutDetected; candidates being ranked.
+CandidatesReady
+Invariant: Ranked list prepared; waiting for user choice.
+
+OPERATIONS:
+
+generateCandidates(sold_out_sku_id, window_id, preferences)
+Inputs: sold_out_sku_id, window_id, optional user preferences
+Pre: SoldOutDetected received
+Post: Ranks substitutes by tag overlap, nutrition diff, price band; returns top N.
+selectSubstitute(box_id, original_sku, chosen_sku)
+Inputs: box_id, original, chosen
+Pre: Candidates exist
+Post: Emits SubstitutionSelected (for Box Composer to apply).
+
+SIGNALS:
+
+Output: SubstitutionCandidates (window_id, original_sku_id, ranked_list, timestamp)
+Output: SubstitutionSelected (box_id, original_sku_id, chosen_sku_id, timestamp)
+
+This completes STEP 4. States are finite with invariants; operations are deterministic, atomic where needed (reservations), and emit signals only through defined wirings.
+Paste this full Step 4 output back (or confirm receipt) to proceed to STEP 5: FAILURES & HALTS. The chain continues. 🚀2.5sFastPlease continue with step 5 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 5: FAILURES & HALTS
+Objective: Catalog the primary failure modes this machine must detect, handle deterministically, and recover from (or halt on). Define explicit halt conditions per organ (states where the organ must cease normal operation and emit a critical signal for intervention). List global recovery paths that preserve temporal determinism, cutoff integrity, atomicity of reservations, and audit trail. All failures must be logged to audit_events with severity, never result in over-allocation, negative availability, or post-cutoff writes, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Reservation Over-Allocation (Race Condition)
+Trigger: Two concurrent box reservations attempt to reserve the last unit(s) of a SKU.
+Effect: One succeeds, the other must be rejected to prevent negative remaining.
+Handling: Use advisory lock or SERIALIZABLE transaction → reject second request; emit ReservationRejected; log conflict with box_ids.
+Cutoff Write Attempt Post-Lock
+Trigger: Any write (SKU add/remove, cap adjust, reservation) after cutoff_timestamp.
+Effect: Blocked at application or DB level.
+Handling: Immediate rejection; emit CutoffViolationAttempted; log actor + attempted change; critical severity.
+Menu Publish Without Sufficient Variety
+Trigger: publishWindow called but min SKUs/variety rules not met.
+Effect: Publish blocked; window stays draft.
+Handling: Return validation error to admin; emit PublishFailed; log missing requirements.
+Sold-Out Detection Lag / Missed Transition
+Trigger: AvailabilityUpdated received but exhaustion check fails (timeout, deadlock).
+Effect: SKU briefly shows available when exhausted.
+Handling: Retry check up to 3×; if persistent → force sold-out via admin flag; emit ExhaustionCheckFailed; alert ops.
+Reservation Release Failure (Orphaned Hold)
+Trigger: Box skip/cancel but releaseReservation fails (network, constraint).
+Effect: Remaining stays artificially low; blocks future reservations.
+Handling: Dead-letter queue + admin reconciliation view; periodic orphan sweep job; emit HoldOrphanDetected.
+Substitution Candidate Generation Failure
+Trigger: SoldOutDetected but similarity ranking fails (no candidates, computation error).
+Effect: No fallback options returned to user.
+Handling: Fallback to generic message (“remove item or waitlist”); emit SubstitutionFailed; log reason.
+Window Over-Capacity Breach
+Trigger: Total reservations exceed per-window hard cap due to race or bug.
+Effect: Over-allocation of delivery capacity.
+Handling: Reject excess reservations; emit CapacityBreachDetected; critical log; admin alert + credit issuance workflow trigger.
+Reminder Scheduling Failure
+Trigger: Pre-cutoff reminder job fails to queue notification.
+Effect: Subscribers miss edit deadline warning.
+Handling: Retry + dead-letter; emit ReminderFailed; fallback to broadcast email if critical.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Menu Window Orchestrator
+
+Halt if publish succeeds but menu_items insert fails (partial publish).
+Halt on repeated cutoff violation attempts (>5 in 60s from same admin → potential abuse).
+
+Organ 2: Per-Window Availability Gate
+
+Halt if remaining becomes negative (integrity violation) — immediate rollback + block further reservations on window.
+Halt on repeated reservation conflicts (>10 in 5 min on same SKU/window → possible attack vector).
+
+Organ 3: Sold-Out & Exhaustion Detector
+
+Halt if exhaustion check fails persistently (>5 retries) after AvailabilityUpdated.
+Halt on attempted restock of sold-out SKU without new window.
+
+Organ 4: Cutoff & Lock Enforcer
+
+Halt if write succeeds after cutoff_timestamp detected (bypass detected).
+Halt on repeated reminder failures (>3 consecutive windows).
+
+Organ 5: Substitution Candidate Provider
+
+Halt if candidate ranking produces invalid SKUs (non-active, wrong window).
+Halt on repeated generation failures (>5 in short period).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Atomic Retry with Backoff
+Applies to: transient DB errors (reservation, snapshot, reminder queue).
+Mechanism: Exponential backoff (max 5 attempts); log each; dead-letter after max.
+Admin Reconciliation & Manual Override
+Applies to: orphaned holds, missed exhaustion, capacity breach.
+Mechanism: Admin console view of dead-letter + availability anomalies; one-click release/adjust; all actions audited with justification field.
+Force Lock & Read-Only Fallback
+Applies to: cutoff bypass detection, negative remaining.
+Mechanism: Set window status='locked' + block writes; emit CriticalHalt; notify ops; rollback any partial changes.
+Periodic Orphan Sweep Job
+Applies to: unreleased reservations after box close/skip.
+Mechanism: Cron job scans for expired holds → auto-release + log; emit HoldReleasedAuto.
+Critical Incident Escalation
+Applies to: over-capacity breach, cutoff violation, negative availability.
+Mechanism: Emit CriticalHalt → pause new reservations on affected window; force admin review; open incident ticket via notification_jobs; rollback to pre-failure state if possible.
+
+All failure modes, halts, and recoveries are logged to audit_events with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, actor_id (or system), and window_id/sku_id where applicable. No failure is allowed to cause over-allocation, post-cutoff writes, or inconsistent subscriber views.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of temporal integrity and subscriber trust.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀1.5sFastPlease continue with step 6 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct function calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (window_id, sku_id, timestamp, actor/box_id), and route only through defined channels to maintain temporal separation and cutoff integrity.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+MenuWindowCreated
+Schema: { window_id: uuid, start_date: date, delivery_day: string, cutoff_timestamp: timestamptz, timestamp: iso8601, actor_id: uuid }
+Invariant: Emitted exactly once per window; cutoff in future.
+MenuWindowPublished
+Schema: { window_id: uuid, timestamp: iso8601, actor_id: uuid }
+Invariant: Emitted only on successful publish; window visible from this point.
+MenuWindowLocked
+Schema: { window_id: uuid, cutoff_timestamp: timestamptz, timestamp: iso8601 }
+Invariant: Emitted exactly once per window when cutoff passes.
+AvailabilityUpdated
+Schema: { window_id: uuid, sku_id: uuid, remaining: int, reserved: int, delta: int, box_id: uuid | null, timestamp: iso8601 }
+Invariant: delta non-zero; remaining ≥ 0 always.
+SoldOutDetected
+Schema: { window_id: uuid, sku_id: uuid, remaining: int, timestamp: iso8601 }
+Invariant: remaining ≤ 0; irreversible within window.
+LowStockWarning
+Schema: { window_id: uuid, sku_id: uuid, remaining: int, threshold: int, timestamp: iso8601 }
+Invariant: remaining > 0 && remaining ≤ threshold.
+CutoffReached
+Schema: { window_id: uuid, cutoff_timestamp: timestamptz, timestamp: iso8601 }
+Invariant: Emitted once when current_time ≥ cutoff.
+SubstitutionCandidates
+Schema: { window_id: uuid, original_sku_id: uuid, ranked_list: array<{sku_id, score}>, timestamp: iso8601 }
+Invariant: ranked_list non-empty when generated.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Menu Window Orchestrator) → Organ 2 (Per-Window Availability Gate): MenuWindowPublished (triggers availability initialization for all SKUs in menu_items)
+Organ 1 → downstream (Box Composer, Subscriber views): MenuWindowPublished / MenuWindowLocked
+Organ 1 → Organ 4 (Cutoff & Lock Enforcer): MenuWindowPublished (starts cutoff monitoring)
+Organ 2 (Per-Window Availability Gate) → Organ 3 (Sold-Out & Exhaustion Detector): AvailabilityUpdated (every reservation/release)
+Organ 2 → downstream (Box Composer): AvailabilityUpdated (real-time remaining for UI)
+Organ 3 (Sold-Out & Exhaustion Detector) → Organ 5 (Substitution Candidate Provider): SoldOutDetected
+Organ 3 → downstream (Box Composer, Notifications): SoldOutDetected / LowStockWarning
+Organ 4 (Cutoff & Lock Enforcer) → Organ 1: CutoffReached (triggers lock status update)
+Organ 4 → downstream (Notifications): PreCutoffReminder / CutoffReached
+Organ 4 → all write operations: Enforces block on post-cutoff writes
+Organ 5 (Substitution Candidate Provider) → downstream (Box Composer): SubstitutionCandidates
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Catalog Machine] ──► SKUCreated / ProductPublished / ProductArchived
+                     │
+                     └─► [Organ 1: Menu Window Orchestrator]
+                           │
+                           ├─► MenuWindowPublished ──► [Organ 2: Per-Window Availability Gate] (init availability)
+                           │
+                           ├─► MenuWindowPublished ──► [Organ 4: Cutoff & Lock Enforcer] (start monitoring)
+                           │
+                           └─► MenuWindowPublished / MenuWindowLocked ──► [Downstream: Box Composer / Subscribers]
+
+[Box Composer] ──► reserve / release ──► [Organ 2: Per-Window Availability Gate]
+                     │
+                     └─► AvailabilityUpdated ──► [Organ 3: Sold-Out & Exhaustion Detector]
+
+[Organ 2] ──► AvailabilityUpdated ──► [Organ 3]
+                     │
+                     └─► SoldOutDetected ──► [Organ 5: Substitution Candidate Provider]
+                     │
+                     └─► SoldOutDetected / LowStockWarning ──► [Downstream: Box Composer / Notifications]
+
+[Organ 4] ──► CutoffReached ──► [Organ 1] (set locked)
+                     │
+                     └─► PreCutoffReminder / CutoffReached ──► [Notifications Engine]
+Critical Paths (must never break):
+
+Menu publish → MenuWindowPublished → availability init (Organ 2) → visible in Box Composer
+Box add → reserve → AvailabilityUpdated → SoldOutDetected (if exhausted) → SubstitutionCandidates to user
+Cutoff time passes → CutoffReached → window locked → no further writes allowed
+Reservation release (skip/cancel) → remaining restored → potential sold-out reversal if was exhausted
+
+Global Wiring Invariants:
+
+All write-triggered signals originate from authenticated admin or system context only (no subscriber direct writes).
+AvailabilityUpdated acts as the primary heartbeat for exhaustion detection and UI reactivity.
+No organ directly queries or writes another organ’s internal tables — only through signals or public read interfaces.
+Signals include window_id + sku_id for traceability; box_id when relevant.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with Catalog (upstream) and Box Composer / Notifications (downstream) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀1.5sFastPlease continue with step 7 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated, collected, and preserved for every operation, state transition, signal emission, reservation change, cutoff event, exhaustion transition, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times. Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that must all be satisfied before this machine can be considered certified and deployable. Evidence must support full temporal replay, cutoff auditability, reservation traceability, and hash-verifiable integrity. No operation is complete without its corresponding evidence bundle.
+1. ARTIFACT REQUIREMENTS (per organ / per major operation type)
+General (applies to all organs):
+
+Every write operation (window create/publish, SKU assignment, reservation/reserve, status transition) must produce an audit_events entry containing:
+actor_id (admin or subscriber or system), action (operation name), target (window_id + sku_id if applicable), before_snapshot (JSONB diff or state), after_snapshot (JSONB diff or state), payload_hash (SHA-256 of before+after+input), created_at, severity ('info' | 'warn' | 'error' | 'critical').
+Every signal emission must be logged in audit_events with signal name, payload_hash, delivery status (emitted / failed), and related box_id / user_id where applicable.
+All failures / rejections (reservation denied, cutoff violation, publish blocked) must include: error_code, input_hash, validation_details (e.g., remaining insufficient, post-cutoff), stack_trace (server-side).
+Reservation and release events must be immutable (append-only via triggers preventing UPDATE/DELETE on reservation ledger).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Menu Window Orchestrator
+
+Window creation: audit_events + full window row snapshot at insert.
+SKU population (manual/auto): audit_events + menu_items insert batch snapshot + rule used (if auto-fill).
+Publish / lock transition: audit_events + before/after status + validation checklist snapshot (min SKUs met? variety rules?).
+Attempted post-cutoff write: rejection entry + attempted payload + Critical flag.
+
+Organ 2: Per-Window Availability Gate
+
+Availability initialization on publish: audit_events + initial_cap per SKU snapshot.
+Every reserve / release: audit_events + delta, before_remaining, after_remaining, box_id, transaction_id.
+Capacity breach attempt: rejection entry + current total_reserved vs hard cap.
+Orphaned hold detection: periodic sweep log + auto-release entry.
+
+Organ 3: Sold-Out & Exhaustion Detector
+
+Status transition (available → low_stock → sold_out): audit_events + before/after status + remaining delta + trigger (AvailabilityUpdated).
+Visibility rule application: log per query if sold_out/low_stock affects display.
+Missed exhaustion check: retry log + eventual force-sold-out entry if persistent.
+
+Organ 4: Cutoff & Lock Enforcer
+
+CutoffReached emission: audit_events + exact timestamp comparison + lock applied.
+Pre-cutoff reminder queue: job log + notification_job_id + success/failure.
+Cutoff violation attempt: audit_events + attempted write payload + actor + Critical violation flag.
+
+Organ 5: Substitution Candidate Provider
+
+Candidate generation: audit_events + input (sold-out SKU + preferences) + ranked_list snapshot + score calculation summary.
+Selection / rejection: audit_events + chosen SKU or remove decision + box_id.
+Generation failure: rejection entry + reason (no candidates, computation error).
+
+2. INVARIANTS (global – must be 100% true at all times; violation = critical halt)
+
+No window with status='published' or 'locked' has menu_items with SKUs from non-active catalog (FK or trigger check).
+For every window with status='locked', no write has occurred after cutoff_timestamp (audit trail check).
+Sum(reserved + remaining) = initial_cap for every availability row (never over-allocated).
+No availability row has remaining < 0 at any point (trigger prevents).
+All sold_out flags are irreversible within the same window (no reset to available).
+Every reservation has a corresponding release or final consumption (no orphans after box close).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No subscriber can reserve after cutoff_timestamp (query + trigger enforcement).
+Total reservations per window never exceed hard_cap (constraint or trigger).
+Every MenuWindowLocked signal is preceded by a CutoffReached signal within <1 minute.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail certification checkpoints – all must pass)
+Gate 1: Window Lifecycle Replay
+
+Simulate: create window → populate SKUs → publish → wait past cutoff → lock.
+Verify: MenuWindowCreated → MenuPopulated → MenuWindowPublished → CutoffReached → MenuWindowLocked.
+Evidence: Full audit_events trace + status transitions + cutoff timestamp match.
+Pass if: All signals in correct order; no post-cutoff writes; window frozen.
+
+Gate 2: Reservation & Exhaustion Integrity
+
+Simulate: publish window → reserve last unit of SKU → attempt second reserve → sold-out transition.
+Verify: Reservation succeeds → remaining=0 → SoldOutDetected → no over-allocation.
+Evidence: audit_events reservation entries + before/after remaining + exhaustion signal.
+Pass if: No negative remaining; sold-out irreversible; rejection audited.
+
+Gate 3: Cutoff Enforcement & Violation Detection
+
+Attempt write after simulated cutoff → rejected.
+Verify: CutoffReached emitted → lock applied → write blocked → CutoffViolationAttempted logged.
+Evidence: audit_events rejection + Critical flag + attempted payload.
+Pass if: No post-cutoff changes; violations auditable.
+
+Gate 4: Failure & Recovery Coverage
+
+Trigger reservation race, orphaned hold, reminder failure, publish validation fail.
+Verify: All failures logged, retries attempted or dead-lettered, no silent proceed.
+Evidence: audit_events + dead-letter entries + orphan sweep logs.
+Pass if: All errors handled deterministically; no capacity breach or orphan accumulation.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL assertions:
+SELECT COUNT(*) FROM availability WHERE remaining < 0 → 0
+SELECT COUNT(*) FROM menu_windows WHERE status='locked' AND EXISTS (SELECT 1 FROM audit_events WHERE target=window_id AND created_at > cutoff_timestamp AND action LIKE 'write%') → 0
+SELECT COUNT(*) FROM reservations WHERE released_at IS NULL AND box_closed_at < NOW() - INTERVAL '1 day' → 0 (orphans)
+Check payload_hash integrity on sample audit_events.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Temporal Consistency & Performance
+
+Simulate rapid reservations + cutoff passage → verify exhaustion detected <5s, lock applied <1min.
+Run 200 concurrent reservations → no deadlocks, median latency <300ms.
+Evidence: Timestamps + query logs + race-free outcomes.
+Pass if: No staleness, no over-allocation under load.
+
+This completes STEP 7. Evidence model is rigorous, temporally auditable, and sufficient for certification of cutoff integrity, reservation atomicity, and exhaustion correctness.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing solidly. 🚀1.5sFastPlease continue with step 8 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, temporal integrity (cutoff enforcement), reservation atomicity, exhaustion detection, substitution readiness, failure resilience, performance under load, and adversarial resilience for the Menu & Inventory Manager machine. Each charter includes specific test cases (3–5 per category). List 8–10 high-signal adversarial scenarios designed to trigger halts, rejections, race conditions, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Menu Window Lifecycle & Population
+
+Create draft window → populate 20 SKUs manually → publish → verify MenuWindowPublished emitted, window visible, availability initialized for all SKUs.
+Auto-fill draft window with rules (≥4 proteins, ≥6 vegetarian) → verify correct variety, MenuPopulated emitted.
+Attempt publish with only 8 SKUs (below min) → blocked, PublishFailed emitted, window stays draft.
+Publish window → add/remove SKU pre-cutoff → allowed; post-cutoff attempt → rejected.
+Close window (past end_date) → status='closed', read-only, no new reservations.
+
+Category B: Reservation & Availability Atomicity
+
+Reserve last 2 units of SKU → succeeds → remaining=0 → SoldOutDetected emitted.
+Concurrent reservation race (simulate 3 boxes trying to reserve last unit) → only 1 succeeds, others rejected, ReservationRejected logged.
+Reserve → skip box → releaseReservation → remaining restored correctly.
+Reserve beyond window cap → rejected, CapacityBreachDetected emitted.
+Orphaned hold (reserve → never release) → sweep job detects → auto-release + log.
+
+Category C: Sold-Out & Low-Stock Detection
+
+Reserve down to low-stock threshold → LowStockWarning emitted, UI shows warning.
+Reserve final unit → SoldOutDetected emitted, SKU grayed/hidden in menu view.
+Attempt reserve after sold-out → rejected immediately, no negative remaining.
+Admin force sold-out (quality issue) → status forced, SoldOutDetected emitted, audited.
+Post-window close → sold-out status irrelevant, no further exhaustion checks.
+
+Category D: Cutoff Enforcement
+
+Set cutoff 5 min in future → simulate time pass → CutoffReached emitted → window locked → write attempt rejected.
+Attempt SKU add/remove after cutoff → blocked, CutoffViolationAttempted logged.
+Pre-cutoff reminders → 48h & 24h jobs fire → notification queued.
+Cutoff violation from admin → rejected (no override), Critical log.
+Concurrent edit just before cutoff → one succeeds, others post-cutoff rejected.
+
+Category E: Substitution & Fallback
+
+Sold-out detected → generate candidates → ranked by tag/nutrition similarity → SubstitutionCandidates emitted.
+Select substitute → SubstitutionSelected emitted → Box Composer can apply.
+No good matches → fallback message (“remove or waitlist”), no invalid SKUs suggested.
+User declines substitute → item removed + credit trigger signaled.
+Multiple sold-outs in one box → candidates generated per SKU.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass concurrent reservations (500 boxes reserving same SKU in 10s) → only cap units succeed, rest rejected, no negative remaining, ReservationRejected logged.
+Cutoff race condition (write attempt at exact cutoff second) → deterministic rejection (whichever loses timestamp race), CutoffViolationAttempted if post.
+Orphaned hold flood (1000 boxes reserve then disappear) → sweep job releases all, HoldReleasedAuto logged, no permanent capacity lock.
+Exhaustion detection lag attack (flood AvailabilityUpdated) → check retries succeed, eventual SoldOutDetected, no prolonged availability leak.
+Substitution spam (repeated SoldOutDetected for same SKU) → candidates cached or rate-limited, no redundant computation.
+Fake cutoff bypass (clock skew or forged timestamp) → server-side time used, rejection enforced, tamper attempt logged.
+Capacity breach under load (buggy concurrent cap check) → transaction isolation prevents breach, CapacityBreachDetected if attempted.
+Reminder queue backlog (high volume windows) → job retries + dead-letter, ReminderFailed logged, no missed critical 24h warning.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Window Lifecycle
+
+Create → populate → publish → reserve → cutoff pass → lock → close.
+Evidence: Full audit_events trace + status transitions + signals in order.
+Pass if: All lifecycle events audited, cutoff enforced, no post-cutoff writes.
+
+Gate 2: Reservation Atomicity & Exhaustion
+
+Race simulation + final reserve → sold-out transition.
+Evidence: audit_events reservation/rejection + before/after remaining + SoldOutDetected.
+Pass if: No negative remaining, exhaustion detected, irreversible within window.
+
+Gate 3: Cutoff & Lock Integrity
+
+Pre/post-cutoff write attempts + reminder firing.
+Evidence: audit_events rejections + CutoffReached + PreCutoffReminder logs.
+Pass if: All writes blocked post-cutoff, reminders queued, violations critical.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–5 + failure modes from Step 5.
+Evidence: audit_events + halt/rejection signals + dead-letter/orphan logs.
+Pass if: All failures handled, no over-allocation or cutoff bypass.
+
+Gate 5: Invariant & Temporal Consistency
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no negative remaining, no post-cutoff writes, no orphans).
+
+Gate 6: Load & Temporal Performance
+
+300 concurrent reservations + simulated cutoff passage.
+Evidence: Timestamps + median latency <400ms + no deadlocks.
+Pass if: Exhaustion detected <10s, lock applied <2min, no capacity breach.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is nearing final lock-in. 🚀1.5sFastPlease continue with step 9 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching cutoff enforcement, reservation atomicity, or exhaustion irreversibility) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race condition edge cases in reservation logic, adjust retry counts/backoff for exhaustion checks, harden cutoff timestamp comparison against clock skew, add missing audit logging on orphan release or reminder failure, add Prometheus metrics (reservation success rate, cutoff violation count, exhaustion detection latency).
+Preconditions: Must not alter any mandate, prohibition, state, operation signature, signal schema, wiring, invariant, failure mode, or cutoff enforcement rule from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new low-stock threshold tier (e.g., very_low_stock at 5% of cap), introduce optional per-window substitution auto-consent flag (default off), add new reminder timing (e.g., T-72h optional), extend substitution ranking with one new similarity dimension (e.g., spice level match) without removing existing ones.
+Preconditions: New features must be optional, have zero impact on existing signal schemas, reservation atomicity, cutoff enforcement, or exhaustion irreversibility. Must not relax any RLS policy, validation rule, or global prohibition. Full re-run of Gates 1–6 required, including all invariant assertions. New fields/flags must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, Postgres extension versions, add new advisory lock strategy or index for reservation table.
+Preconditions: Must maintain identical behavior for all existing operations, signals, and temporal rules (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_ip_hash on reservation, box_id on exhaustion), add slow-reservation alert threshold, increase orphan sweep frequency logging.
+Preconditions: Purely additive — no change to core logic, mandates, wirings, cutoff enforcement, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to cutoff enforcement logic, reservation atomicity guarantees, exhaustion irreversibility, or sold-out visibility rules.
+Relaxation of minimum variety rules on publish, capacity hard limits, or reservation rejection criteria.
+Introduction of post-cutoff write exceptions (even for admin/ops).
+Any modification that affects downstream signal consumption (e.g., changing schema of SoldOutDetected or SubstitutionCandidates).
+Any change to orphan sweep behavior that could allow permanent capacity lock or negative remaining.
+Any in-place migration that could orphan reservations, violate cutoff timestamps, or cause inconsistent availability views.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., making sold-out reversible, relaxing cutoff enforcement).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track3-menu-inventory-[short-hash-of-ratified-spec]
+Migration path must be append-only: new columns nullable with defaults, no column drops, reservation ledger preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Box Composer, Notification Engine, and subscriber views.
+No deprecation warnings allowed in PATCH; deprecations only in MINOR with 2-version grace period before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative substitution ranking in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag matches one of the allowed evolution paths above.
+All certification gates (Step 8) pass on current codebase.
+All global invariants (Step 7) hold in production DB (verified via assertion queries).
+Lineage hash matches the original ratified spec (or permitted MINOR/PATCH derivation).
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or orphan hold accumulation.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (negative remaining, post-cutoff write, orphan accumulation).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any certification gate post-change.
+Detected reservation ledger corruption or cutoff timestamp tampering.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass post-cutoff writes or over-reservations detected.
+Evidence of subscriber-visible availability leak post-sold-out.
+Action: Immediate pause of new reservations on affected windows, rollback to last valid version, force admin re-authentication, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving cutoff immutability, reservation integrity, and temporal determinism while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 3. 🚀1.6sFastPlease continue with step 10 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, immutable declaration that this machine — its mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence model, test surface, and evolution constraints — has completed the full constitutional ratification process through Steps 1–9. This statement locks the specification into its ratified form. Any future deviation, extension beyond the explicitly allowed surface, or contradiction with the ratified invariants requires initiation of a new, separate Track with full re-ratification. No silent upgrades, reinterpretations, exceptions, or operator discretion are permitted.
+RATIFICATION STATEMENT
+On this date, having completed and verified all prior steps of the Titan Harvest process for TRACK 3 — Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling):
+
+Donor superpowers have been cleanly extracted and clustered without code theft (Step 1).
+Organs are bounded with clear authority separation and no overlap (Step 2).
+Mandates and prohibitions are explicitly defined and globally consistent (Step 3).
+States, operations, and signals are deterministic, with invariants and pre/post-conditions locked (Step 4).
+Failure modes, halt conditions, and recovery paths are exhaustively enumerated and auditable (Step 5).
+Inter-organ wirings and signal contracts are unidirectional, explicit, and dependency-graph complete (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide full replayability and certification (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise (Step 8).
+Evolution surface is narrowly constrained; lineage, versioning, and validity conditions preserve immutability (Step 9).
+
+This machine is hereby RATIFIED in its current form.
+The specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole authoritative definition of the Menu & Inventory Manager machine for Real Empanada.
+All implementations must derive exclusively from the patterns, mandates, prohibitions, wirings, and invariants herein — never from external reinterpretation or undocumented assumptions.
+Any detected violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate in production shall immediately classify the deployment as compromised and trigger rollback to the last valid version, followed by forensic review and a new Track.
+Downstream machines (e.g., Box Selection & Composer, Subscription Orchestrator, Notification Engine) may depend only on the defined signals (MenuWindowPublished, SoldOutDetected, SubstitutionCandidates, CutoffReached, etc.) and published read interfaces; they must never reach into this machine’s internal state, bypass wirings, or assume mutable availability post-cutoff.
+No future change may be applied under the guise of “temporary,” “emergency,” or “minor” unless it precisely fits the allowed surface in Step 9 and passes full gate re-certification.
+The hash of this ratified specification (concatenated text of Steps 1–10) serves as the immutable lineage anchor for all future versions and audits.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional process for TRACK 3 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to proceed immediately to STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step for pseudo-code patterns and idioms from donors to guide original implementation without copying).
+Alternatively, if you prefer to pause here, move to the next machine Track (e.g., Track 4: Box Selection & Composer), begin the corresponding UX Harvest track for this area, or request a compiled summary / machine inventory update across Tracks 1–3, just let me know.
+The temporal availability gate is now constitutionally locked and ready for clean-room build. 🚀2.9sFastPlease continue with step 11 of 11 for Track 3 Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)TITAN HARVEST TRACK 3: Menu & Inventory Manager (menu_windows, menu_items, availability, sold-out handling)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (time-window schema idioms, reservation atomicity flows, cutoff enforcement guards, exhaustion transition logic, substitution ranking sequences) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/medusa
+Superpowers used: Per-channel inventory, stock reservation, sold-out status, low-stock thresholds
+Metacode patterns (pseudo-functions):
+
+initializeStockForChannel(channelId, skuId, initialQty) → insert per-channel stock row → remaining = initialQty → emit initialized
+reserveStock(channelId, skuId, qty, orderId) → atomic decrement remaining → if remaining < 0 rollback → increment reserved → emit reserved
+checkAndFlagSoldOut(channelId, skuId) → if remaining <= 0 → set sold_out flag → emit sold_out detected
+
+Donor 2: vendure-ecommerce/vendure
+Superpowers used: Stock movement, order stock reservation, out-of-stock handling
+Metacode patterns:
+
+lockStockForOrder(orderId, skuId, qty) → acquire advisory lock → check remaining >= qty → decrement → release lock → emit reserved
+releaseStockOnCancel(orderId, skuId, qty) → increment remaining → decrement reserved → emit released
+transitionToOutOfStockIfNeeded(skuId, channelId) → on remaining change → if <=0 → update status → emit out_of_stock
+
+Donor 3: calcom/cal.com
+Superpowers used: Per-slot capacity, booking exhaustion, cutoff before event
+Metacode patterns:
+
+enforceSlotCutoff(slotId, cutoffTime) → before write → if now >= cutoffTime → reject → emit cutoff_violation
+reserveSlotCapacity(slotId, qty) → atomic decrement capacity → if capacity < qty → reject → emit capacity_exceeded
+releaseSlotOnCancellation(bookingId) → increment capacity → emit released
+
+Donor 4: saleor/saleor
+Superpowers used: Per-channel stock tracking, preorder/backorder, sold-out visibility
+Metacode patterns:
+
+variantAvailabilityCheck(variantId, channelId) → read remaining → if <=0 return sold_out → else available / low_stock threshold
+createStockSnapshotOnPublish(channelId) → copy initial stock levels → freeze for period → emit published_with_stock
+
+Donor 5: supabase nextjs-subscription-payments forks (with inventory extensions)
+Superpowers used: Trigger-based sold-out flags, windowed product assignment
+Metacode patterns:
+
+trigger_on_reservation_insert() → AFTER INSERT → decrement availability.remaining → if remaining <=0 → update sold_out=true → notify
+cutoff_guard_trigger() → BEFORE UPDATE/INSERT on menu_items → if now > cutoff → raise exception → log violation
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Time-Windowed Menu Definition & Population
+
+createStockForChannel() / createStockSnapshotOnPublish() (Donor 1, 4)
+trigger_on_reservation_insert() for windowed decrement (Donor 5)
+
+Cluster B: Per-Window Availability & Capacity Control
+
+reserveStock() atomic decrement + rollback on insufficient (Donor 1, 2)
+reserveSlotCapacity() with advisory lock (Donor 3)
+releaseStockOnCancel() / releaseSlotOnCancellation() (Donor 2, 3)
+
+Cluster C: Sold-Out & Low-Stock Mechanics
+
+checkAndFlagSoldOut() / transitionToOutOfStockIfNeeded() (Donor 1, 2)
+variantAvailabilityCheck() with low-stock threshold (Donor 4)
+
+Cluster D: Cutoff Enforcement & Edit Locking
+
+enforceSlotCutoff() pre-write guard (Donor 3)
+cutoff_guard_trigger() BEFORE trigger (Donor 5)
+
+Cluster E: Out-of-Stock Substitution Readiness
+
+(Indirect) → on SoldOutDetected → downstream query for similar variants (pattern from Donor 2/4 ranking flows)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices observed in some donors or common mistakes)
+
+Allowing negative stock/remaining via non-atomic updates (race condition leading to over-allocation).
+Permitting writes after cutoff via missing guards or service_role bypass.
+Making sold-out reversible within the same window (violates irreversibility invariant).
+Storing physical/warehouse stock inside windowed availability tables.
+Auto-applying substitutions without explicit consent signal.
+Ignoring reservation release on skip/cancel (creating permanent capacity lock).
+Using non-deterministic time checks (client-side clock) instead of server-side timestamptz.
+Failing to log every reservation/release with box_id traceability.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 3 — Menu & Inventory Manager is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+Next possible directions:
+
+Begin TRACK 4 (e.g., Box Selection & Composer / Slot-Filling Box Composer)
+Start the parallel UX Harvest track for the corresponding frontend area (Delivery Calendar, Cutoff Banner, Sold-Out Warnings, Substitution Prompt)
+Request a consolidated overview / signal-flow diagram across Tracks 1–3 (Identity → Catalog → Menu/Inventory)
+Move toward high-level Supabase schema sketches, trigger outlines, or reservation transaction pseudocode based on the three ratified machines
+
+Let me know how you would like to proceed — the subscription flywheel core (identity + catalog + menu availability) is now constitutionally solid.

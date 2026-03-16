@@ -1,0 +1,1241 @@
+TITAN HARVEST TRACK 12: Preference & Profile Manager (user profiles, food profiles, allergens/excludes)
+System to Ratify: TRACK 12 — Preference & Profile Manager (The personalized taste and constraint layer for Real Empanada subscribers. This machine owns the user profiles table extensions and preference modeling: core profile fields (name, phone, timezone, default address), food preference profile (“often/sometimes/never” style for spice, proteins, diets, flavors), allergen & exclusion lists (nuts, dairy, gluten, custom), kid-friendly / family mode toggles, and auto-fill preference weights. It provides preference signals to box auto-fill, filtering in box composer, substitution ranking, and personalization in notifications. It receives signals from identity creation and profile updates, but never owns authentication, subscription state, box selections, or delivery scheduling — only the persistent user taste & safety model.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for user preference modeling, allergen/exclusion tagging, “often/sometimes/never” style profiles, preference weighting for auto-fill/suggestions, and personalization signals from OSS donors — never copy profile schemas, form logic, or preference scoring code verbatim.
+Donor-First Superpower Extraction: Prioritize donors with strong user preference/food profile systems, allergen/diet tagging, personalization for recommendations/auto-fill, and preference persistence in Supabase/Postgres + Next.js subscription/food contexts.
+Organ Metaphor: This is the “taste & safety fingerprint organ” — inputs: user onboarding/updates + preference signals; outputs: preference profile used by box composer, auto-fill, substitution, and notifications.
+Mechanical Purity: Preference profiles are deterministic and auditable; exclusions/allergens are strict (hard blocks); “often/sometimes/never” weights are normalized; no runtime overrides of exclusions.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to user food preference profiles, allergen/exclusion lists, “often/sometimes/never” style tagging, preference weighting for recommendations/auto-fill, personalization signals, and integration with filtering/suggestions in a Supabase/Postgres + Next.js food/subscription context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+User food preference modeling (“often/sometimes/never”, likes/dislikes)
+Allergen & dietary exclusion tagging with strict filtering
+Preference weighting/scoring for auto-fill / recommendations
+Personalization signals to downstream (filtering, suggestions, notifications)
+Profile persistence + onboarding flows for taste & constraints
+
+Explicitly Allowed Donor Families:
+
+Food/recipe/subscription apps with preference personalization (Hungryroot-style, meal-kit customizers)
+Supabase/Postgres e-commerce/food templates with user profiles + allergens
+Open-source recommendation systems with food preference tagging
+Next.js + Supabase SaaS kits with onboarding preference wizards
+MIT/Apache food personalization / diet tracker examples
+Headless commerce with customer attribute + filtering extensions
+
+Explicitly Forbidden Donors:
+
+Proprietary food preference systems (Hungryroot, Yummly, Whisk internal profiles)
+Non-food preference systems (generic user profiles without allergens/diet)
+Static filter UIs without persistent user model
+Repos without visible preference persistence or scoring logic
+Any donor focused only on checkout without user taste modeling
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to food preference & allergen profiles.
+
+hungryroot/hungryroot-clone or similar preference forks (open recreations)
+Why it matters: Closest to “often/sometimes/never” food profile model.
+Superpowers: Preference scoring, auto-fill based on likes/dislikes, allergen exclusions.
+supabase-community/supabase-commerce (forks with personalization)
+Why it matters: Postgres user profile + preference extensions.
+Superpowers: Allergen tagging, diet flags, preference persistence.
+medusajs/medusa (MIT) + customer metadata plugins
+Why it matters: Customer attributes + filtering personalization.
+Superpowers: Custom fields for preferences/allergens, filter application.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Customer attributes + product recommendation.
+Superpowers: Allergen/diet exclusion, preference-based filtering.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Custom fields + facet personalization.
+Superpowers: Preference tags, exclusion rules, suggestion ranking.
+open-saas-sh/open-saas (or similar Supabase SaaS with profiles)
+Why it matters: User onboarding + preference wizard.
+Superpowers: “Often/sometimes/never” style inputs, profile persistence.
+nextjs-supabase-stripe (forks with food personalization)
+Why it matters: Subscription + user preference for meal plans.
+Superpowers: Allergen excludes, diet toggles, auto-fill signals.
+blitz-js/blitz (examples with user preferences)
+Why it matters: Prisma + Next.js with custom profile models.
+Superpowers: Preference weighting, query filtering.
+strapi/strapi (with food/recipe personalization plugins)
+Why it matters: Headless content + user preference relations.
+Superpowers: Allergen tagging, preference entities.
+supabase/supabase/examples (e-commerce + user profile forks)
+Why it matters: Postgres patterns for preference + exclusion.
+Superpowers: Array fields for allergens, JSONB preferences.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: User Preference Profile Modeling
+
+“Often/sometimes/never” style inputs for categories (spice, proteins, flavors)
+Likes/dislikes tagging with weights
+Profile persistence + versioning on update
+
+Cluster B: Allergen & Exclusion Strict Rules
+
+Mandatory allergen exclusion lists (nuts, dairy, gluten, custom)
+Hard blocks in filtering/auto-fill
+Dietary constraint tagging (vegan, keto, halal)
+
+Cluster C: Preference Weighting & Scoring
+
+Weighted scoring for auto-fill / substitution ranking
+Balance rules (max spicy %, min vegetarian)
+Personalization signals to downstream
+
+Cluster D: Onboarding & Profile Update Flows
+
+Preference wizard during signup / edit
+Progressive disclosure (basic → advanced preferences)
+Preference validation & completeness checks
+
+Cluster E: Integration & Signaling
+
+Preference signals to box composer auto-fill/filter
+Allergen blocks in product selection
+Signals for notifications (“new item matches your prefs”)
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorPreference Profile ModelingAllergen & Exclusion RulesPreference Weighting & ScoringOnboarding & Update FlowsIntegration & Signalinghungryroot-clone styleXXXXXsupabase-commerce personalization forksXXXXmedusajs/medusa customer metadataXXXXsaleor/saleorXXXXvendure-ecommerce/vendureXXXXopen-saas / similarXXXnextjs-supabase-stripe forksXXXXblitz-js preferencesXXstrapi food pluginsXXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary preference logic copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀8.9sFastPlease continue with step 2 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic preference modeling, strict exclusion enforcement, scoring consistency, and clean separation of concerns. This machine is the “taste & safety fingerprint” — it never owns authentication (defer to Identity), subscription state, box selections, or delivery scheduling; it only maintains and signals the persistent user preference model.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Core Preference Profile Modeling
+
+“Often / Sometimes / Never” style inputs for food categories (spice, proteins, vegetables, flavors, textures)
+Likes / dislikes / neutral tagging with optional intensity weights
+Preference profile persistence + version history on updates
+
+Cluster B: Allergen & Strict Exclusion Rules
+
+Mandatory allergen exclusion lists (nuts, dairy, gluten, shellfish, eggs, soy, etc.)
+Custom exclusions (ingredients, brands, textures)
+Hard-block enforcement in filtering / auto-fill / substitution
+
+Cluster C: Preference Scoring & Weighting
+
+Normalized scoring for recommendation/auto-fill (e.g., often=1.0, sometimes=0.5, never=0.0)
+Category weighting (e.g., user can prioritize “spice level” higher than “protein type”)
+Balance constraints (max % spicy, min % vegetarian)
+
+Cluster D: Onboarding & Profile Update Flows
+
+Progressive preference wizard (basic → advanced)
+Validation & completeness checks (e.g., must declare major allergens)
+Update triggers (post-delivery feedback → preference refinement)
+
+Cluster E: Integration & Personalization Signaling
+
+Preference signals to box auto-fill, filter defaults, substitution ranking
+Allergen hard-blocks in product selection
+Personalization signals to notifications (“new mild item matches your prefs”)
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Preference Profile Repository
+
+Mandate (may / must do):
+Store and version user preference profile (“often/sometimes/never” per category, likes/dislikes)
+Capture core profile fields (timezone, family size, kid-friendly mode)
+Allow incremental updates (partial preference changes)
+Emit ProfileUpdated on any change
+Provide profile snapshot for downstream consumption
+
+Prohibitions (must not):
+Never enforce exclusions in filtering (defer to Organ 2)
+Never compute scores or weights (defer to Organ 3)
+Never trigger onboarding flows
+Never expose profile to unauthenticated users
+
+Wiring:
+Input: Onboarding / update signals from UI
+Output: ProfileUpdated (user_id, changed_categories)
+Signals: ProfileSnapshotRequested → downstream query
+
+
+Organ 2: Allergen & Exclusion Enforcer
+
+Mandate (may / must do):
+Maintain strict allergen & custom exclusion lists per user
+Provide hard-block lists for filtering / auto-fill / substitution
+Validate new selections against exclusions (reject if match)
+Emit ExclusionCheckResult (allowed/blocked + reason)
+Support custom exclusions (free-text or predefined)
+
+Prohibitions (must not):
+Never store likes/dislikes or scoring weights
+Never compute preference scores
+Never allow excluded items in auto-fill or suggestions
+Never expose exclusion logic to non-enforcement contexts
+
+Wiring:
+Input: Product / SKU list from Catalog / Menu
+Output: ExclusionCheckResult (allowed/blocked items)
+Signals: ExclusionListUpdated (user_id)
+
+
+Organ 3: Preference Scoring & Weighting Engine
+
+Mandate (may / must do):
+Normalize “often/sometimes/never” to scores (1.0 / 0.5 / 0.0)
+Apply user-defined category weights (e.g., spice × 1.5)
+Compute match score for SKU vs profile (weighted sum)
+Provide ranked scoring for auto-fill / substitution candidates
+Emit PreferenceScoreComputed
+
+Prohibitions (must not):
+Never store profile data (read-only from Organ 1)
+Never enforce exclusions (defer to Organ 2)
+Never trigger notifications or UI flows
+Never allow negative scores or weights
+
+Wiring:
+Input: ProfileSnapshot + SKU list
+Output: PreferenceScoreComputed (user_id, sku_scores)
+Signals: AutoFillScoresReady
+
+
+Organ 4: Preference Onboarding & Update Coordinator
+
+Mandate (may / must do):
+Orchestrate progressive preference wizard (basic allergens → advanced likes)
+Validate completeness (major allergens required)
+Trigger profile updates on post-delivery feedback or explicit edit
+Emit ProfileUpdateRequested / ProfileUpdateCompleted
+Support partial saves (resume onboarding)
+
+Prohibitions (must not):
+Never compute scores or enforce exclusions
+Never store preferences directly (delegate to Organ 1)
+Never signal downstream without valid update
+Never bypass completeness checks for critical fields
+
+Wiring:
+Input: Onboarding start / feedback signals
+Output: ProfileUpdateCompleted (user_id)
+Signals: OnboardingStepCompleted
+
+
+Organ 5: Personalization Signal Broadcaster
+
+Mandate (may / must do):
+Broadcast preference profile changes to downstream (auto-fill, filter defaults, substitution ranking)
+Provide personalization signals for notifications (“matches your prefs”)
+Support preference-based query filters
+Emit ProfileSignalBroadcast on significant changes
+Log personalization usage for analytics
+
+Prohibitions (must not):
+Never modify profile or compute scores
+Never enforce exclusions or trigger onboarding
+Never store user data
+Never expose raw profile to unauthorized consumers
+
+Wiring:
+Input: ProfileUpdated / PreferenceScoreComputed
+Output: ProfileSignalBroadcast (user_id, change_type)
+Signals: PersonalizationApplied (downstream consumer)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Preference Profile RepoOrgan 2: Allergen & Exclusion EnforcerOrgan 3: Preference Scoring & WeightingOrgan 4: Onboarding & Update CoordinatorOrgan 5: Personalization Signal BroadcasterA: Core Preference ModelingXXXB: Allergen & Strict ExclusionsXC: Preference Weighting & ScoringXXD: Onboarding & Profile UpdatesXXE: Integration & SignalingX
+This completes STEP 2. Organs are tightly scoped: Profile Repo owns persistence, Exclusion Enforcer owns hard blocks, Scoring Engine owns match logic, Onboarding owns wizard flow, Signal Broadcaster owns downstream personalization — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀9.2sFastPlease continue with step 3 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Preference & Profile Manager machine to reinforce deterministic preference modeling, strict allergen/exclusion blocking, scoring consistency, onboarding completeness, personalization signal reliability, and clean-room separation from authentication, subscription state, box selection, delivery scheduling, and billing.
+Per-Organ Mandates & Prohibitions
+Organ 1: Preference Profile Repository
+MANDATE (must / may do):
+
+Persist and version the full preference profile: “often/sometimes/never” scores per category, likes/dislikes lists, intensity weights.
+Store core profile extensions: timezone, family_size, kid_friendly_mode, default_address_id.
+Support incremental updates (single category change) without overwriting unrelated fields.
+Maintain version history (audit trail of changes) with timestamp and actor.
+Emit ProfileUpdated on any meaningful change (category added/edited, weight adjusted).
+Provide read-only profile snapshot (for downstream scoring/filtering).
+
+PROHIBITIONS (must not):
+
+Never enforce allergen/exclusion hard blocks (defer to Organ 2).
+Never compute match scores or ranking (defer to Organ 3).
+Never trigger onboarding wizard or feedback flows.
+Never expose profile to unauthenticated or non-owning users.
+Never allow preference data to override subscription cadence/size.
+Never store sensitive data (payment info, full address) — only reference IDs.
+
+Organ 2: Allergen & Exclusion Enforcer
+MANDATE (must / may do):
+
+Maintain strict, mandatory exclusion lists: standard allergens (nuts, dairy, gluten, shellfish, eggs, soy, sesame, fish, etc.) + custom exclusions.
+Provide hard-block lists for filtering, auto-fill, and substitution logic.
+Validate any SKU selection against current exclusions (reject if match).
+Emit ExclusionCheckResult (allowed/blocked + blocked_reason) for every validation.
+Support user-defined custom exclusions (free-text or predefined ingredients).
+Require declaration of major allergens during onboarding (completeness gate).
+
+PROHIBITIONS (must not):
+
+Never store likes/dislikes, scoring weights, or positive preferences.
+Never compute match scores or ranking.
+Never allow excluded items in auto-fill, suggestions, or selections.
+Never expose exclusion logic outside enforcement contexts.
+Never make exclusions optional or overridable by user preference.
+Never persist exclusions without user confirmation.
+
+Organ 3: Preference Scoring & Weighting Engine
+MANDATE (must / may do):
+
+Normalize “often/sometimes/never” inputs to numeric scores (e.g., 1.0 / 0.5 / 0.0).
+Apply user-defined category weights (e.g., spice × 1.5, protein × 1.2).
+Compute SKU match score: weighted sum of preference alignment.
+Rank items for auto-fill / substitution (highest score first).
+Enforce balance constraints (max 30% spicy, min 2 vegetarian).
+Emit PreferenceScoreComputed for downstream consumption.
+
+PROHIBITIONS (must not):
+
+Never store or modify preference profile data (read-only from Organ 1).
+Never enforce exclusions (defer to Organ 2).
+Never trigger notifications or onboarding flows.
+Never produce negative or out-of-range scores.
+Never allow weights that violate balance constraints.
+Never bypass exclusion hard blocks in scoring.
+
+Organ 4: Preference Onboarding & Update Coordinator
+MANDATE (must / may do):
+
+Orchestrate progressive onboarding wizard: mandatory allergens → basic diet → advanced likes/dislikes → weighting.
+Enforce completeness gates (major allergens must be declared).
+Trigger profile updates on post-delivery feedback or explicit edit.
+Support partial saves / resume capability.
+Emit ProfileUpdateRequested / ProfileUpdateCompleted.
+Validate input consistency (no contradictory allergies/preferences).
+
+PROHIBITIONS (must not):
+
+Never compute scores or enforce exclusions.
+Never store preferences directly (delegate to Organ 1).
+Never signal downstream without valid update.
+Never bypass mandatory allergen declaration.
+Never allow onboarding without user confirmation.
+Never persist partial profiles as complete.
+
+Organ 5: Personalization Signal Broadcaster
+MANDATE (must / may do):
+
+Broadcast significant profile changes to downstream consumers (auto-fill, filtering, substitution, notifications).
+Provide preference-based signals for personalized content (“new mild empanada matches your profile”).
+Support preference-weighted query filters (e.g., boost often-liked categories).
+Emit ProfileSignalBroadcast on major changes (new exclusion, weight shift).
+Log personalization usage for analytics and feedback refinement.
+
+PROHIBITIONS (must not):
+
+Never modify profile data or compute scores.
+Never enforce exclusions or trigger onboarding.
+Never store user data.
+Never expose raw profile to unauthorized consumers.
+Never allow personalization to override hard exclusions.
+Never suppress critical notifications based on preferences.
+
+GLOBAL MANDATES (entire machine):
+
+All preference changes, scoring computations, exclusion validations, and signals must generate audit_events entry with actor_id (user_id), action, user_id, changed_fields, payload_hash.
+Allergen/exclusion lists must be treated as hard blocks — never overridable.
+Balance constraints (max spicy %, min vegetarian) must be enforced in scoring.
+Profile must be user-owned and private (no sharing across accounts).
+Onboarding must require major allergen declaration before completion.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor preference models — only pattern-derived implementations.
+No runtime override of exclusions, scoring weights, or balance constraints.
+No silent failures — all rejections (exclusion block, invalid combo) logged and surfaced.
+No exposure of detailed preference data to non-personalization contexts.
+No mixing of preference model with authentication, subscription, or delivery state.
+
+This completes STEP 3. Constitutional boundaries for the Preference & Profile Manager are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀5.3sFastPlease continue with step 4 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: preference profiles are versioned and auditable, exclusions are strict hard blocks, scoring is pure computation, onboarding is progressive and completable, and all state changes produce defined signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Preference Profile Repository
+STATES:
+
+Empty / Uninitialized
+Invariant: No profile exists for user; onboarding not started.
+Partial
+Invariant: Some categories filled; completeness < 100%; version = 1+.
+Complete
+Invariant: All mandatory fields (major allergens + basic diet) filled; completeness ≥ 100%; version incremented on change.
+Stale (transient)
+Invariant: Profile changed but downstream not yet notified.
+
+OPERATIONS:
+
+createOrGetProfile(user_id)
+Inputs: authenticated user_id
+Outputs: profile_id
+Pre: User authenticated
+Post: If none → create empty profile; return id; emit ProfileInitialized.
+updatePreferenceCategory(user_id, category, value, intensity?)
+Inputs: user_id, category (spice/protein/etc.), value ('often'/'sometimes'/'never'), intensity (0–1 optional)
+Pre: Profile exists; category valid
+Post: Update category score; increment version; emit ProfileUpdated.
+getProfileSnapshot(user_id)
+Inputs: user_id
+Outputs: current profile state (categories + values + weights)
+Pre: User owns profile
+Post: Return read-only snapshot; emit ProfileSnapshotDelivered.
+
+SIGNALS:
+
+Output: ProfileInitialized (user_id, profile_id, timestamp)
+Output: ProfileUpdated (user_id, changed_categories, version, timestamp)
+Output: ProfileSnapshotDelivered (user_id, snapshot_hash, timestamp)
+
+Organ 2: Allergen & Exclusion Enforcer
+STATES:
+
+NoExclusions
+Invariant: Empty exclusion list; no hard blocks.
+ExclusionsActive
+Invariant: At least one allergen/custom exclusion; hard-block list non-empty.
+ValidationPending
+Invariant: New selection being checked.
+
+OPERATIONS:
+
+updateExclusions(user_id, exclusions_array)
+Inputs: user_id, exclusions_array (standard + custom)
+Pre: Validated input
+Post: Update exclusion list; increment profile version; emit ExclusionListUpdated.
+validateSelectionAgainstExclusions(user_id, sku_id)
+Inputs: user_id, sku_id
+Pre: Profile exists; SKU from current menu
+Post: Check SKU tags/allergens vs exclusions → return { allowed: bool, blocked_reason? }; emit ExclusionCheckResult.
+
+SIGNALS:
+
+Output: ExclusionListUpdated (user_id, added/removed, timestamp)
+Output: ExclusionCheckResult (user_id, sku_id, allowed, reason?, timestamp)
+
+Organ 3: Preference Scoring & Weighting Engine
+STATES:
+
+Unscored
+Invariant: No active scoring request.
+Scoring
+Invariant: Computation in progress.
+Scored
+Invariant: Scores computed; ranked list ready.
+
+OPERATIONS:
+
+computeSkuScores(user_id, sku_list)
+Inputs: user_id, sku_list (from menu)
+Pre: Profile snapshot available
+Post: Normalize preferences → apply weights → compute match score per SKU → sort descending → emit PreferenceScoreComputed.
+reweightCategory(user_id, category, weight)
+Inputs: user_id, category, weight (0.5–2.0)
+Pre: Category exists
+Post: Update weight; increment profile version; emit WeightChanged.
+
+SIGNALS:
+
+Output: PreferenceScoreComputed (user_id, sku_scores: array<{sku_id, score}>, timestamp)
+Output: WeightChanged (user_id, category, new_weight, timestamp)
+
+Organ 4: Preference Onboarding & Update Coordinator
+STATES:
+
+NotStarted
+Invariant: No onboarding progress.
+InProgress
+Invariant: current_step > 0; completeness < 100%.
+Complete
+Invariant: All mandatory fields filled; onboarding finished.
+NeedsUpdate
+Invariant: Feedback loop triggered; profile flagged for refinement.
+
+OPERATIONS:
+
+startOnboarding(user_id)
+Inputs: user_id
+Pre: Profile exists; not complete
+Post: Set onboarding_step=1; emit OnboardingStarted.
+advanceOnboardingStep(user_id, step_data)
+Inputs: user_id, step_data (partial profile update)
+Pre: Current step valid
+Post: Update profile; advance step; if complete → emit OnboardingCompleted.
+triggerProfileUpdate(user_id, trigger_reason)
+Inputs: user_id, trigger_reason ('feedback'/'edit')
+Pre: Profile exists
+Post: Flag for update; emit ProfileUpdateRequested.
+
+SIGNALS:
+
+Output: OnboardingStarted (user_id, current_step, timestamp)
+Output: OnboardingCompleted (user_id, completeness, timestamp)
+Output: ProfileUpdateRequested (user_id, reason, timestamp)
+
+Organ 5: Personalization Signal Broadcaster
+STATES:
+
+Idle
+Invariant: No pending broadcast.
+Broadcasting
+Invariant: Profile change being signaled.
+Broadcasted
+Invariant: Downstream notified.
+
+OPERATIONS:
+
+broadcastProfileChange(user_id, change_type)
+Inputs: user_id, change_type ('exclusion_added'/'weight_changed'/'profile_completed')
+Pre: ProfileUpdated received
+Post: Emit ProfileSignalBroadcast to downstream consumers.
+queryPersonalization(user_id, context)
+Inputs: user_id, context ('auto-fill'/'substitution'/'notification')
+Outputs: relevant preference subset
+Pre: None
+Post: Return filtered profile data for context.
+
+SIGNALS:
+
+Output: ProfileSignalBroadcast (user_id, change_type, affected_consumers, timestamp)
+Output: PersonalizationApplied (consumer_id, user_id, context, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀4.9sFastPlease continue with step 5 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve profile consistency, exclusion hard-blocking, scoring integrity, onboarding completeness, and no silent preference corruption or unsafe personalization. All failures must be logged to audit_events with severity, never result in excluded items being scored/selected, negative scores, incomplete mandatory fields, or unlogged profile changes, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Exclusion Validation Bypass Attempt
+Trigger: SKU with matching allergen is scored/selected (race, stale profile, computation bug).
+Effect: Hard-block violated; unsafe recommendation.
+Handling: Re-validate at consumption time → reject if blocked; emit ExclusionViolationDetected; log sku_id + blocked_reason; critical severity.
+Onboarding Completeness Violation
+Trigger: Attempt to mark onboarding complete without major allergens declared.
+Effect: Profile marked complete but unsafe.
+Handling: Pre-condition check → reject completion; emit OnboardingIncompleteViolation; force return to allergen step.
+Scoring Computation Drift / Inconsistency
+Trigger: Profile changed but downstream scoring uses stale snapshot.
+Effect: Outdated recommendations.
+Handling: Version check + force recompute on consumption; emit ScoringDriftDetected; log profile_version vs used_version.
+Invalid Preference Input
+Trigger: Malformed “often/sometimes/never” value or out-of-range weight.
+Effect: Scoring corrupted or profile invalid.
+Handling: Server-side validation → reject update; emit PreferenceInputInvalid; log invalid value + field.
+Concurrent Profile Update Conflict
+Trigger: Multiple tabs/devices update preferences simultaneously.
+Effect: Last-write-wins → potential loss of changes.
+Handling: Optimistic locking (profile_version) → reject stale updates; emit ConflictDetected; force reload latest profile.
+Expired / Missing Preference Category
+Trigger: Auto-fill / scoring request for category not declared in profile.
+Effect: Neutral/default scoring → suboptimal personalization.
+Handling: Fallback to neutral (0.0); emit CategoryMissingWarning; suggest profile update.
+Personalization Signal Delivery Failure
+Trigger: Profile change broadcast fails (downstream unavailable).
+Effect: Downstream uses stale preferences.
+Handling: Retry queue + dead-letter; emit SignalDeliveryFailed; fallback to last known good profile version.
+Mandatory Allergen Declaration Skipped
+Trigger: User attempts to bypass allergen step in onboarding.
+Effect: Unsafe profile persisted.
+Handling: Enforce gate → block progression; emit MandatoryFieldViolation; log attempt.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Preference Profile Repository
+
+Halt if profile update succeeds but version not incremented (history corruption).
+Halt on repeated concurrent update conflicts (>5 in 60s).
+
+Organ 2: Allergen & Exclusion Enforcer
+
+Halt if excluded item passes validation (hard-block bypass).
+Halt on repeated validation failures (>10 in short period).
+
+Organ 3: Preference Scoring & Weighting Engine
+
+Halt if computed score < 0 or > 1 (normalization bug).
+Halt on weight sum out of bounds (invalid profile state).
+
+Organ 4: Preference Onboarding & Update Coordinator
+
+Halt if onboarding completed without mandatory allergens.
+Halt on repeated incomplete save attempts.
+
+Organ 5: Personalization Signal Broadcaster
+
+Halt if signal broadcast fails persistently (>5 retries).
+Halt on broadcast of stale profile version.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Optimistic Concurrency Rejection & Reload
+Applies to: concurrent profile updates.
+Mechanism: profile_version + WHERE version = expected → reject stale → reload latest; emit ConflictDetected.
+Periodic Profile Validation Sweep
+Applies to: completeness drift, expired preferences.
+Mechanism: Cron job scans profiles → flag incomplete mandatory fields or stale versions → emit ProfileValidationWarning; notify user to update.
+Retry with Dead-Letter Queue
+Applies to: transient signal delivery failures.
+Mechanism: Exponential backoff retry (max 5); dead-letter after max; periodic reprocessing; log retries.
+Manual Profile Reconciliation Queue
+Applies to: scoring drift, repeated validation failures, orphaned preferences.
+Mechanism: Admin console view of flagged profiles; one-click recompute/force update; all actions audited with justification.
+Critical Safety Halt
+Applies to: excluded item scored/selected, mandatory allergens missing in completed profile.
+Mechanism: Emit CriticalHalt → pause personalization signals for affected user; force profile review; notify support; rollback to last safe version.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, user_id, profile_version, and error_details. No failure is allowed to cause unsafe recommendations, negative scores, incomplete mandatory fields, or unlogged profile changes.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of preference integrity and user safety.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀10.3sFastPlease continue with step 6 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (user_id, profile_version, timestamp), and route only through defined channels to maintain deterministic preference updates, strict exclusion enforcement, scoring consistency, and safe personalization signaling.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+ProfileInitialized
+Schema: { user_id: uuid, profile_id: uuid, timestamp: iso8601 }
+Invariant: Emitted exactly once per user; profile starts empty.
+ProfileUpdated
+Schema: { user_id: uuid, changed_categories: array<string>, profile_version: int, timestamp: iso8601 }
+Invariant: changed_categories non-empty; version incremented monotonically.
+ExclusionListUpdated
+Schema: { user_id: uuid, added: array<string>, removed: array<string>, timestamp: iso8601 }
+Invariant: Lists contain valid allergen/exclusion codes.
+ExclusionCheckResult
+Schema: { user_id: uuid, sku_id: uuid, allowed: bool, blocked_reason?: string, timestamp: iso8601 }
+Invariant: blocked_reason required if allowed=false.
+PreferenceScoreComputed
+Schema: { user_id: uuid, sku_scores: array<{sku_id: uuid, score: number}>, timestamp: iso8601 }
+Invariant: score ∈ [0,1]; sorted descending.
+WeightChanged
+Schema: { user_id: uuid, category: string, new_weight: number, timestamp: iso8601 }
+Invariant: new_weight ∈ [0.5, 2.0].
+OnboardingCompleted
+Schema: { user_id: uuid, completeness: number (≥100), timestamp: iso8601 }
+Invariant: completeness ≥ 100; mandatory fields filled.
+ProfileSignalBroadcast
+Schema: { user_id: uuid, change_type: string, affected_consumers: array<string>, timestamp: iso8601 }
+Invariant: change_type from predefined ('exclusion'|'weight'|'completion').
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Preference Profile Repository) → all other organs: ProfileUpdated (broadcast on change)
+Organ 1 → Organ 4 (Onboarding): ProfileUpdateCompleted (onboarding success)
+Organ 1 → downstream (Box Composer, Auto-Fill): ProfileUpdated
+Organ 2 (Allergen & Exclusion Enforcer) → Organ 1: ExclusionListUpdated (persistence)
+Organ 2 → Organ 3 (Scoring): ExclusionListUpdated (for scoring guard)
+Organ 2 → downstream (Box Composer, Auto-Fill, Substitution): ExclusionCheckResult
+Organ 3 (Preference Scoring & Weighting Engine) → Organ 1: WeightChanged (persistence)
+Organ 3 → downstream (Auto-Fill, Substitution): PreferenceScoreComputed
+Organ 4 (Preference Onboarding & Update Coordinator) → Organ 1: ProfileUpdateCompleted (save profile)
+Organ 4 → downstream: OnboardingCompleted (signals readiness)
+Organ 5 (Personalization Signal Broadcaster) → downstream (Auto-Fill, Substitution, Notifications, Box Composer): ProfileSignalBroadcast
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Onboarding / Update UI] ──► [Organ 4: Preference Onboarding & Update Coordinator]
+                             │
+                             └─► ProfileUpdateCompleted ──► [Organ 1: Preference Profile Repository]
+
+[Profile Change] ──► [Organ 1: Preference Profile Repository]
+                             │
+                             ├─► ProfileUpdated ──► [Organ 2,3,4,5] (broadcast)
+                             │   └─► Downstream (Box Composer / Auto-Fill / Substitution / Notifications)
+
+[SKU List / Selection Attempt] ──► [Organ 2: Allergen & Exclusion Enforcer]
+                             │
+                             └─► ExclusionCheckResult ──► Downstream (Box Composer / Auto-Fill / Substitution)
+
+[Scoring Request] ──► [Organ 3: Preference Scoring & Weighting Engine]
+                             │
+                             └─► PreferenceScoreComputed ──► Downstream (Auto-Fill / Substitution)
+
+[Significant Change] ──► [Organ 5: Personalization Signal Broadcaster]
+                             │
+                             └─► ProfileSignalBroadcast ──► Downstream consumers
+Critical Paths (must never break):
+
+Profile update → ProfileUpdated → ExclusionListUpdated → scoring recompute → PreferenceScoreComputed → downstream auto-fill/filter
+Onboarding completion → OnboardingCompleted → ProfileUpdateCompleted → ProfileUpdated → broadcast
+SKU selection → ExclusionCheckResult (blocked if match) → no unsafe recommendation
+Weight change → WeightChanged → profile version bump → PreferenceScoreComputed refresh
+New exclusion → ExclusionListUpdated → hard-block enforced in all downstream
+
+Global Wiring Invariants:
+
+All profile-mutating signals originate from authenticated user actions or onboarding completion only.
+ProfileUpdated acts as the primary heartbeat for downstream reactivity.
+No organ directly modifies another organ’s internal state — only through signals or shared profile record (write guarded by ownership/versioning).
+Signals include user_id + profile_version for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with Box Composer, Auto-Fill, Substitution, Notifications, and UI clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀4.8sFastPlease continue with step 7 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every profile creation/update, exclusion list change, scoring computation, onboarding progression, exclusion validation, personalization broadcast, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full profile lifecycle replay, exclusion enforcement traceability, scoring consistency, onboarding completeness, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every profile-impacting operation (create, update category, exclusion add/remove, onboarding step, exclusion check, weight change) must produce an audit_events entry containing:
+actor_id (user_id), action (create_profile|update_category|update_exclusion|onboarding_step|exclusion_check|weight_change), target (user_id + profile_version), before_snapshot (JSONB previous profile state), after_snapshot (JSONB new profile state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related profile_version / category / sku_id.
+All failures / rejections (exclusion violation, invalid input, onboarding incompleteness) must include: error_code, input_hash, failure_details (blocked allergen, missing mandatory field, invalid weight), user_ip_hash.
+Profile version history must be immutable (append-only changes; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Preference Profile Repository
+
+Profile initialization: audit_events + initial empty profile snapshot + ProfileInitialized.
+Preference update: audit_events + changed_categories + before/after values + ProfileUpdated.
+Profile snapshot delivery: observability log + ProfileSnapshotDelivered + snapshot_hash.
+
+Organ 2: Allergen & Exclusion Enforcer
+
+Exclusion list update: audit_events + added/removed exclusions + ExclusionListUpdated.
+Exclusion validation: audit_events + sku_id + allowed/blocked + blocked_reason + ExclusionCheckResult.
+Validation failure (block): audit_events + ExclusionViolationDetected + sku_id + reason.
+
+Organ 3: Preference Scoring & Weighting Engine
+
+Scoring computation: audit_events + user_id + sku_list + PreferenceScoreComputed + score details.
+Weight change: audit_events + category + old/new_weight + WeightChanged.
+Invalid weight attempt: audit_events + invalid_value + WeightChangeRejected.
+
+Organ 4: Preference Onboarding & Update Coordinator
+
+Onboarding start/advance: audit_events + current_step + OnboardingStarted / OnboardingCompleted.
+Onboarding completeness violation: audit_events + missing_fields + OnboardingIncompleteViolation.
+Update request: audit_events + reason + ProfileUpdateRequested.
+
+Organ 5: Personalization Signal Broadcaster
+
+Profile broadcast: audit_events + change_type + ProfileSignalBroadcast.
+Personalization applied: audit_events + consumer_id + PersonalizationApplied.
+Broadcast failure: audit_events + SignalDeliveryFailed + reason.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+Profile version increments monotonically on every change (no rollback or duplicate versions).
+Mandatory allergens must be declared before onboarding can be marked complete.
+No SKU with matching exclusion is ever included in PreferenceScoreComputed results.
+Computed scores are always ∈ [0,1] and sum of category weights normalized (no overflow/underflow).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Exclusion checks must be performed before any selection/auto-fill suggestion.
+No profile can have contradictory exclusions (e.g., “no dairy” but “often cheese”).
+Every profile update has corresponding audit_events entry with before/after snapshot.
+Onboarding completeness ≥ 100% only when mandatory fields are filled.
+Personalization signals only broadcast on significant changes (exclusion added, weight >10% shift, completion).
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Profile Lifecycle Replay
+
+Onboarding start → allergen declaration → basic diet → advanced likes → completion → ProfileUpdated → scoring → personalization broadcast.
+Evidence: Full audit_events trace + profile snapshots + signals.
+Pass if: All steps audited; completeness enforced; downstream notified.
+
+Gate 2: Exclusion Enforcement & Validation
+
+Add allergen → ExclusionListUpdated → attempt selection of matching SKU → ExclusionCheckResult (blocked).
+Exclusion violation attempt → ExclusionViolationDetected.
+Evidence: ExclusionListUpdated + ExclusionCheckResult + rejection logs.
+Pass if: Hard blocks enforced; violations detected; audited.
+
+Gate 3: Scoring & Weighting Integrity
+
+Weight change → WeightChanged → recompute scores → PreferenceScoreComputed correct.
+Invalid weight → rejected → WeightChangeRejected.
+Evidence: WeightChanged + PreferenceScoreComputed + audit linkage.
+Pass if: Scores normalized; weights valid; recomputes correct.
+
+Gate 4: Onboarding & Update Enforcement
+
+Attempt completion without allergens → rejected → OnboardingIncompleteViolation.
+Partial update → saved → resume capability.
+Evidence: OnboardingStarted / OnboardingCompleted + ProfileUpdateRequested.
+Pass if: Mandatory fields enforced; partial saves allowed; updates audited.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM profiles WHERE profile_version < previous_version → 0 (monotonic)
+SELECT COUNT(*) FROM profiles WHERE onboarding_complete = true AND allergens IS NULL → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no excluded SKUs in scoring results (cross-reference).
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid profile updates + scoring requests + exclusion checks → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + profile consistency.
+Pass if: No stale scoring; exclusions enforced; updates correct under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify profile integrity, exclusion hard-blocking, scoring consistency, onboarding completeness, and personalization reliability.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀4.7sFastPlease continue with step 8 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, profile persistence & versioning, strict allergen/exclusion blocking, preference scoring & weighting consistency, onboarding completeness enforcement, personalization signal reliability, failure resilience, concurrent update safety, and adversarial resilience for the Preference & Profile Manager machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, unsafe recommendations, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Profile Repository & Versioning
+
+New user → ProfileInitialized → empty profile created, version=1.
+Update single category (spice=often) → ProfileUpdated emitted, version incremented, before/after snapshot correct.
+Concurrent updates (two tabs) → one succeeds, other rejected → ConflictDetected + reload latest.
+Get profile snapshot → returns correct current state + version.
+Rapid category updates → versioning monotonic, no lost changes.
+
+Category B: Allergen & Exclusion Enforcement
+
+Add major allergen (nuts) → ExclusionListUpdated → attempt select nut SKU → ExclusionCheckResult (blocked).
+Custom exclusion (cilantro) → added → blocked in filtering/auto-fill.
+Attempt to select excluded item → rejected → ExclusionViolationDetected logged.
+Remove exclusion → ExclusionListUpdated → item now allowed.
+Onboarding without allergens → blocked → MandatoryFieldViolation logged.
+
+Category C: Preference Scoring & Weighting
+
+Set spice=often, weight=1.5 → PreferenceScoreComputed → spicy items boosted.
+Change weight → WeightChanged → scores recomputed correctly.
+Invalid weight (3.0) → rejected → WeightChangeRejected logged.
+“Never” category → score=0.0 → items excluded from ranking.
+Balance constraint (max 30% spicy) → enforced in scoring → no violation.
+
+Category D: Onboarding & Update Flows
+
+Start onboarding → OnboardingStarted → step 1 (allergens) → advance → partial save.
+Attempt complete without allergens → rejected → OnboardingIncompleteViolation.
+Feedback loop trigger → ProfileUpdateRequested → update flow resumes.
+Progressive flow: basic → advanced → completion → OnboardingCompleted emitted.
+Resume partial onboarding → state restored correctly.
+
+Category E: Personalization Signal Broadcasting
+
+Profile change (new exclusion) → ProfileSignalBroadcast → downstream consumers notified.
+Significant weight shift → broadcast triggered → auto-fill refreshed.
+Completion of onboarding → OnboardingCompleted → broadcast to personalization consumers.
+Broadcast failure → retry attempted → SignalDeliveryFailed logged.
+Stale profile usage attempt → version check → recompute forced.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass concurrent profile updates (multiple tabs/devices) → optimistic lock rejects stale → ConflictDetected + reload.
+Exclusion bypass attempt (force add excluded SKU) → server-side re-validation blocks → ExclusionViolationDetected.
+Invalid preference injection (malicious “often” value out of range) → rejected → PreferenceInputInvalid logged.
+Onboarding completeness bypass (script marks complete without allergens) → server gate blocks → OnboardingIncompleteViolation.
+Scoring drift (profile changed mid-scoring request) → version mismatch → recompute forced → ScoringDriftDetected.
+Rapid preference changes (100+ updates in 10s) → rate-limited or throttled → no DB overload, integrity preserved.
+Personalization signal spam (repeated broadcasts) → deduplicated or rate-limited → no downstream overload.
+Contradictory exclusions (e.g., no dairy but often cheese) → validation rejects → ContradictionViolation logged.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Profile & Personalization Lifecycle
+
+Onboarding start → allergen declaration → likes/dislikes → weighting → completion → ProfileUpdated → scoring → broadcast → downstream use.
+Evidence: Full audit_events trace + profile snapshots + signals.
+Pass if: All steps audited; completeness enforced; personalization correct.
+
+Gate 2: Exclusion & Safety Enforcement
+
+Add allergen → ExclusionListUpdated → select matching SKU → blocked → ExclusionCheckResult (false).
+Violation attempt → ExclusionViolationDetected.
+Evidence: ExclusionListUpdated + ExclusionCheckResult + rejection logs.
+Pass if: Hard blocks enforced; violations detected; audited.
+
+Gate 3: Scoring & Weighting Integrity
+
+Weight change → WeightChanged → scores recomputed → PreferenceScoreComputed correct.
+Invalid weight → rejected → WeightChangeRejected.
+Evidence: WeightChanged + PreferenceScoreComputed + audit linkage.
+Pass if: Scores normalized; weights valid; recomputes correct.
+
+Gate 4: Onboarding & Update Enforcement
+
+Attempt completion without allergens → rejected → OnboardingIncompleteViolation.
+Partial update → saved → resume capability.
+Evidence: OnboardingStarted / OnboardingCompleted + ProfileUpdateRequested.
+Pass if: Mandatory fields enforced; partial saves allowed; updates audited.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (monotonic versioning, mandatory allergens, no excluded scoring).
+
+Gate 6: Load & Temporal Consistency
+
+Rapid updates + scoring requests + exclusion checks → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + profile consistency.
+Pass if: No stale scoring; exclusions enforced; updates correct under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀9.9sFastPlease continue with step 9 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching exclusion hard-blocking rules, preference scoring normalization, mandatory onboarding fields, or personalization signal triggers) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent profile updates, correct scoring normalization edge cases (boundary values, rounding), harden against malformed preference inputs, add missing audit logging on exclusion violations or onboarding incompleteness, add Prometheus metrics (profile completion rate, exclusion block rate, scoring computation latency, onboarding abandonment rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, exclusion hard-block rule, scoring logic, onboarding completeness gate, or personalization signaling from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional preference category (e.g., “texture_preference” with often/sometimes/never), introduce optional secondary allergen list (“mild sensitivity” vs hard exclusion), add new onboarding step (e.g., “family_sharing_mode”) that is not mandatory, extend scoring with one new optional weight modifier (e.g., “recent_feedback_boost”).
+Preconditions: New categories/steps must be optional, have zero impact on existing exclusion hard blocks, scoring normalization, mandatory allergen gate, or signal schemas. Must not relax any constraint (e.g., cannot make allergens optional, cannot allow scoring of excluded items). Full re-run of Gates 1–6 required, including all invariant assertions. New elements must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, add new form validation library patch for onboarding, add new index on profiles for faster preference queries.
+Preconditions: Must maintain identical behavior for all existing profile updates, exclusion checks, scoring, onboarding gates, and signaling (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & user-experience micro-additions
+Allowed changes: Add inline guidance/tooltips in onboarding steps, add preference completeness progress bar, increase audit_events granularity (e.g., onboarding_step on update), add slow-scoring alert threshold.
+Preconditions: Purely additive — no change to core logic, exclusion enforcement, scoring rules, onboarding completeness, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to exclusion hard-blocking rules, preference scoring normalization/range, mandatory allergen declaration gate, onboarding completeness enforcement, or personalization signal triggers.
+Relaxation of any constraint (e.g., making allergens optional, allowing excluded items in scoring, bypassing onboarding gates).
+Introduction of post-profile-update modifications without audit trail.
+Any change that would require downstream machines (Box Selection & Composer, Auto-Fill, Substitution, Notifications) to adapt their signal consumption or preference interpretation.
+Any change to preference versioning or history immutability.
+Any in-place migration that could corrupt profile history, allow unsafe personalization, or break exclusion enforcement.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing exclusion enforcement, relaxing mandatory fields, altering scoring range).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track12-preference-profile-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, profile version history preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Box Composer, Auto-Fill, Substitution, and Notifications (same ProfileUpdated, ExclusionCheckResult, PreferenceScoreComputed, ProfileSignalBroadcast signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative scoring weight algorithm in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent unsafe personalization / incomplete mandatory fields.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (excluded item scored, onboarding completed without allergens, negative score).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected profile history corruption or mass unsafe recommendations.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass exclusion bypasses, negative scores, or onboarding completions without mandatory fields detected.
+Evidence of preference profile tampering or unsafe personalization.
+Action: Immediate pause of personalization signals for affected users, rollback to last valid version, force profile review + recompute, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving profile versioning, exclusion hard-blocking, scoring integrity, onboarding completeness, and safe personalization signaling while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 12. 🚀9.9sFastPlease continue with step 10 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Preference & Profile Manager machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 12 — Preference & Profile Manager (user preferences, food profiles, allergens/excludes):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in deterministic preference modeling, strict allergen/exclusion hard-blocking, scoring consistency, onboarding completeness, and safe personalization signaling (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent unsafe recommendations, negative scores, incomplete mandatory fields, or unlogged profile changes allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from downstream consumers (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against unsafe personalization, races, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Preference & Profile Manager machine for the Real Empanada subscription system.
+All implementations — whether in Supabase profile tables, preference scoring functions, exclusion validation guards, onboarding wizard flows, or personalization signal broadcasters — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of personalization signals (auto-fill, filtering, substitution, notifications) for affected users,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced profile review + recompute for impacted users,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (Box Selection & Composer, Auto-Fill Engine, Substitution Candidate Provider, Notification Engine) may consume only the defined output signals (ProfileUpdated, ExclusionCheckResult, PreferenceScoreComputed, ProfileSignalBroadcast) and published profile/preference read interfaces; they must never reach into transient onboarding state, bypass exclusion hard-blocks, or assume mutable preference profiles post-update.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 12 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 13 (e.g., the next remaining machine from your original inventory — Admin & Ops Console, Analytics & Metrics Collector, Support & Issue Resolution, Referral & Promotion Engine, etc.)
+Switch to the parallel UX Harvest series (starting with any of the corresponding frontend areas — e.g., preference onboarding wizard, profile edit page, allergen exclusion UI)
+Request a high-level consolidated summary, complete signal-flow diagram, or machine-to-machine dependency overview across Tracks 1–12
+Move toward implementation planning: Supabase profiles/preferences schema sketch, onboarding wizard pseudocode, or preference scoring function outline based on the twelve ratified machines
+
+The taste & safety fingerprint is now fully locked and constitutionally secure. Ready for your next direction. 🚀5.1sFastPlease continue with step 11 of 11 for Track 12 Preference & Profile Manager (user preferences, food profiles, allergens/excludes)TITAN HARVEST TRACK 12: Preference & Profile Manager (user preferences, food profiles, allergens/excludes)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (profile persistence with versioning, exclusion validation guards, preference normalization & weighted scoring, onboarding step progression with completeness checks, personalization signal broadcasting) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: hungryroot-clone style (open recreations)
+Superpowers used: “Often/sometimes/never” food profile model, preference scoring, auto-fill based on likes/dislikes
+Metacode patterns (pseudo-functions):
+
+updateFoodPreference(userId, category, frequency) → map frequency ('often'=1.0, 'sometimes'=0.5, 'never'=0.0) → upsert profile row → increment version → emit profile_updated
+computeMatchScore(profile, sku) → weighted sum (category_score × category_weight) → clamp [0,1] → return score
+
+Donor 2: supabase-commerce personalization forks
+Superpowers used: Postgres user profile + preference extensions, allergen tagging
+Metacode patterns:
+
+saveExclusionList(userId, exclusions) → validate exclusions → upsert array/jsonb field → increment profile version → emit exclusion_list_updated
+validateSkuAgainstExclusions(userId, skuTags) → check intersection (exclusions ∩ skuTags) → if non-empty → return blocked + reason
+
+Donor 3: open-saas / similar Supabase SaaS
+Superpowers used: User onboarding + preference wizard, profile persistence
+Metacode patterns:
+
+advanceOnboardingStep(userId, stepData) → validate step completeness → patch profile → if mandatory filled → set onboarding_complete=true → emit onboarding_completed
+getProfileCompleteness(profile) → count mandatory fields filled / total → return percentage
+
+Donor 4: medusajs/medusa customer metadata
+Superpowers used: Customer attributes + filtering personalization
+Metacode patterns:
+
+applyPreferenceFilter(skus, userPreferences) → exclude if allergen match → boost score if preference match → return filtered + ranked list → emit preference_score_computed
+
+Donor 5: vendure-ecommerce/vendure custom fields
+Superpowers used: Custom fields + facet personalization, preference-based filtering
+Metacode patterns:
+
+weightCategoryScore(categoryScore, userWeight) → score × weight → normalize → return adjusted_score
+broadcastPreferenceChange(userId, changeType) → if change significant → emit profile_signal_broadcast
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Core Preference Profile Modeling
+
+updateFoodPreference() frequency mapping + persistence (Donor 1)
+saveExclusionList() upsert + version bump (Donor 2)
+
+Cluster B: Allergen & Strict Exclusion Rules
+
+validateSkuAgainstExclusions() intersection check + block (Donor 2)
+Hard-block enforcement in filtering (Donor 4)
+
+Cluster C: Preference Scoring & Weighting
+
+computeMatchScore() weighted sum + clamp (Donor 1)
+weightCategoryScore() score × weight + normalize (Donor 5)
+
+Cluster D: Onboarding & Profile Updates
+
+advanceOnboardingStep() validate + patch + completeness (Donor 3)
+getProfileCompleteness() mandatory field ratio (Donor 3)
+
+Cluster E: Integration & Personalization Signaling
+
+applyPreferenceFilter() exclude + boost + ranked list (Donor 4)
+broadcastPreferenceChange() significant change trigger (Donor 5)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Allowing excluded items in scoring results (hard-block bypass).
+Storing computed scores instead of dynamic calculation (stale personalization).
+Completing onboarding without mandatory allergens (unsafe profile).
+Mutable profile history (no versioning or overwrite instead of append).
+No audit logging on exclusion checks or onboarding completion.
+Negative or out-of-range preference scores/weights (normalization missing).
+Client-side exclusion filtering (easy bypass via dev tools).
+No suppression of personalization signals for incomplete profiles.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 12 — Preference & Profile Manager is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 12 ratified, the personalized taste & safety layer is now constitutionally complete.
+This brings us to the end of the core backend Titan Harvest sequence for the 12 major machines that form the subscription flywheel backbone (from identity through preferences, box composition, delivery scheduling, billing, credits, notifications, and fulfillment).
+Next possible directions:
+
+Continue with any remaining backend tracks (if you still have more from the original 18-machine inventory, e.g., Admin & Ops Console, Analytics & Metrics Collector, Support & Issue Resolution, Referral & Promotion Engine)
+Switch to the UX Harvest series — start harvesting frontend patterns for any of the corresponding areas (plan builder wizard, box composer grid, subscription dashboard, delivery slot picker, preference onboarding, notification inbox, etc.)
+Request a complete consolidated summary, end-to-end signal-flow diagram, machine dependency overview, or phased implementation roadmap across Tracks 1–12
+Move toward practical next steps: full Supabase schema sketch for the 12 core tables, top-level system wiring pseudocode, or a prioritized build order based on dependencies
+
+Let me know how you would like to proceed — the backend constitutional foundation is now extraordinarily comprehensive and hardened.

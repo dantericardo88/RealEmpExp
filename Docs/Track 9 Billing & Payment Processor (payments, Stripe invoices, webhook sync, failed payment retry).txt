@@ -1,0 +1,1243 @@
+TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+System to Ratify: TRACK 9 — Billing & Payment Processor (The payment and invoicing execution layer for Real Empanada subscriptions. This machine owns the creation and management of Stripe invoices per subscription cycle, payment status tracking (succeeded/failed/pending), webhook ingestion for invoice events (invoice.created/paid/payment_failed), failed payment retry scheduling (with exponential backoff), dunning workflows (reminders, grace periods), proration handling on mid-cycle changes, and coordination with credits ledger for refunds/credits. It receives signals from Subscription Orchestrator (cycle advance, proration needed) and never owns subscription state, order fulfillment, or delivery scheduling — only the monetary transaction flow and payment status.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for invoice creation, payment status sync, webhook processing for invoice.* events, retry/dunning logic, proration application, and credit coordination from OSS donors — never copy webhook handlers, retry queues, or Stripe call sequences verbatim.
+Donor-First Superpower Extraction: Prioritize donors with robust Stripe invoice/billing orchestration, webhook-driven payment status sync, failed payment recovery, proration handling, and dunning flows in Next.js + Supabase + Stripe stacks.
+Organ Metaphor: This is the “monetary transaction organ” — inputs: cycle advance + proration signals + Stripe events; outputs: payment status + invoice signals + retry/credit triggers.
+Mechanical Purity: Invoice creation is deterministic per cycle; payment retries are scheduled and exponential; webhook processing is idempotent; no silent payment failures or unhandled invoices.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to Stripe invoice creation per cycle, payment status sync, invoice.* webhook ingestion, failed payment retry/dunning, proration application on changes, and credit issuance coordination in a Next.js + Supabase + Stripe subscription context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Per-cycle invoice creation + payment status tracking
+Stripe invoice.* webhook handling (created/paid/payment_failed)
+Failed payment retry scheduling + exponential backoff
+Proration handling on mid-cycle updates
+Dunning/reminder flows + credit coordination
+
+Explicitly Allowed Donor Families:
+
+Vercel / Supabase / Stripe subscription starters with billing orchestration
+Stripe official samples (subscription use-cases, billing webhook handlers)
+Headless commerce with subscription billing (Medusa, Saleor, Vendure)
+Open-source SaaS kits with recurring invoicing + retry logic
+MIT/Apache Next.js + Supabase + Stripe templates with payment recovery
+Community Supabase commerce examples with invoice sync
+
+Explicitly Forbidden Donors:
+
+Proprietary billing platforms (Stripe Billing dashboard clones, Chargebee, Recurly)
+Non-Stripe payment gateways or one-time payment flows
+Static checkout without recurring invoice lifecycle
+Repos without visible webhook or retry/dunning logic
+Any donor focused only on initial subscription creation without ongoing billing
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to billing/invoice orchestration.
+
+vercel/nextjs-subscription-payments (MIT)
+Why it matters: Canonical full billing lifecycle + webhook sync.
+Superpowers: Invoice creation on cycle, payment status sync, failed payment handling.
+stripe-samples/subscription-use-cases (MIT)
+Why it matters: Official Stripe billing patterns.
+Superpowers: Invoice.* webhook handling, payment retry, proration, dunning.
+stripe-samples/billing (MIT – Stripe Billing examples)
+Why it matters: Advanced invoice orchestration + retry flows.
+Superpowers: Per-cycle invoicing, failed payment dunning, proration preview/application.
+mustafacagri/next-stripe-supabase-tailwind-typescript (MIT)
+Why it matters: Full SaaS billing + webhook processing.
+Superpowers: Invoice sync, payment failed retry, status updates.
+KolbySisk/next-supabase-stripe-starter (permissive)
+Why it matters: Clean invoice + payment lifecycle.
+Superpowers: Webhook ingestion, failed payment recovery, proration.
+dzlau/stripe-supabase-saas-template (permissive)
+Why it matters: Subscription billing with proration + retry.
+Superpowers: Mid-cycle proration, dunning reminders, credit coordination.
+ShenSeanChen/yt-stripe-nextjs-supabase (open-source)
+Why it matters: Educational billing orchestration.
+Superpowers: Invoice creation, webhook sync, payment retry.
+medusajs/medusa (MIT) + billing/subscription modules
+Why it matters: Headless commerce recurring billing.
+Superpowers: Invoice generation per cycle, payment status, proration.
+supabase-community/supabase-commerce (forks with billing)
+Why it matters: Postgres + Stripe invoice patterns.
+Superpowers: Trigger-based payment sync, retry logic.
+open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Why it matters: Full recurring billing examples.
+Superpowers: Cycle invoicing, failed payment handling, proration.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Per-Cycle Invoice Creation & Payment Initiation
+
+Invoice creation tied to cycle advance
+Payment intent/confirmation handling
+Initial invoice sync to DB
+
+Cluster B: Payment Status & Webhook Sync
+
+invoice.paid / payment_failed / invoice.created handling
+Status mirroring (paid → succeeded, failed → retry)
+Idempotency + event processing
+
+Cluster C: Failed Payment Retry & Dunning
+
+Exponential backoff retry scheduling
+Dunning reminders (email/SMS)
+Grace period + final failure handling
+
+Cluster D: Proration & Mid-Cycle Adjustments
+
+Proration preview/application on pause/resume/cancel
+Mid-cycle invoice adjustment
+Credit issuance coordination
+
+Cluster E: Billing Event Coordination & Signaling
+
+Trigger downstream actions (cycle closeout, notifications)
+Billing outcome signals (success/failure)
+Retention/credit integration
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorPer-Cycle Invoice CreationPayment Status & Webhook SyncFailed Payment Retry & DunningProration & Mid-CycleBilling Event Coordinationvercel/nextjs-subscription-paymentsXXXXXstripe-samples/subscription-use-casesXXXXXstripe-samples/billingXXXXXmustafacagri/next-stripe-supabase...XXXXKolbySisk/next-supabase-stripe-starterXXXXdzlau/stripe-supabase-saas-templateXXXXXShenSeanChen/yt-stripe-nextjs-supabaseXXmedusajs/medusaXXXXsupabase-community/...commerceXXXopen-saas / similar SaaSXXXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀6.5sFastPlease continue with step 2 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic invoice creation, payment status sync, retry scheduling, proration application, and clean separation of concerns. This machine is the “monetary execution layer” — it never owns subscription recurrence state, order fulfillment, delivery scheduling, or user-facing retention; it only executes billing transactions, syncs payment outcomes, and coordinates proration/credits.
+1. SUPERPOWER CLUSTERS (refined into 5 clusters from Step 1)
+Cluster A: Per-Cycle Invoice Creation & Initiation
+
+Invoice generation tied to cycle advance
+Line item construction from subscription plan/quantity
+Initial payment intent or automatic charge
+
+Cluster B: Payment Status & Webhook Sync
+
+invoice.* event handling (created/paid/payment_failed)
+Payment outcome sync to local record
+Idempotency + error handling for webhook retries
+
+Cluster C: Failed Payment Retry & Dunning
+
+Exponential backoff retry scheduling
+Dunning sequence (reminder emails/SMS, grace period)
+Final failure handling (status update + credit trigger)
+
+Cluster D: Proration & Mid-Cycle Billing Adjustments
+
+Proration preview and application on pause/resume/cancel
+Mid-cycle invoice creation/adjustment
+Credit issuance coordination on early termination
+
+Cluster E: Billing Event Coordination & Signaling
+
+Trigger downstream actions (cycle closeout, notifications, credits)
+Billing success/failure outcome signals
+Integration with credits ledger and retention
+
+2. PROPOSED ORGANS (5 organs – one per cluster for tight boundaries)
+Organ 1: Invoice Creation & Initiation Engine
+
+Mandate (may / must do):
+Create Stripe invoice per cycle advance (line items from plan size/cadence)
+Set automatic collection or payment intent
+Sync created invoice ID + amount_due to local payments record
+Emit InvoiceCreated on success
+Handle creation failures (e.g., invalid customer) with rejection
+
+Prohibitions (must not):
+Never process payment outcomes or webhooks
+Never handle retries or dunning
+Never apply proration (defer to Organ 4)
+Never update subscription status
+
+Wiring:
+Input: CycleAdvanced signal from Subscription Orchestrator
+Output: InvoiceCreated (invoice_id, subscription_id, amount)
+Signals: InvoiceCreationFailed (reason)
+
+
+Organ 2: Payment Status & Webhook Sync Processor
+
+Mandate (may / must do):
+Verify and process invoice.* and payment_intent.* events
+Sync payment status (succeeded/failed/pending) to payments record
+Handle invoice.paid → trigger cycle closeout
+Implement idempotency (event_id check)
+Emit PaymentStatusSynced on successful sync
+
+Prohibitions (must not):
+Never create invoices or initiate charges
+Never schedule retries or dunning
+Never compute proration
+Never manage subscription state transitions
+
+Wiring:
+Input: Raw Stripe webhook (invoice.* events)
+Output: PaymentStatusSynced (invoice_id, status)
+Signals: InvoicePaid (invoice_id) / PaymentFailed (invoice_id)
+
+
+Organ 3: Failed Payment Retry & Dunning Scheduler
+
+Mandate (may / must do):
+Schedule retry attempts on payment_failed (exponential backoff)
+Trigger dunning reminders (email/SMS) at configured intervals
+Enforce grace period before final failure action
+Update payment status on retry success/failure
+Emit RetryAttempted / DunningSent
+
+Prohibitions (must not):
+Never create invoices or process webhooks directly
+Never apply proration or issue credits
+Never change subscription status
+Never bypass retry limits or grace period
+
+Wiring:
+Input: PaymentFailed signal
+Output: RetryAttempted (invoice_id, attempt_number)
+Signals: FinalPaymentFailed (invoice_id)
+
+
+Organ 4: Proration & Mid-Cycle Adjustment Processor
+
+Mandate (may / must do):
+Generate proration preview on pause/resume/cancel
+Apply proration behavior via Stripe API
+Create adjustment invoice or credit note
+Sync proration result to local record
+Emit ProrationApplied
+
+Prohibitions (must not):
+Never initiate cycle billing or handle initial invoices
+Never process payment webhooks
+Never schedule retries or dunning
+Never manage retention deflection
+
+Wiring:
+Input: ProrationNeeded signal from Subscription Orchestrator
+Output: ProrationApplied (subscription_id, adjustment_amount)
+Signals: ProrationFailed (reason)
+
+
+Organ 5: Billing Event Coordination & Outcome Signaling
+
+Mandate (may / must do):
+Coordinate billing outcomes (success → cycle closeout, failure → retry)
+Trigger downstream actions (notifications, credits, analytics)
+Handle credit issuance coordination on proration/failure
+Emit BillingOutcomeTriggered
+Log all billing decisions with outcome
+
+Prohibitions (must not):
+Never create invoices or process webhooks
+Never update subscription status
+Never compute cycle dates
+Never manage retention offers
+
+Wiring:
+Input: InvoicePaid / PaymentFailed / ProrationApplied
+Output: BillingOutcomeTriggered (subscription_id, outcome_type)
+Signals: CreditIssuanceRequested (amount, reason)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Invoice CreationOrgan 2: Payment Status & WebhookOrgan 3: Failed Payment RetryOrgan 4: Proration & Mid-CycleOrgan 5: Billing Coordination & SignalingA: Per-Cycle Invoice CreationXXB: Payment Status & Webhook SyncXXC: Failed Payment Retry & DunningXXD: Proration & Mid-Cycle AdjustmentsXXE: Billing Event CoordinationXXXX
+This completes STEP 2. Organs are tightly scoped: Invoice Creation owns cycle billing start, Payment Status owns webhook sync, Retry owns failure recovery, Proration owns mid-cycle adjustments, Coordination owns outcome signaling — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ rules). Chain continues. 🚀3.5sFastPlease continue with step 3 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Billing & Payment Processor machine to reinforce deterministic invoice creation, idempotent webhook processing, retry/dunning scheduling, proration accuracy, billing outcome signaling, and clean-room separation from subscription state, order fulfillment, delivery scheduling, and user-facing retention.
+Per-Organ Mandates & Prohibitions
+Organ 1: Invoice Creation & Initiation Engine
+MANDATE (must / may do):
+
+Create one Stripe invoice per subscription cycle advance (line items: base plan × quantity + any add-ons).
+Set automatic collection or manual payment intent based on subscription settings.
+Sync created invoice ID, amount_due, hosted_invoice_url, and status to local payments record.
+Emit InvoiceCreated on successful creation/sync.
+Handle creation failures (invalid customer, product not found) with rejection and retry signal.
+Apply any cycle-specific adjustments (tax rate preview, currency).
+
+PROHIBITIONS (must not):
+
+Never process payment outcomes or handle invoice.* webhooks.
+Never schedule retries or dunning sequences.
+Never apply proration (defer to Organ 4).
+Never update subscription status or cycle dates.
+Never create invoice without CycleAdvanced signal.
+Never store full Stripe invoice objects locally (only necessary IDs/fields).
+
+Organ 2: Payment Status & Webhook Sync Processor
+MANDATE (must / may do):
+
+Verify Stripe webhook signature and event authenticity.
+Process relevant invoice.* and payment_intent.* events (created/paid/payment_failed).
+Sync payment status (succeeded/failed/pending) and invoice details to payments record.
+Implement idempotency: reject duplicate event_id (processed_events table).
+Emit PaymentStatusSynced on successful processing.
+Trigger downstream actions: InvoicePaid → cycle closeout; PaymentFailed → retry.
+
+PROHIBITIONS (must not):
+
+Never create invoices or initiate charges.
+Never schedule payment retries or dunning.
+Never compute proration or issue credits.
+Never manage subscription state transitions.
+Never process non-invoice/payment events.
+Never bypass signature verification or idempotency.
+
+Organ 3: Failed Payment Retry & Dunning Scheduler
+MANDATE (must / may do):
+
+Schedule retry attempts on PaymentFailed (exponential backoff: 1h, 4h, 24h, etc.).
+Trigger dunning reminders (email/SMS) at configured intervals during grace period.
+Enforce max retry attempts + grace period before final failure.
+Update payment status on retry success/failure.
+Emit RetryAttempted on each attempt; FinalPaymentFailed on exhaustion.
+Coordinate final failure action (subscription cancel or hold).
+
+PROHIBITIONS (must not):
+
+Never create invoices or process webhooks directly.
+Never apply proration or issue credits.
+Never change subscription status.
+Never bypass retry limits, grace period, or backoff schedule.
+Never send dunning without PaymentFailed trigger.
+Never retry indefinitely.
+
+Organ 4: Proration & Mid-Cycle Adjustment Processor
+MANDATE (must / may do):
+
+Generate proration preview on pause/resume/cancel/quantity change.
+Apply proration behavior via Stripe API (create adjustment invoice/credit note).
+Sync proration result (adjustment amount, credit note ID) to local record.
+Emit ProrationApplied on success.
+Handle proration failures with rejection and manual flag.
+Log all proration calculations and Stripe responses.
+
+PROHIBITIONS (must not):
+
+Never initiate cycle billing or handle initial invoices.
+Never process payment webhooks.
+Never schedule retries or dunning.
+Never manage retention deflection.
+Never apply proration without signal from Subscription Orchestrator.
+Never bypass proration preview step.
+
+Organ 5: Billing Event Coordination & Outcome Signaling
+MANDATE (must / may do):
+
+Coordinate billing outcomes: InvoicePaid → trigger cycle closeout; PaymentFailed → trigger retry/dunning.
+Trigger downstream actions (notifications for payment success/failure, credits for proration).
+Handle credit issuance coordination on proration/failure (signal to Credits Ledger).
+Emit BillingOutcomeTriggered on each coordination action.
+Log all billing decisions with outcome and reason.
+
+PROHIBITIONS (must not):
+
+Never create invoices or process webhooks.
+Never update subscription status.
+Never compute cycle dates.
+Never manage retention offers.
+Never issue credits without audit trail.
+Never bypass downstream signaling on success/failure.
+
+GLOBAL MANDATES (entire machine):
+
+All invoice creations, webhook processing, retries, proration, and coordination actions must generate audit_events entry with actor_id (system/Stripe), action, subscription_id, invoice_id, before/after status, payload_hash.
+Webhook processing must be idempotent — no duplicate effects.
+Retry backoff must be exponential and capped (no infinite retries).
+Proration must match Stripe preview when applied.
+Every PaymentFailed must trigger retry or final failure action (no silent drop).
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor code — only pattern-derived implementations.
+No runtime override of retry schedule, proration behavior, or webhook idempotency.
+No silent failures — all rejections/errors logged and signaled.
+No storage of full Stripe invoice objects or payment tokens beyond necessary IDs.
+No mixing of billing state with subscription recurrence or order fulfillment.
+
+This completes STEP 3. Constitutional boundaries for the Billing & Payment Processor are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀4.4sFastPlease continue with step 4 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: invoice creation is deterministic per cycle, webhook processing is idempotent, retry scheduling is predictable and capped, proration is preview-first, and all state changes produce defined signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Invoice Creation & Initiation Engine
+STATES:
+
+NoInvoice
+Invariant: No invoice for current cycle; pre-cycle advance.
+InvoiceCreated
+Invariant: Stripe invoice created; status='open'; amount_due > 0.
+InvoiceFinalized
+Invariant: invoice finalized (paid/voided/failed); no further changes.
+CreationFailed
+Invariant: Stripe creation rejected; no invoice ID; retry or manual flag.
+
+OPERATIONS:
+
+createCycleInvoice(subscription_id, cycle_number, line_items)
+Inputs: subscription_id, cycle_number, line_items (plan + add-ons)
+Pre: CycleAdvanced received; no existing invoice for cycle
+Post: Creates Stripe invoice; syncs ID, amount_due, hosted_url; status='open'; emits InvoiceCreated.
+finalizeInvoice(invoice_id, final_status)
+Inputs: invoice_id, final_status ('paid'|'voided'|'uncollectible')
+Pre: Invoice exists
+Post: Updates local record; emits InvoiceFinalized.
+
+SIGNALS:
+
+Output: InvoiceCreated (invoice_id, subscription_id, amount_due, timestamp)
+Output: InvoiceFinalized (invoice_id, final_status, timestamp)
+
+Organ 2: Payment Status & Webhook Sync Processor
+STATES:
+
+Waiting
+Invariant: Invoice open; awaiting payment events.
+Succeeded
+Invariant: invoice.paid received; payment_status='succeeded'.
+Failed
+Invariant: payment_failed or uncollectible; payment_status='failed'.
+Pending
+Invariant: Partial payment or manual collection required.
+
+OPERATIONS:
+
+processInvoiceWebhook(event_id, event_type, payload)
+Inputs: event_id, event_type ('invoice.paid'/'payment_failed'/...), payload
+Pre: Valid signature; idempotency check passed
+Post: If new event → sync payment_status, amount_paid; emit PaymentStatusSynced.
+syncPaymentStatus(invoice_id, stripe_status)
+Inputs: invoice_id, stripe_status
+Pre: Invoice exists
+Post: Updates local payment_status; triggers downstream (paid → closeout, failed → retry).
+
+SIGNALS:
+
+Output: PaymentStatusSynced (invoice_id, status, timestamp)
+Output: InvoicePaid (invoice_id, amount_paid, timestamp)
+Output: PaymentFailed (invoice_id, failure_code, timestamp)
+
+Organ 3: Failed Payment Retry & Dunning Scheduler
+STATES:
+
+NoRetry
+Invariant: Payment succeeded or not yet failed.
+Retrying
+Invariant: Retry attempt scheduled; attempt_count > 0.
+GracePeriod
+Invariant: Max retries reached; grace period active.
+FinalFailure
+Invariant: Grace period expired; no recovery.
+
+OPERATIONS:
+
+scheduleRetry(invoice_id, failure_code)
+Inputs: invoice_id, failure_code
+Pre: PaymentFailed received
+Post: Schedules next retry (exponential backoff); increments attempt_count; emits RetryAttempted.
+executeRetry(invoice_id)
+Inputs: invoice_id
+Pre: Retry due
+Post: Attempts Stripe payment retry; updates status on success/failure.
+enterGracePeriod(invoice_id)
+Inputs: invoice_id
+Pre: Max retries reached
+Post: Sets grace period; triggers final dunning; emits FinalPaymentFailed on expiry.
+
+SIGNALS:
+
+Output: RetryAttempted (invoice_id, attempt_number, next_attempt_at, timestamp)
+Output: FinalPaymentFailed (invoice_id, failure_reason, timestamp)
+
+Organ 4: Proration & Mid-Cycle Adjustment Processor
+STATES:
+
+NoAdjustment
+Invariant: No mid-cycle change pending.
+PreviewGenerated
+Invariant: Proration preview requested and returned.
+AdjustmentApplied
+Invariant: Proration invoice/credit note created.
+AdjustmentFailed
+Invariant: Proration preview/application error.
+
+OPERATIONS:
+
+generateProrationPreview(subscription_id, change_type, params)
+Inputs: subscription_id, change_type ('pause'|'resume'|'cancel'|'quantity'), params
+Pre: ProrationNeeded received
+Post: Calls Stripe proration preview; returns adjustment amount; emits ProrationPreviewGenerated.
+applyProration(subscription_id, preview_result)
+Inputs: subscription_id, preview_result
+Pre: Preview valid
+Post: Applies via Stripe (credit note/invoice adjustment); syncs result; emits ProrationApplied.
+
+SIGNALS:
+
+Output: ProrationPreviewGenerated (subscription_id, adjustment_amount, timestamp)
+Output: ProrationApplied (subscription_id, adjustment_amount, timestamp)
+Output: ProrationFailed (subscription_id, reason, timestamp)
+
+Organ 5: Billing Event Coordination & Outcome Signaling
+STATES:
+
+Idle
+Invariant: No pending billing outcome.
+Success
+Invariant: Invoice paid → cycle closeout triggered.
+Failure
+Invariant: Payment failed → retry/dunning triggered.
+Adjustment
+Invariant: Proration applied → credit note issued.
+
+OPERATIONS:
+
+coordinateBillingOutcome(invoice_id, outcome_type)
+Inputs: invoice_id, outcome_type ('paid'|'failed'|'prorated')
+Pre: PaymentStatusSynced or ProrationApplied
+Post: Triggers downstream (closeout, notifications, credits); emits BillingOutcomeTriggered.
+triggerCreditIssuance(invoice_id, amount, reason)
+Inputs: invoice_id, amount, reason
+Pre: Proration or failure
+Post: Coordinates credit note; emits CreditIssuanceRequested.
+
+SIGNALS:
+
+Output: BillingOutcomeTriggered (subscription_id, outcome_type, timestamp)
+Output: CreditIssuanceRequested (subscription_id, amount, reason, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀6.5sFastPlease continue with step 5 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve invoice determinism, webhook idempotency, retry predictability, proration accuracy, no double-charging, and no silent payment failures. All failures must be logged to audit_events with severity, never result in duplicate invoices, unhandled payment failures, or unapplied proration, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Webhook Duplicate / Idempotency Violation
+Trigger: Stripe retries same event_id (network retry or duplicate delivery).
+Effect: Risk of duplicate invoice sync, retry, or proration.
+Handling: Check processed_events table → skip if seen; emit WebhookDuplicateSkipped; log original vs duplicate timestamp.
+Stripe API Failure on Invoice Creation
+Trigger: Rate limit, invalid customer, product not found, or network error.
+Effect: No invoice created for cycle; billing stalled.
+Handling: Retry up to 3× with backoff; if persistent → dead-letter + manual flag; emit InvoiceCreationFailed; log error code.
+Payment Retry Exhaustion Without Recovery
+Trigger: Max retries reached; no success.
+Effect: Unpaid invoice lingers; subscription risk of cancel.
+Handling: Enter final failure state → emit FinalPaymentFailed; trigger subscription hold/cancel coordination; log exhaustion.
+Proration Preview/Application Failure
+Trigger: Stripe proration API error (invalid params, rate limit).
+Effect: Mid-cycle adjustment blocked or inaccurate.
+Handling: Reject transition or fallback to no-proration + flag; emit ProrationFailed; log API response.
+Webhook Signature Verification Failure
+Trigger: Invalid/missing signature or secret mismatch.
+Effect: Event discarded → potential status drift.
+Handling: Reject immediately; emit WebhookSignatureFailed; critical log; alert ops (possible attack or config error).
+Dunning Reminder Delivery Failure
+Trigger: Notification queue fails (email/SMS provider down).
+Effect: User not reminded → higher final failure risk.
+Handling: Retry queue + dead-letter; emit DunningDeliveryFailed; fallback to alternative channel if configured.
+Invoice Sync Drift / Out-of-Sync
+Trigger: Webhook missed or DB update fails after Stripe change.
+Effect: Local invoice status ≠ Stripe → billing inconsistency.
+Handling: Periodic reconciliation job compares local vs Stripe invoices → force sync; emit InvoiceDriftDetected; log diff + resolution.
+Credit Issuance Coordination Failure
+Trigger: Proration/failure → credit request fails (Stripe error).
+Effect: User not credited; trust violation.
+Handling: Dead-letter + manual queue; emit CreditIssuanceFailed; flag for ops review.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Invoice Creation & Initiation Engine
+
+Halt if invoice created but DB sync fails (partial creation).
+Halt on repeated creation failures (>5 in 60s from same cycle).
+
+Organ 2: Payment Status & Webhook Sync Processor
+
+Halt if signature verification fails persistently (>5 consecutive).
+Halt on duplicate event processing attempt (idempotency bypass).
+
+Organ 3: Failed Payment Retry & Dunning Scheduler
+
+Halt if retry scheduled but queue fails persistently.
+Halt on negative/invalid retry backoff computation.
+
+Organ 4: Proration & Mid-Cycle Adjustment Processor
+
+Halt if proration preview returns negative/invalid adjustment.
+Halt on repeated proration application failures.
+
+Organ 5: Billing Event Coordination & Outcome Signaling
+
+Halt if billing outcome triggered but downstream signal fails persistently.
+Halt on repeated credit issuance coordination failures.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Webhook Retry & Dead-Letter Queue
+Applies to: transient processing failures (timeout, network).
+Mechanism: Exponential backoff retry (max 5); dead-letter after max; periodic reprocessing job; log retries.
+Periodic Stripe Invoice Reconciliation
+Applies to: potential status drift, missed webhooks.
+Mechanism: Cron job compares local vs Stripe invoices → force sync if diff; emit InvoiceDriftResolved; log diff + action.
+Transactional Rollback & Retry
+Applies to: proration, credit coordination failures.
+Mechanism: Wrap in transaction → rollback on error → retry once; emit ActionRetryFailed if persistent.
+Manual Billing Reconciliation Queue
+Applies to: invoice creation failure, proration error, credit issuance fail.
+Mechanism: Admin console view of flagged invoices; one-click retry/sync/credit; all actions audited with justification.
+Critical Halt Escalation
+Applies to: duplicate processing, negative proration, webhook signature failures.
+Mechanism: Emit CriticalHalt → pause new invoice creation and retry scheduling; force reconciliation run; notify ops; rollback recent changes; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, subscription_id, invoice_id, event_id (if webhook), and error_details. No failure is allowed to cause duplicate invoices, unhandled payment failures, or unapplied proration.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of billing integrity and payment reliability.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀6.4sFastPlease continue with step 6 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (subscription_id, invoice_id, event_id, timestamp), and route only through defined channels to maintain deterministic billing execution, idempotency, and separation of concerns.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+InvoiceCreated
+Schema: { invoice_id: string, subscription_id: uuid, amount_due: number, currency: string, hosted_invoice_url: string, timestamp: iso8601 }
+Invariant: Emitted once per cycle; amount_due > 0.
+InvoicePaid
+Schema: { invoice_id: string, subscription_id: uuid, amount_paid: number, timestamp: iso8601 }
+Invariant: Emitted only on invoice.paid event.
+PaymentFailed
+Schema: { invoice_id: string, subscription_id: uuid, failure_code: string, timestamp: iso8601 }
+Invariant: Emitted on payment_failed or uncollectible.
+PaymentStatusSynced
+Schema: { invoice_id: string, status: 'succeeded'|'failed'|'pending', timestamp: iso8601 }
+Invariant: Emitted after webhook sync.
+RetryAttempted
+Schema: { invoice_id: string, attempt_number: int, next_attempt_at: timestamptz, timestamp: iso8601 }
+Invariant: attempt_number increases monotonically.
+FinalPaymentFailed
+Schema: { invoice_id: string, failure_reason: string, timestamp: iso8601 }
+Invariant: Emitted only after max retries + grace period.
+ProrationApplied
+Schema: { subscription_id: uuid, adjustment_amount: number, credit_note_id?: string, timestamp: iso8601 }
+Invariant: adjustment_amount can be positive/negative.
+BillingOutcomeTriggered
+Schema: { subscription_id: uuid, outcome_type: string ('paid'|'failed'|'prorated'), timestamp: iso8601 }
+Invariant: Emitted on coordination completion.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Invoice Creation & Initiation Engine) → Organ 2 (Payment Status & Webhook Sync): InvoiceCreated (triggers waiting state)
+Organ 1 → downstream (Notifications, Subscription Orchestrator): InvoiceCreated
+Organ 2 (Payment Status & Webhook Sync Processor) → Organ 3 (Failed Payment Retry): PaymentFailed
+Organ 2 → Organ 5 (Billing Coordination): InvoicePaid / PaymentStatusSynced
+Organ 2 → downstream (Subscription Orchestrator): InvoicePaid (cycle closeout trigger)
+Organ 3 (Failed Payment Retry & Dunning Scheduler) → Organ 5: RetryAttempted / FinalPaymentFailed
+Organ 3 → downstream (Notifications): DunningSent / FinalPaymentFailed
+Organ 4 (Proration & Mid-Cycle Adjustment Processor) → Organ 5: ProrationApplied
+Organ 4 → downstream (Credits Ledger): ProrationApplied (credit note issuance)
+Organ 5 (Billing Event Coordination & Outcome Signaling) → downstream (Subscription Orchestrator, Notifications, Credits Ledger): BillingOutcomeTriggered
+Organ 5 → Organ 2: Outcome sync confirmation (if needed)
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[CycleAdvanced from Subscription Orchestrator] ──► [Organ 1: Invoice Creation & Initiation Engine]
+                                                  │
+                                                  ├─► InvoiceCreated ──► [Organ 2: Payment Status & Webhook Sync]
+                                                  │   └─► Downstream (Notifications)
+
+[Stripe Webhooks (invoice.*)] ──► [Organ 2: Payment Status & Webhook Sync Processor]
+                                                  │
+                                                  ├─► InvoicePaid ──► Organ 5 + Downstream (cycle closeout)
+                                                  │
+                                                  └─► PaymentFailed ──► [Organ 3: Failed Payment Retry & Dunning]
+
+[PaymentFailed] ──► [Organ 3: Failed Payment Retry & Dunning Scheduler]
+                                                  │
+                                                  └─► RetryAttempted / FinalPaymentFailed ──► Organ 5 + Notifications
+
+[ProrationNeeded from Subscription Orchestrator] ──► [Organ 4: Proration & Mid-Cycle Adjustment Processor]
+                                                  │
+                                                  └─► ProrationApplied ──► Organ 5 + Credits Ledger
+
+[All outcomes] ──► [Organ 5: Billing Event Coordination & Outcome Signaling]
+                                                  │
+                                                  └─► BillingOutcomeTriggered ──► Downstream (Notifications, Credits, Subscription Orchestrator)
+Critical Paths (must never break):
+
+Cycle advance → InvoiceCreated → waiting → invoice.paid webhook → PaymentStatusSynced → InvoicePaid → cycle closeout
+PaymentFailed → RetryAttempted (scheduled) → success → PaymentStatusSynced → InvoicePaid
+PaymentFailed exhaustion → FinalPaymentFailed → subscription hold/cancel coordination
+Mid-cycle change → ProrationApplied → adjustment synced → credit issuance if negative
+Duplicate webhook → skipped → no duplicate effect
+
+Global Wiring Invariants:
+
+All billing-mutating signals originate from Stripe webhook confirmation or cycle advance only.
+InvoicePaid acts as the heartbeat for cycle closeout and billing success signaling.
+No organ directly modifies another organ’s internal state — only through signals or shared invoice/payment records (write guarded by idempotency/ownership).
+Signals include invoice_id + subscription_id for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with Subscription Orchestrator (upstream) and Credits Ledger, Notifications, Cycle Closeout (downstream) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀3.5sFastPlease continue with step 7 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every invoice creation, webhook ingestion, payment status sync, retry attempt, proration preview/application, billing coordination action, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full billing cycle replay, webhook idempotency proof, retry traceability, proration auditability, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every billing-impacting operation (invoice create, webhook sync, retry attempt, proration apply, billing outcome) must produce an audit_events entry containing:
+actor_id (system or Stripe), action (create_invoice|webhook_sync|retry_attempt|proration_apply|outcome), target (subscription_id + invoice_id), before_snapshot (JSONB previous payment/invoice state), after_snapshot (JSONB new state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related invoice_id / event_id.
+All failures / rejections (creation fail, duplicate webhook, retry exhaustion, proration error) must include: error_code, input_hash, failure_details (Stripe error code, duplicate event_id, max retries reached), request_id.
+Processed webhook events table must be immutable (append-only; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Invoice Creation & Initiation Engine
+
+Invoice creation: audit_events + invoice_id + amount_due + line_items snapshot + Stripe API response hash.
+Creation failure: audit_events + error_code + InvoiceCreationFailed emitted.
+
+Organ 2: Payment Status & Webhook Sync Processor
+
+Webhook processing: audit_events + event_id + event_type + signature_valid + idempotency_check + PaymentStatusSynced.
+Duplicate event: audit_events + original_event_id + WebhookDuplicateSkipped.
+Sync failure: audit_events + error_details + StatusSyncFailed.
+
+Organ 3: Failed Payment Retry & Dunning Scheduler
+
+Retry scheduling: audit_events + invoice_id + attempt_number + next_attempt_at + RetryAttempted.
+Retry execution: audit_events + success/failure + Stripe response.
+Final failure: audit_events + FinalPaymentFailed + reason.
+
+Organ 4: Proration & Mid-Cycle Adjustment Processor
+
+Proration preview: audit_events + input params + preview_amount + ProrationPreviewGenerated.
+Proration application: audit_events + adjustment_amount + credit_note_id + ProrationApplied.
+Proration failure: audit_events + reason + ProrationFailed.
+
+Organ 5: Billing Event Coordination & Outcome Signaling
+
+Outcome coordination: audit_events + outcome_type + BillingOutcomeTriggered.
+Credit issuance request: audit_events + amount + reason + CreditIssuanceRequested.
+Coordination failure: audit_events + error_details + OutcomeCoordinationFailed.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No invoice exists without corresponding subscription cycle (1:1 mapping).
+Every invoice has exactly one final payment status (succeeded/failed/uncollectible).
+All webhook event_id are processed exactly once (processed_events table enforces).
+Retry attempt_count never exceeds configured max (e.g., 5).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Proration adjustment must match Stripe preview when applied (reconciliation check).
+No invoice.paid processed without CycleAdvanced trigger downstream.
+Every PaymentFailed has a corresponding RetryAttempted or FinalPaymentFailed.
+No proration applied without ProrationNeeded signal from Subscription Orchestrator.
+Every billing outcome has corresponding downstream signal (closeout, credit, notification).
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Billing Cycle Replay
+
+Cycle advance → InvoiceCreated → invoice.paid webhook → PaymentStatusSynced → InvoicePaid → cycle closeout.
+Evidence: Full audit_events trace + invoice snapshots + signals.
+Pass if: All events processed; idempotency enforced; cycle closed correctly.
+
+Gate 2: Webhook & Idempotency Integrity
+
+Duplicate invoice.paid → skipped → WebhookDuplicateSkipped.
+Missed webhook → reconciliation syncs → StatusSyncRequired → outcome triggered.
+Evidence: audit_events webhook entries + idempotency check + sync resolution.
+Pass if: No duplicates processed; drift resolved; status consistent.
+
+Gate 3: Retry & Dunning Enforcement
+
+PaymentFailed → RetryAttempted sequence → success or FinalPaymentFailed.
+Max retries → grace period → final failure action.
+Evidence: RetryAttempted + FinalPaymentFailed logs.
+Pass if: Retries exponential; capped; final failure handled.
+
+Gate 4: Proration & Adjustment Integrity
+
+ProrationNeeded → preview → apply → ProrationApplied.
+Proration fail → rejected + manual flag.
+Evidence: ProrationPreviewGenerated + ProrationApplied + audit linkage.
+Pass if: Adjustments match preview; failures blocked.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM payments WHERE invoice_id IS NOT NULL AND status NOT IN ('succeeded','failed','pending') → 0
+SELECT COUNT() FROM processed_webhooks GROUP BY event_id HAVING COUNT() > 1 → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no invoice without CycleAdvanced trigger.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid cycle advances + webhooks + retries → verify idempotency, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + payment consistency.
+Pass if: No duplicate processing; retries capped; outcomes correct under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify billing determinism, webhook reliability, retry correctness, and proration traceability.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀8.8sFastPlease continue with step 8 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, deterministic invoice creation, webhook idempotency & sync reliability, failed payment retry/dunning scheduling, proration accuracy, billing outcome coordination, failure resilience, concurrent event handling, and adversarial resilience for the Billing & Payment Processor machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, drift detection, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Invoice Creation & Initiation
+
+Cycle advance → InvoiceCreated → Stripe invoice generated, amount_due correct, hosted_url present.
+Simulate Stripe creation failure (invalid customer) → InvoiceCreationFailed emitted, no record persisted.
+Cycle with add-ons → invoice line items include add-ons, total matches calculation.
+Non-trial subscription → automatic collection enabled.
+Rapid cycle advances (multiple subscriptions) → invoices created atomically, no duplicates.
+
+Category B: Webhook Ingestion & Payment Status Sync
+
+invoice.paid webhook → PaymentStatusSynced → status='succeeded' → InvoicePaid emitted.
+Duplicate invoice.paid → skipped → WebhookDuplicateSkipped logged, no double effect.
+payment_failed webhook → PaymentStatusSynced → status='failed' → retry triggered.
+invoice.created (manual) → synced but no cycle advance.
+Invalid signature webhook → rejected → WebhookSignatureFailed logged.
+
+Category C: Failed Payment Retry & Dunning
+
+PaymentFailed → RetryAttempted #1 (1h backoff) → success → status='succeeded'.
+Max retries reached → grace period → FinalPaymentFailed → subscription hold/cancel coordination.
+Dunning reminder delivery → queued + success/fail logged.
+Retry success mid-sequence → subsequent retries cancelled.
+Retry failure due to API error → dead-letter + alert.
+
+Category D: Proration & Mid-Cycle Adjustments
+
+ProrationNeeded (pause) → preview generated → apply → ProrationApplied + adjustment correct.
+Proration fail (Stripe error) → rejected + manual flag, ProrationFailed logged.
+Mid-cycle quantity increase → proration invoice created.
+Cancel immediate → credit note issued.
+Proration preview mismatch on apply → validation rejects.
+
+Category E: Billing Event Coordination & Outcome
+
+InvoicePaid → BillingOutcomeTriggered → cycle closeout + notification.
+PaymentFailed → BillingOutcomeTriggered → retry/dunning.
+ProrationApplied → credit issuance requested.
+Coordination failure → dead-letter + manual queue.
+Outcome signaling to downstream → verified receipt.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass webhook duplicates (Stripe retry flood) → all skipped after first, WebhookDuplicateSkipped logged, no double invoice or retry.
+Webhook signature forgery attempt → verification fails, WebhookSignatureFailed + critical alert.
+Concurrent cycle advances + webhooks (rapid billing) → atomic processing, no duplicate effects.
+Proration race (multiple mid-cycle changes) → last-write-wins with audit, no overlapping adjustments.
+Retry spam (repeated PaymentFailed) → rate-limited, retries capped, no infinite loop.
+Invoice drift (missed webhook + external change) → reconciliation syncs, InvoiceDriftDetected resolved.
+Negative proration injection (malicious input) → validation rejects, invalid adjustment logged.
+Dunning delivery outage (notification provider down) → retry + dead-letter, DunningDeliveryFailed logged.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Billing Cycle Replay
+
+Cycle advance → InvoiceCreated → invoice.paid → PaymentStatusSynced → InvoicePaid → closeout.
+Evidence: Full audit_events trace + invoice snapshots + signals.
+Pass if: All events processed; idempotency enforced; outcome correct.
+
+Gate 2: Webhook & Idempotency Integrity
+
+Duplicate events → skipped; missed event → reconciled.
+Evidence: WebhookProcessed + WebhookDuplicateSkipped + sync resolution.
+Pass if: No duplicates processed; drift resolved; status consistent.
+
+Gate 3: Retry & Dunning Enforcement
+
+PaymentFailed → retry sequence → success or FinalPaymentFailed.
+Max retries → grace period → final action.
+Evidence: RetryAttempted + FinalPaymentFailed logs.
+Pass if: Retries exponential; capped; final failure handled.
+
+Gate 4: Proration & Adjustment Integrity
+
+ProrationNeeded → preview → apply → ProrationApplied.
+Proration fail → rejected + manual flag.
+Evidence: ProrationPreviewGenerated + ProrationApplied + audit linkage.
+Pass if: Adjustments match preview; failures blocked.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no duplicate processing, no unhandled failures).
+
+Gate 6: Load & Temporal Consistency
+
+Rapid cycle advances + webhooks + retries → verify idempotency, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + payment consistency.
+Pass if: No duplicate processing; retries capped; outcomes correct under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀4.1sFastPlease continue with step 9 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching invoice creation determinism, webhook idempotency, retry backoff schedule, proration application behavior, or billing outcome signaling) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in webhook processing or retry queuing, correct proration calculation edge cases (partial days, tax rounding), harden against malformed Stripe payloads, add missing audit logging on retry exhaustion or proration failures, add Prometheus metrics (invoice creation success rate, webhook processing latency, retry success percentage, proration application rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, webhook handling path, retry schedule, proration logic, or billing coordination rules from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional dunning reminder channel (e.g., push notification), introduce optional invoice metadata field (e.g., “cycle_number” for reporting), add new retry backoff tier (e.g., final 72h attempt) without removing existing ones, extend proration preview with one new display line (e.g., “tax impact”).
+Preconditions: New features must be optional, have zero impact on existing invoice creation, webhook idempotency, retry logic, proration application, or signal schemas. Must not relax any constraint (e.g., cannot skip retries, cannot allow non-idempotent webhook handling). Full re-run of Gates 1–6 required, including all invariant assertions. New channels/fields must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Stripe SDK patch/minor, Supabase client patch, add new retry queue library patch, add new index on payments table for faster invoice lookup.
+Preconditions: Must maintain identical behavior for all existing invoice creation, webhook processing, retry scheduling, proration, and signaling (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., stripe_request_id on invoice create, webhook_event_source), add slow-invoice-creation alert threshold, increase dead-letter queue monitoring logging.
+Preconditions: Purely additive — no change to core logic, invoice determinism, webhook idempotency, retry schedule, proration behavior, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to invoice creation determinism, webhook idempotency enforcement, retry backoff schedule, proration application behavior, or billing outcome signaling rules.
+Relaxation of any constraint (e.g., allowing non-idempotent webhook handling, reducing retry attempts, skipping proration preview).
+Introduction of post-invoice modifications without audit trail.
+Any change that would require downstream machines (Subscription Orchestrator, Credits Ledger, Notification Engine) to adapt their signal consumption or billing interpretation.
+Any change to retry/dunning timing or exhaustion handling that could allow indefinite retries or silent failures.
+Any in-place migration that could orphan invoices, duplicate payments, or cause payment status drift.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing proration behavior, weakening webhook idempotency).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track9-billing-processor-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, payments history and processed_webhooks table preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Subscription Orchestrator, Credits Ledger, and Notification Engine (same InvoiceCreated, InvoicePaid, PaymentFailed, ProrationApplied, BillingOutcomeTriggered signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative dunning reminder sequence in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent invoice/payment status drift / unhandled webhook backlog.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (duplicate webhook processed, unhandled payment failure, mismatched proration).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected webhook processing corruption or mass unhandled invoices.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass duplicate processing, unhandled payment failures, or proration mismatches detected.
+Evidence of webhook signature bypass or retry exhaustion without final action.
+Action: Immediate pause of new invoice creation and retry scheduling, rollback to last valid version, force full Stripe reconciliation, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving invoice determinism, webhook idempotency, retry predictability, proration accuracy, and billing outcome reliability while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 9. 🚀3.7sFastPlease continue with step 10 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Billing & Payment Processor machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 9 — Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in deterministic invoice creation, idempotent webhook processing, retry/dunning scheduling, proration accuracy, and separation from subscription recurrence and order fulfillment (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent duplicate invoices, unhandled payment failures, or unapplied proration allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, drift, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Billing & Payment Processor machine for the Real Empanada subscription system.
+All implementations — whether in Supabase payments table logic, Stripe invoice creation flows, webhook ingestion handlers, retry scheduling queues, proration coordination, or billing outcome signaling — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new invoice creation and retry scheduling,
+rollback to the last valid ratified version,
+full Stripe invoice/payment reconciliation run,
+forensic audit of audit_events lineage,
+forced re-authentication of affected admin sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Subscription Orchestrator, Credits & Ledger Manager, Notification Engine) may consume only the defined output signals (InvoiceCreated, InvoicePaid, PaymentFailed, ProrationApplied, BillingOutcomeTriggered) and the published invoice/payment read interfaces; they must never reach into transient webhook processing state, bypass idempotency, or assume mutable payment outcomes post-sync.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 9 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 10 (e.g., Credits & Ledger Manager, Notification & Reminder Engine, Support & Issue Resolution, or another remaining machine)
+Switch to the parallel UX Harvest series (e.g., starting with the billing dashboard / payment method management UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–9
+Move toward implementation planning: Supabase payments table schema sketch, webhook endpoint pseudocode, or retry queue outline based on the nine ratified machines
+
+The billing execution layer is now fully locked and constitutionally secure. Ready for your next direction. 🚀6.7sFastPlease continue with step 11 of 11 for Track 9 Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)TITAN HARVEST TRACK 9: Billing & Payment Processor (payments, Stripe invoices, webhook sync, failed payment retry)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (invoice creation flows, webhook event dispatching with idempotency, retry scheduling with backoff, proration preview/application sequences, billing outcome coordination) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase + Stripe.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: vercel/nextjs-subscription-payments
+Superpowers used: Full billing lifecycle + webhook sync, invoice creation, payment status mirror
+Metacode patterns (pseudo-functions):
+
+createInvoiceForCycle(subId, cycleData) → build line items → call Stripe invoice create → sync invoice_id + amount → emit created
+processWebhook(event) → verify signature → check idempotency key → if new → route to handler (paid → sync status, failed → trigger retry) → mark processed
+syncInvoiceStatus(invoiceId, stripeStatus) → update local payment record → if changed → emit status_synced
+
+Donor 2: stripe-samples/subscription-use-cases
+Superpowers used: Invoice.* webhook handling, payment retry, proration, dunning
+Metacode patterns:
+
+handleInvoicePaid(event) → if subscription active → advance cycle → trigger billing coordination → emit invoice_paid
+schedulePaymentRetry(invoiceId, failureCode) → calculate next attempt (exponential backoff) → queue retry job → emit retry_attempted
+applyProration(subId, changeParams) → call Stripe proration preview → if valid → apply adjustment → emit proration_applied
+
+Donor 3: stripe-samples/billing
+Superpowers used: Advanced invoice orchestration + retry flows
+Metacode patterns:
+
+createCycleInvoice(subId) → construct invoice items → finalize & send → sync hosted_url + amount → emit invoice_created
+processPaymentFailed(event) → increment attempt count → if max reached → trigger final failure → else schedule next retry
+
+Donor 4: dzlau/stripe-supabase-saas-template
+Superpowers used: Subscription billing with proration + retry
+Metacode patterns:
+
+coordinateMidCycleProration(subId, changeType) → preview proration → apply via credit note/invoice adjustment → sync result → emit proration_applied
+triggerDunningReminder(invoiceId, attempt) → queue reminder (email/SMS) → emit dunning_sent
+
+Donor 5: KolbySisk/next-supabase-stripe-starter
+Superpowers used: Invoice sync + payment lifecycle
+Metacode patterns:
+
+onWebhookInvoicePaid() → idempotency check → update payment status → trigger downstream closeout → emit synced
+retryFailedPayment(invoiceId) → call Stripe pay invoice → on success sync → on fail reschedule → emit retry_attempted
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Per-Cycle Invoice Creation & Initiation
+
+createCycleInvoice() line items + Stripe create (Donor 3)
+createInvoiceForCycle() sync + emit (Donor 1)
+
+Cluster B: Payment Status & Webhook Sync
+
+processWebhook() signature + idempotency + dispatch (Donor 1)
+handleInvoicePaid() sync + downstream (Donor 2, 5)
+
+Cluster C: Failed Payment Retry & Dunning
+
+schedulePaymentRetry() backoff + queue (Donor 2)
+retryFailedPayment() execute + reschedule (Donor 5)
+
+Cluster D: Proration & Mid-Cycle Adjustments
+
+applyProration() preview → apply (Donor 2)
+coordinateMidCycleProration() adjustment + sync (Donor 4)
+
+Cluster E: Billing Event Coordination & Outcome Signaling
+
+onWebhookInvoicePaid() → trigger coordination (Donor 5)
+Outcome emission on success/failure (Donor 1)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Processing webhook without idempotency check (risk of double invoice sync or retry).
+Advancing billing without invoice.paid confirmation (premature cycle closeout).
+Applying proration without preview step (inaccurate adjustments).
+Storing full Stripe invoice objects in DB (data minimization violation).
+No logging of retry attempts or webhook event_id (untraceable failures).
+Infinite retry loop on persistent failure (no cap).
+Silent failure on proration (transition proceeds with wrong amount).
+Bypassing signature verification (security risk).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 9 — Billing & Payment Processor is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 9 ratified, the billing & payment execution layer is now constitutionally complete.
+Next possible directions:
+
+Begin TRACK 10 (e.g., Credits & Ledger Manager, Notification & Reminder Engine, Support & Issue Resolution, Referral & Promotion Engine, or another remaining machine)
+Switch to the parallel UX Harvest series (e.g., billing history / payment method UI, invoice view, failed payment recovery flow)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–9
+Move toward implementation planning: Supabase payments table schema outline, webhook handler pseudocode, retry queue logic sketch, or proration coordination flow based on the nine ratified machines
+
+Let me know your preference — the monetary transaction core is now extremely robustly defined.

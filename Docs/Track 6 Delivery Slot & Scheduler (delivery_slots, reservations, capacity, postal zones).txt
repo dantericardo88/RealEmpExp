@@ -1,0 +1,1245 @@
+TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+System to Ratify: TRACK 6 — Delivery Slot & Scheduler (Owns the time-based delivery slot allocation, capacity management per slot/day/zone, reservation holds for subscribers, postal code → zone mapping, and slot availability signaling to the box composer and checkout flows. This machine receives signals from Menu & Inventory (menu window publish/lock) and Plan Draft (validated plan + preferred day), enforces per-slot hard/soft capacity limits, handles reservation creation/release on box commit/skip/cancel, and emits slot confirmation to order/delivery provisioning. It never owns menu contents or box selections — only when and where deliveries can occur.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for slot-based scheduling, capacity reservation, postal zone mapping, real-time availability, hold/release mechanics, and cutoff integration from OSS donors — never copy schemas, booking logic, or UI directly.
+Donor-First Superpower Extraction: Prioritize donors with strong time-slot capacity, reservation/booking systems, zone-based allocation, concurrent hold logic, and release on cancellation in Supabase/Postgres + Next.js contexts.
+Organ Metaphor: This is the “temporal delivery gate” organ — inputs: subscriber plan + preferred day + box commit; outputs: confirmed delivery slot reservation or rejection.
+Mechanical Purity: Slot capacity is deterministic and atomic; reservations are provisional then confirmed; postal zone mapping is immutable; no overbooking allowed.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to time-slot scheduling, per-slot capacity limits, reservation/hold mechanics, postal/zone-based filtering, concurrent booking safety, release on cancellation, and availability signaling in a Supabase/Postgres + Next.js delivery/subscription context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Time-slot / delivery-window capacity management
+Reservation / provisional hold + confirmation flow
+Postal code → zone / region mapping + filtering
+Concurrent booking safety (prevent overbooking)
+Automatic release on cancellation / timeout
+
+Explicitly Allowed Donor Families:
+
+Open-source booking / scheduling systems (Cal.com forks, appointment platforms)
+Delivery / logistics OSS with slot allocation (food delivery backends, courier schedulers)
+Supabase/Postgres e-commerce/delivery starters with time windows
+Headless commerce with fulfillment slotting (Medusa / Vendure extensions)
+MIT/Apache Next.js SaaS kits with delivery scheduling
+Event/reservation systems with capacity + zones
+
+Explicitly Forbidden Donors:
+
+Proprietary delivery slot systems (Uber Eats, DoorDash, SkipTheDishes internals)
+Pure calendar/event schedulers without capacity or zone logic
+Non-Postgres / non-delivery-focused booking
+Repos without visible slot/reservation or capacity handling
+Any donor focused only on static address validation without slots
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to delivery slot + capacity + zone mechanics.
+
+calcom/cal.com (GPL-3)
+Why it matters: Robust slot-based scheduling with capacity + availability.
+Superpowers: Per-slot capacity, booking hold + confirmation, concurrent safety, release on cancel.
+medusajs/medusa (MIT) + fulfillment/slot modules
+Why it matters: Extensible fulfillment + shipping zone logic adaptable to delivery slots.
+Superpowers: Zone-based filtering, capacity per fulfillment option, reservation patterns.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Fulfillment + shipping method with zone constraints.
+Superpowers: Shipping zone mapping, per-method capacity, order fulfillment allocation.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Channel + warehouse + shipping zone model.
+Superpowers: Zone-based availability, fulfillment slotting, capacity gating.
+supabase-community/nextjs-subscription-payments forks (with delivery extensions)
+Why it matters: Subscription context + Postgres triggers for slot reservation.
+Superpowers: Trigger-based capacity decrement, slot hold on checkout.
+open-saas-sh/open-saas (or similar Supabase SaaS with delivery)
+Why it matters: Postgres-based order + delivery slot assignment.
+Superpowers: Slot availability queries, reservation creation, release on cancel.
+medusajs/nextjs-starter-medusa (frontend + backend)
+Why it matters: Shipping/delivery selection with zone checks.
+Superpowers: Zone filtering, slot-like selection, real-time availability.
+blitz-js/blitz (examples with scheduling/delivery)
+Why it matters: Prisma + Next.js with custom slot logic.
+Superpowers: Date-range slot queries, capacity reservation.
+strapi/strapi (with booking/delivery plugins)
+Why it matters: Headless content + time-slot availability.
+Superpowers: Slot status, zone relations, booking flow.
+supabase/supabase/examples (e-commerce + reservation forks)
+Why it matters: Postgres patterns for windowed data + capacity.
+Superpowers: Range queries on slots, trigger on capacity zero.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Delivery Slot / Time-Window Definition
+
+Slot entity (date, time window, capacity, zone)
+Slot publish / lock lifecycle tied to menu window
+
+Cluster B: Postal Zone & Capacity Mapping
+
+Postal code → zone mapping
+Per-zone / per-slot capacity limits
+Zone-based filtering & availability
+
+Cluster C: Reservation & Hold Mechanics
+
+Provisional hold on box commit
+Confirmation on payment success
+Release on skip/cancel/pause/timeout
+
+Cluster D: Concurrent Safety & Overbooking Prevention
+
+Atomic capacity decrement
+Concurrency-safe reservation
+Waitlist or rejection on full slot
+
+Cluster E: Availability Signaling & Integration
+
+Real-time slot availability to box composer/checkout
+Sold-out slot blocking
+Signals for reservation status changes
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorSlot/Time-Window DefPostal Zone & CapacityReservation & HoldConcurrent SafetyAvailability Signalingcalcom/cal.comXXXXmedusajs/medusaXXXXXvendure-ecommerce/vendureXXXXsaleor/saleorXXXXsupabase nextjs-sub forksXXXopen-saas / similarXXmedusajs/nextjs-starterXXblitz-js examplesXXstrapi booking pluginsXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary delivery logic copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀3.8sFastPlease continue with step 2 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ is assigned a precise mandate (what it is permitted / required to do), prohibitions (what it must never do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic behavior, no overlap, and clean separation of concerns. This machine acts as the temporal delivery gate — it never owns menu contents, box selections, or final order details; it only determines when and where deliveries can be scheduled and reserved.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Delivery Slot / Time-Window Definition & Lifecycle
+
+Slot entities (date, time window/range, capacity, status)
+Slot publish / lock lifecycle (tied to menu window cutoff)
+Pre-cutoff reservation window vs post-cutoff read-only
+
+Cluster B: Postal Zone & Geographic Capacity Mapping
+
+Postal code → zone / region / hub mapping
+Per-zone capacity overrides or multipliers
+Zone-based slot filtering & availability visibility
+
+Cluster C: Reservation & Provisional Hold Mechanics
+
+Provisional hold on box commit / plan validation
+Confirmation on checkout success or payment intent
+Automatic release on skip/pause/cancel/timeout/abandon
+
+Cluster D: Concurrent Safety & Capacity Enforcement
+
+Atomic capacity decrement / increment
+Concurrency-safe reservation (prevent overbooking)
+Rejection / waitlist / next-available fallback on full slot
+
+Cluster E: Real-Time Availability Signaling & Integration
+
+Slot availability broadcast to box composer / checkout
+Sold-out / full-slot blocking at UI level
+Signals for reservation status changes (held → confirmed → released)
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Slot Window Orchestrator
+
+Mandate (may / must do):
+Create / define delivery slots per menu window (date, time ranges, base capacity)
+Transition slot status: draft → published → locked (post-cutoff) → closed (past date)
+Enforce slot publish requires valid menu window linkage
+Sync slot lifecycle with menu window publish/lock signals
+
+Prohibitions (must not):
+Never manage individual reservations or capacity deductions
+Never map postal codes or apply zone logic
+Never allow reservations after lock
+Never override menu window cutoff for slot edits
+
+Wiring:
+Input: MenuWindowPublished / MenuWindowLocked signals
+Output: SlotWindowCreated / SlotWindowLocked
+Signals: SlotsPublished (window_id, slot_ids)
+
+
+Organ 2: Postal Zone & Capacity Mapper
+
+Mandate (may / must do):
+Maintain postal code → zone mapping table
+Apply zone-specific capacity overrides / multipliers per slot
+Filter available slots by user postal code / zone
+Provide zone-aware availability view
+
+Prohibitions (must not):
+Never create or modify slot definitions
+Never handle reservation creation or release
+Never store user-specific reservations
+Never bypass base slot capacity
+
+Wiring:
+Input: User postal code (from profile/draft)
+Output: ZoneFilteredSlots (available slots in zone)
+Signals: ZoneCapacityAdjusted (slot_id, zone, adjusted_cap)
+
+
+Organ 3: Reservation & Hold Manager
+
+Mandate (may / must do):
+Create provisional hold on selected slot on box commit
+Confirm reservation on checkout success
+Release hold on skip/pause/cancel/abandon/timeout
+Enforce per-slot hard capacity (reject if full)
+Emit ReservationStatusChanged on every state transition
+
+Prohibitions (must not):
+Never modify slot definitions or zone capacities
+Never allow overbooking (atomic check required)
+Never persist holds indefinitely (timeout enforced)
+Never confirm without payment success signal
+
+Wiring:
+Input: Box commit signal + preferred slot/day
+Output: ReservationCreated / ReservationConfirmed / ReservationReleased
+Signals: HoldPlaced (box_id, slot_id, provisional)
+
+
+Organ 4: Concurrency & Overbooking Guard
+
+Mandate (may / must do):
+Enforce atomic decrement/increment of slot capacity
+Prevent concurrent overbooking via locks or serializable isolation
+Reject reservation if capacity exhausted at commit time
+Log all capacity changes for audit
+
+Prohibitions (must not):
+Never bypass atomicity for speed
+Never allow negative capacity
+Never expose internal lock state
+Never auto-retry failed reservations
+
+Wiring:
+Input: Reservation requests from Organ 3
+Output: CapacityAccept / CapacityReject
+Signals: OverbookingAttempted (if rejected)
+
+
+Organ 5: Slot Availability Broadcaster
+
+Mandate (may / must do):
+Provide real-time slot availability to box composer / checkout
+Block selection of full/sold-out slots in UI
+Emit SlotAvailabilityChanged on capacity or status change
+Support zone-filtered availability queries
+
+Prohibitions (must not):
+Never modify capacity or reservations
+Never create holds or confirmations
+Never cache availability beyond short TTL
+Never show unavailable slots as bookable
+
+Wiring:
+Input: Capacity changes + status transitions
+Output: SlotAvailabilityChanged (slot_id, status, remaining_cap)
+Signals: SlotFull (slot_id)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Slot Window OrchestratorOrgan 2: Postal Zone & Capacity MapperOrgan 3: Reservation & Hold ManagerOrgan 4: Concurrency & Overbooking GuardOrgan 5: Slot Availability BroadcasterA: Slot/Time-Window DefinitionXXB: Postal Zone & Capacity MappingXXC: Reservation & Hold MechanicsXXD: Concurrent Safety & Overbooking PreventionXXE: Availability Signaling & IntegrationXX
+This completes STEP 2. Organs are tightly scoped: Orchestrator owns slot lifecycle, Zone Mapper owns geographic constraints, Reservation Manager owns hold/confirm/release, Concurrency Guard owns atomic safety, Broadcaster owns real-time visibility — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀2.9sFastPlease continue with step 3 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Establish the precise, constitutionally binding rules for each organ defined in Step 2. For every organ: enumerate mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Delivery Slot & Scheduler machine to enforce temporal determinism, atomic capacity enforcement, no-overbooking guarantee, zone integrity, reservation traceability, and clean-room separation from menu contents, box selections, and final delivery manifests.
+Per-Organ Mandates & Prohibitions
+Organ 1: Slot Window Orchestrator
+MANDATE (must / may do):
+
+Create delivery slot definitions for each menu window (date, time ranges, base_capacity, status='draft').
+Transition slot status: draft → published (on menu window publish), published → locked (post-cutoff), locked → closed (past delivery date).
+Enforce slot publish requires linkage to a published menu window.
+Sync slot lifecycle events with menu window signals (publish/lock).
+Emit SlotWindowPublished / SlotWindowLocked on status change.
+Allow admin to adjust base_capacity pre-publish (with audit).
+
+PROHIBITIONS (must not):
+
+Never create individual reservations or deduct capacity.
+Never map postal codes or apply zone-specific logic.
+Never allow reservations or capacity changes after lock.
+Never override menu window cutoff for slot edits.
+Never create slots without menu window linkage.
+Never expose slot contents (menu items) — defer to Menu/Inventory.
+
+Organ 2: Postal Zone & Capacity Mapper
+MANDATE (must / may do):
+
+Maintain postal_code → zone/hub mapping (lookup table or range).
+Apply zone-specific capacity multipliers/overrides per slot (e.g., downtown zone ×1.5).
+Filter available slots by user postal code → zone compatibility.
+Provide zone-aware remaining capacity view.
+Emit ZoneCapacityAdjusted when zone override changes.
+Validate postal code format on input.
+
+PROHIBITIONS (must not):
+
+Never create or modify slot definitions or base capacities.
+Never handle reservation creation, confirmation, or release.
+Never store user-specific reservation state.
+Never bypass base slot capacity (zone adjustment additive only).
+Never allow invalid postal codes to map to zones.
+Never expose zone mapping logic to subscribers.
+
+Organ 3: Reservation & Hold Manager
+MANDATE (must / may do):
+
+Create provisional hold on selected slot when box commit signal received.
+Confirm reservation on checkout success / payment signal.
+Release hold automatically on skip/pause/cancel/abandon/timeout.
+Enforce per-slot hard capacity (reject hold if remaining < 1).
+Emit ReservationStatusChanged on every transition (held → confirmed → released).
+Support hold timeout (e.g., 15 min) with auto-release.
+
+PROHIBITIONS (must not):
+
+Never modify slot definitions, zone capacities, or menu contents.
+Never allow overbooking (must check remaining > 0 atomically).
+Never persist holds indefinitely (timeout enforced).
+Never confirm reservation without payment/confirmation signal.
+Never release holds without corresponding trigger (skip/cancel).
+Never allow duplicate holds on same slot for same box.
+
+Organ 4: Concurrency & Overbooking Guard
+MANDATE (must / may do):
+
+Enforce atomic decrement/increment of per-slot remaining capacity.
+Prevent concurrent overbooking using locks, serializable isolation, or optimistic concurrency.
+Reject reservation/hold if capacity exhausted at commit time.
+Log all capacity change attempts (success/reject) with actor.
+Emit CapacityAccept / CapacityReject on every request.
+Maintain audit trail of all capacity mutations.
+
+PROHIBITIONS (must not):
+
+Never bypass atomicity for performance reasons.
+Never allow negative remaining capacity.
+Never expose internal lock/concurrency state.
+Never auto-retry failed reservations (reject + signal).
+Never relax rejection on capacity zero.
+Never permit partial capacity allocation.
+
+Organ 5: Slot Availability Broadcaster
+MANDATE (must / may do):
+
+Provide real-time slot availability (remaining > 0) to box composer / checkout.
+Block selection of full/sold-out slots in UI (gray-out or hide).
+Emit SlotAvailabilityChanged on every capacity or status transition.
+Support zone-filtered availability queries (postal code → available slots).
+Integrate with menu window lock status (no reservations post-lock).
+Log availability queries for observability.
+
+PROHIBITIONS (must not):
+
+Never modify capacity, reservations, or slot definitions.
+Never create holds or confirmations.
+Never cache availability beyond short TTL (e.g., 30s).
+Never show unavailable slots as selectable.
+Never expose remaining counts to subscribers (only available/unavailable).
+Never bypass zone filtering for availability.
+
+GLOBAL MANDATES (entire machine):
+
+All reservation/capacity changes must generate audit_events entry with actor_id, action, slot_id, zone, before/after remaining, payload_hash.
+Capacity must be enforced atomically — no overbooking under any condition.
+Reservations must be released on skip/pause/cancel/timeout (no permanent locks).
+Slot availability must respect menu window lock (no post-cutoff holds).
+Postal zone mapping must be immutable unless admin-audited change.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor schemas/code — only pattern-derived implementations.
+No runtime override of capacity limits or zone mappings.
+No silent failures — all rejections/errors logged and signaled.
+No exposure of internal remaining counts or zone details to subscribers.
+No integration with physical courier systems (virtual slot/cap only).
+
+This completes STEP 3. Constitutional boundaries for the Delivery Slot & Scheduler are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀2.3sFastPlease continue with step 4 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: capacity changes are atomic, reservations are provisional then confirmed or released, zone mapping is deterministic, and all state transitions are verifiable and produce defined signals.
+Per-Organ States, Operations, Signals
+Organ 1: Slot Window Orchestrator
+STATES:
+
+Draft
+Invariant: status = 'draft'; no reservations accepted; editable.
+Published
+Invariant: status = 'published'; reservations allowed; pre-cutoff.
+Locked
+Invariant: status = 'locked'; no new reservations; post-cutoff.
+Closed
+Invariant: status = 'closed'; past delivery date; read-only historical.
+
+OPERATIONS:
+
+createDeliverySlots(menu_window_id, dates, time_ranges, base_capacity)
+Inputs: menu_window_id, array of dates, time_ranges, base_capacity
+Pre: menu_window published; admin authenticated
+Post: Inserts delivery_slots rows; status='draft'; emits SlotWindowCreated.
+publishSlots(window_id)
+Inputs: window_id
+Pre: status='draft'; menu_window published
+Post: Sets status='published'; emits SlotWindowPublished.
+lockSlots(window_id)
+Inputs: window_id
+Pre: cutoff_timestamp passed
+Post: Sets status='locked'; emits SlotWindowLocked.
+
+SIGNALS:
+
+Output: SlotWindowCreated (window_id, slot_ids, timestamp)
+Output: SlotWindowPublished (window_id, timestamp)
+Output: SlotWindowLocked (window_id, timestamp)
+
+Organ 2: Postal Zone & Capacity Mapper
+STATES:
+
+Unmapped
+Invariant: postal_code has no zone.
+Mapped
+Invariant: postal_code → valid zone; zone_capacity_multiplier ≥ 1.
+Overridden
+Invariant: zone has custom capacity override for specific slot.
+
+OPERATIONS:
+
+mapPostalToZone(postal_code)
+Inputs: postal_code
+Outputs: zone_id or null
+Pre: None
+Post: Returns mapped zone; emits ZoneMapped if new.
+getZoneAdjustedCapacity(slot_id, zone_id)
+Inputs: slot_id, zone_id
+Outputs: adjusted_capacity = base × multiplier + override
+Pre: Slot published
+Post: Returns computed capacity for zone.
+
+SIGNALS:
+
+Output: ZoneMapped (postal_code, zone_id, timestamp)
+Output: ZoneCapacityAdjusted (slot_id, zone_id, adjusted_cap, timestamp)
+
+Organ 3: Reservation & Hold Manager
+STATES:
+
+NoHold
+Invariant: No provisional hold for box.
+Held
+Invariant: Provisional hold active; capacity decremented.
+Confirmed
+Invariant: Hold → confirmed on payment success; slot reserved.
+Released
+Invariant: Hold cancelled/released; capacity restored.
+
+OPERATIONS:
+
+placeHold(box_id, slot_id)
+Inputs: box_id, slot_id
+Pre: Slot published & pre-cutoff; remaining > 0
+Post: Inserts reservation (status='held'); decrements remaining; emits HoldPlaced.
+confirmReservation(box_id)
+Inputs: box_id
+Pre: Hold exists; payment success signal received
+Post: Sets status='confirmed'; emits ReservationConfirmed.
+releaseHold(box_id, reason)
+Inputs: box_id, reason (skip/cancel/timeout)
+Pre: Hold or confirmed
+Post: Deletes/resets reservation; increments remaining; emits ReservationReleased.
+
+SIGNALS:
+
+Output: HoldPlaced (box_id, slot_id, timestamp)
+Output: ReservationConfirmed (box_id, slot_id, timestamp)
+Output: ReservationReleased (box_id, slot_id, reason, timestamp)
+
+Organ 4: Concurrency & Overbooking Guard
+STATES:
+
+Available
+Invariant: remaining > 0.
+NearFull
+Invariant: remaining ≤ low_threshold but > 0.
+Full
+Invariant: remaining ≤ 0; no new holds.
+
+OPERATIONS:
+
+atomicReserve(slot_id, qty=1)
+Inputs: slot_id, qty
+Pre: Slot published & pre-cutoff
+Post: If remaining >= qty → decrement atomically → return success; else reject → emit CapacityReject.
+atomicRelease(slot_id, qty=1)
+Inputs: slot_id, qty
+Pre: Reservation exists
+Post: Increment remaining atomically → emit CapacityAccept.
+
+SIGNALS:
+
+Output: CapacityAccept (slot_id, qty, remaining_after, timestamp)
+Output: CapacityReject (slot_id, qty, reason, timestamp)
+
+Organ 5: Slot Availability Broadcaster
+STATES:
+
+Open
+Invariant: slot published & remaining > 0 & pre-cutoff.
+Full
+Invariant: remaining ≤ 0 or locked.
+Closed
+Invariant: past delivery date or locked.
+
+OPERATIONS:
+
+queryAvailableSlots(postal_code, date_range)
+Inputs: postal_code, date_range
+Outputs: list of open slots in zone
+Pre: None
+Post: Filters by zone + remaining > 0 + status=open.
+getSlotStatus(slot_id)
+Inputs: slot_id
+Outputs: { status: 'open'|'full'|'closed', remaining: int }
+Pre: Slot exists
+Post: Returns current state.
+
+SIGNALS:
+
+Output: SlotAvailabilityChanged (slot_id, status, remaining, timestamp)
+Output: SlotFull (slot_id, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀3.9sFastPlease continue with step 5 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where the organ must cease normal operation and emit a critical signal for intervention), and list global recovery paths that preserve atomic capacity enforcement, no-overbooking guarantee, hold/release correctness, zone integrity, and auditability. All failures must be logged to audit_events with severity, never result in overbooking, orphaned holds, or post-cutoff reservations, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Concurrent Overbooking Race
+Trigger: Two users attempt to reserve the last spot in a slot simultaneously.
+Effect: One succeeds, the other must be rejected to prevent overbooking.
+Handling: Atomic check + advisory lock → reject second; emit CapacityReject; log conflict with box_id + slot_id.
+Post-Cutoff Reservation Attempt
+Trigger: Any hold/reservation request after slot locked (cutoff passed).
+Effect: Blocked at application or DB level.
+Handling: Immediate rejection; emit CutoffViolationAttempted; log actor + attempted slot; critical severity.
+Orphaned Hold (No Release)
+Trigger: Box skipped/cancelled but releaseHold fails (network, constraint).
+Effect: Slot capacity permanently reduced.
+Handling: Dead-letter queue + periodic orphan sweep job → auto-release + log; emit HoldOrphanDetected.
+Invalid Postal Zone Mapping
+Trigger: User postal code not mapped or invalid format.
+Effect: No slots returned; checkout blocked.
+Handling: Fallback to error message (“Invalid postal code”); emit ZoneMappingFailed; log postal_code.
+Capacity Negative / Integrity Violation
+Trigger: Bug or race causes remaining < 0.
+Effect: Potential overbooking or inconsistent state.
+Handling: Trigger/DB constraint prevents; on detection → force halt on slot; emit CriticalIntegrityViolation; rollback recent changes.
+Hold Timeout Failure
+Trigger: Timeout job fails to release expired holds.
+Effect: Stale holds accumulate.
+Handling: Retry + dead-letter; emit TimeoutReleaseFailed; fallback to manual admin sweep.
+Zone Capacity Override Conflict
+Trigger: Admin updates zone multiplier while reservations active.
+Effect: Inconsistent capacity view.
+Handling: Apply override only to future holds; emit ZoneOverrideApplied; log old vs new cap.
+Availability Query Lag / Stale Data
+Trigger: High load → availability broadcaster returns stale remaining.
+Effect: User sees slot as available when full.
+Handling: Short TTL cache + commit-time re-check; emit StaleAvailabilityWarning; reject at confirmation.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Slot Window Orchestrator
+
+Halt if publish succeeds but slot insert fails (partial publish).
+Halt on repeated post-cutoff write attempts (>5 in 60s from same admin).
+
+Organ 2: Postal Zone & Capacity Mapper
+
+Halt if zone mapping table corrupted (missing entries or invalid ranges).
+Halt on repeated invalid postal code mappings (>10 in short period).
+
+Organ 3: Reservation & Hold Manager
+
+Halt if hold placed but capacity not decremented (integrity violation).
+Halt on repeated orphaned holds (> threshold in 24h).
+
+Organ 4: Concurrency & Overbooking Guard
+
+Halt if remaining < 0 detected (critical integrity breach).
+Halt on repeated capacity reject failures (system lock issue).
+
+Organ 5: Slot Availability Broadcaster
+
+Halt if broadcaster returns inconsistent status vs actual remaining.
+Halt on persistent query failures (>5 retries).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Atomic Retry with Backoff
+Applies to: transient DB errors (hold placement, capacity decrement).
+Mechanism: Exponential backoff (max 5 attempts); log each; dead-letter after max.
+Periodic Orphan & Stale Hold Sweep
+Applies to: unreleased holds after timeout/skip/cancel.
+Mechanism: Cron job scans expired holds → auto-release + log; emit HoldReleasedAuto.
+Optimistic Concurrency Rejection
+Applies to: concurrent hold attempts.
+Mechanism: version column + WHERE version = expected → reject stale; emit CapacityReject; notify user “slot taken – choose another”.
+Force Lock & Read-Only Fallback
+Applies to: cutoff violation, negative capacity detection.
+Mechanism: Set slot status='locked' + block holds; emit CriticalHalt; notify ops; rollback partial changes.
+Critical Incident Escalation
+Applies to: overbooking detected, orphaned hold accumulation, zone mapping corruption.
+Mechanism: Emit CriticalHalt → pause new reservations on affected slots; force admin review; open incident ticket via notification_jobs; rollback to pre-failure state if possible.
+
+All failure modes, halts, and recoveries are logged to audit_events with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, actor_id (user/admin), slot_id, zone, box_id where applicable. No failure is allowed to cause overbooking, orphaned holds, or post-cutoff reservations.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of delivery integrity and capacity truth.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀2.3sFastPlease continue with step 6 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (slot_id, zone_id, box_id, timestamp, user_id), and route only through defined channels to maintain separation and no-overbooking guarantee.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+SlotWindowCreated
+Schema: { window_id: uuid, slot_ids: array<uuid>, base_capacity: int, timestamp: iso8601 }
+Invariant: Emitted once per window; slot_ids non-empty.
+SlotWindowPublished
+Schema: { window_id: uuid, timestamp: iso8601 }
+Invariant: Emitted only on successful publish.
+SlotWindowLocked
+Schema: { window_id: uuid, cutoff_timestamp: timestamptz, timestamp: iso8601 }
+Invariant: Emitted once when cutoff passes.
+HoldPlaced
+Schema: { box_id: uuid, slot_id: uuid, user_id: uuid, timestamp: iso8601 }
+Invariant: Provisional; capacity decremented.
+ReservationConfirmed
+Schema: { box_id: uuid, slot_id: uuid, user_id: uuid, timestamp: iso8601 }
+Invariant: Hold → confirmed; no capacity change.
+ReservationReleased
+Schema: { box_id: uuid, slot_id: uuid, reason: string, timestamp: iso8601 }
+Invariant: Capacity incremented; hold removed.
+CapacityReject
+Schema: { box_id: uuid, slot_id: uuid, reason: string, timestamp: iso8601 }
+Invariant: Reason from predefined codes (e.g., 'full', 'locked').
+SlotAvailabilityChanged
+Schema: { slot_id: uuid, status: 'open'|'full'|'closed', remaining: int, timestamp: iso8601 }
+Invariant: Emitted on capacity or status change.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Slot Window Orchestrator) → Organ 5 (Slot Availability Broadcaster): SlotWindowPublished / SlotWindowLocked
+Organ 1 → downstream (Box Composer / Checkout): SlotWindowPublished / SlotWindowLocked
+Organ 2 (Postal Zone & Capacity Mapper) → Organ 5: ZoneCapacityAdjusted
+Organ 2 → Organ 3: ZoneCapacityAdjusted (for hold placement check)
+Organ 3 (Reservation & Hold Manager) → Organ 4 (Concurrency & Overbooking Guard): Hold request
+Organ 3 → Organ 4: Release request
+Organ 3 → downstream (Box Composer / Notifications): HoldPlaced / ReservationConfirmed / ReservationReleased
+Organ 3 → Organ 5: HoldPlaced / ReservationConfirmed / ReservationReleased (triggers availability update)
+Organ 4 (Concurrency & Overbooking Guard) → Organ 3: CapacityAccept / CapacityReject
+Organ 4 → Organ 5: CapacityAccept / CapacityReject (triggers SlotAvailabilityChanged)
+Organ 5 (Slot Availability Broadcaster) → downstream (Box Composer / Checkout): SlotAvailabilityChanged
+Organ 5 → Organ 3: SlotFull (if relevant for hold rejection)
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Menu Window Published / Locked] ──► [Organ 1: Slot Window Orchestrator]
+                                         │
+                                         ├─► SlotWindowPublished / SlotWindowLocked ──► [Organ 5: Slot Availability Broadcaster]
+                                         │
+                                         └─► SlotWindowPublished / SlotWindowLocked ──► [Downstream: Box Composer / Checkout]
+
+[User Postal Code + Preferred Day] ──► [Organ 2: Postal Zone & Capacity Mapper]
+                                         │
+                                         └─► ZoneCapacityAdjusted ──► Organ 5 + Organ 3
+
+[Box Commit / Checkout Success / Cancel] ──► [Organ 3: Reservation & Hold Manager]
+                                         │
+                                         ├─► Hold/Confirm/Release request ──► [Organ 4: Concurrency & Overbooking Guard]
+                                         │
+                                         └─► HoldPlaced / ReservationConfirmed / ReservationReleased ──► Organ 5 + Downstream
+
+[Organ 4] ──► CapacityAccept / CapacityReject ──► Organ 3 + Organ 5
+
+[All capacity/status changes] ──► [Organ 5: Slot Availability Broadcaster]
+                                         │
+                                         └─► SlotAvailabilityChanged ──► Downstream (UI / checkout gating)
+Critical Paths (must never break):
+
+Menu window publish → SlotWindowPublished → slots available → zone mapping → user sees filtered open slots
+Box commit → hold request → atomic capacity check → HoldPlaced → availability update
+Checkout success → confirm → ReservationConfirmed → delivery provisioning signal
+Cancel/skip → release → ReservationReleased → capacity restored → SlotAvailabilityChanged
+Cutoff pass → SlotWindowLocked → no new holds → SlotAvailabilityChanged (closed)
+
+Global Wiring Invariants:
+
+All reservation-mutating signals originate from authenticated user actions or system triggers (skip/cancel/checkout).
+SlotAvailabilityChanged acts as the primary heartbeat for UI and checkout gating.
+No organ directly modifies another organ’s internal tables — only through signals or shared slot/reservation records (write guarded by atomicity/ownership).
+Signals include slot_id + box_id + user_id for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with Menu/Inventory (upstream) and Box Composer / Checkout (downstream) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀2.3sFastPlease continue with step 7 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every slot creation, status transition, zone mapping lookup, reservation hold/confirm/release, capacity mutation, availability query, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full temporal replay, capacity traceability, no-overbooking proof, hold/release auditability, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every capacity-affecting operation (hold placement, confirmation, release, slot publish/lock) must produce an audit_events entry containing:
+actor_id (user_id or admin or system), action (hold|confirm|release|publish|lock), target (slot_id + box_id if applicable), before_snapshot (previous remaining/capacity), after_snapshot (new remaining/capacity), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related slot_id / box_id / zone_id context.
+All rejections / violations (capacity reject, cutoff violation, invalid zone) must include: error_code, input_hash, violation_details (remaining insufficient, post-cutoff, invalid postal), user_ip_hash.
+Reservation and capacity ledger entries must be immutable (append-only via triggers preventing UPDATE/DELETE on historical records).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Slot Window Orchestrator
+
+Slot creation: audit_events + full slot row snapshot (date, time range, base_capacity).
+Status transition (publish/lock): audit_events + before/after status + validation checklist snapshot (menu linkage? pre-cutoff?).
+Post-cutoff write attempt: rejection entry + attempted payload + Critical flag.
+
+Organ 2: Postal Zone & Capacity Mapper
+
+Zone mapping lookup: audit_events + postal_code + returned zone_id + mapping source (table/range).
+Zone capacity adjustment: audit_events + slot_id + zone_id + old/new adjusted_cap + reason (override).
+Invalid postal mapping: audit_events + postal_code + ZoneMappingFailed emitted.
+
+Organ 3: Reservation & Hold Manager
+
+Hold placement: audit_events + box_id + slot_id + status='held' + remaining before/after.
+Confirmation: audit_events + box_id + slot_id + status='confirmed' + payment signal reference.
+Release: audit_events + box_id + slot_id + reason + remaining restored.
+Orphaned hold detection: sweep job log + auto-release entry + HoldReleasedAuto.
+
+Organ 4: Concurrency & Overbooking Guard
+
+Every atomic reserve/release: audit_events + slot_id + qty + before/after remaining + success/reject.
+Capacity reject: audit_events + reason + attempted qty + current remaining.
+Negative capacity attempt: rejection entry + CriticalIntegrityViolation flag.
+
+Organ 5: Slot Availability Broadcaster
+
+Availability query: observability log (SlotAvailabilityQuery) with postal_code + returned slot count + execution_time_ms.
+Slot status change broadcast: audit_events + SlotAvailabilityChanged + old/new status/remaining.
+Stale data detection: log + StaleAvailabilityWarning if TTL exceeded.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No delivery_slot has remaining < 0 at any point (trigger prevents).
+For every slot with status='locked', no reservation created after cutoff_timestamp (audit trail check).
+Sum(held + confirmed) ≤ base_capacity + zone_overrides for every slot/zone combination.
+Every reservation has exactly one corresponding release or final consumption (no permanent orphans after box close/skip).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No slot with status='locked' has active holds (sweep-enforced).
+Every HoldPlaced is followed by either ReservationConfirmed or ReservationReleased within timeout window.
+Zone-adjusted capacity never less than base_capacity (multiplier ≥ 1).
+No reservation exists for slot with status='closed' or past delivery date.
+Every CapacityReject is logged and prevents hold placement.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Slot & Reservation Lifecycle Replay
+
+Simulate: menu publish → slot create/publish → user postal → query slots → place hold → confirm → release on cancel.
+Verify: SlotWindowPublished → HoldPlaced → ReservationConfirmed → ReservationReleased.
+Evidence: Full audit_events trace + capacity before/after snapshots + status transitions.
+Pass if: All signals in order; capacity restored correctly; no orphans.
+
+Gate 2: Capacity & Overbooking Enforcement
+
+Simulate concurrent hold attempts on last spot → only one succeeds, others rejected.
+Attempt hold post-cutoff → blocked.
+Evidence: CapacityAccept / CapacityReject logs + no negative remaining.
+Pass if: No overbooking; rejections audited; atomicity preserved.
+
+Gate 3: Zone Mapping & Filtering Integrity
+
+Query slots with valid postal → returns zone-filtered open slots.
+Query with invalid/unmapped postal → error + ZoneMappingFailed.
+Evidence: audit_events mapping + filtered slot lists + zone-adjusted capacity.
+Pass if: Correct zone filtering; no unmapped postal bypass.
+
+Gate 4: Failure & Recovery Coverage
+
+Trigger race overbooking, orphaned hold, timeout failure, zone override conflict.
+Verify: All failures logged, retries attempted or dead-lettered, auto-release on orphans.
+Evidence: audit_events + dead-letter entries + sweep logs.
+Pass if: All errors handled deterministically; no permanent capacity lock.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM delivery_slots WHERE remaining < 0 → 0
+SELECT COUNT(*) FROM reservations WHERE status='held' AND created_at < NOW() - INTERVAL '1 hour' → 0 (orphans)
+SELECT COUNT(*) FROM delivery_slots WHERE status='locked' AND EXISTS (SELECT 1 FROM audit_events WHERE target=slot_id AND action='hold' AND created_at > cutoff_timestamp) → 0
+Check payload_hash integrity on sample audit_events.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Temporal & Load Consistency
+
+Simulate rapid hold/confirm/release burst → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + query logs + race-free outcomes.
+Pass if: No orphaned holds, no overbooking under load.
+
+This completes STEP 7. Evidence model is rigorous, temporally auditable, and sufficient to certify capacity truth, reservation traceability, and no-overbooking guarantee.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is progressing steadily. 🚀3.1sFastPlease continue with step 8 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, atomic capacity enforcement, no-overbooking guarantee, zone filtering accuracy, hold/confirm/release lifecycle, concurrent safety, failure resilience, and adversarial resilience for the Delivery Slot & Scheduler machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, races, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Slot Window Lifecycle & Publish/Lock
+
+Create slots for published menu window → verify SlotWindowCreated emitted, status='draft', base_capacity set.
+Publish slots → verify SlotWindowPublished emitted, reservations now allowed.
+Simulate cutoff passage → verify SlotWindowLocked emitted, status='locked', new hold attempts rejected.
+Attempt edit after lock → blocked, CutoffViolationAttempted logged.
+Close slot (past delivery date) → status='closed', read-only, no holds possible.
+
+Category B: Postal Zone Mapping & Filtering
+
+Query slots with valid postal → returns zone-filtered open slots only.
+Query with unmapped/invalid postal → error + ZoneMappingFailed logged.
+Update zone multiplier → verify future holds use adjusted capacity, ZoneCapacityAdjusted emitted.
+Zone override on specific slot → adjusted_cap used only for that slot/zone combo.
+Rapid postal queries → verify consistent mapping, no stale zone data.
+
+Category C: Reservation Hold/Confirm/Release Lifecycle
+
+Place hold on open slot → HoldPlaced emitted, remaining decremented.
+Confirm hold on payment success → ReservationConfirmed emitted, status='confirmed'.
+Release hold on cancel → ReservationReleased emitted, remaining restored.
+Hold timeout (simulate >15 min) → auto-release, HoldReleasedAuto logged.
+Attempt hold on full slot → rejected, CapacityReject emitted.
+
+Category D: Concurrency & Capacity Atomicity
+
+Simulate two concurrent hold attempts on last spot → only one succeeds, other rejected.
+Concurrent confirm + release → atomicity preserved, no negative remaining.
+Attempt hold post-cutoff → rejected immediately.
+Rapid hold/release burst → verify no deadlocks, capacity consistent.
+Force negative capacity (bug simulation) → constraint blocks, CriticalIntegrityViolation logged.
+
+Category E: Availability Signaling & UI Gating
+
+Query availability pre/post lock → slots hidden after SlotWindowLocked.
+Capacity reaches 0 → SlotFull emitted, slot marked unavailable.
+Zone-filtered query → only compatible slots returned.
+Stale availability attempt → commit-time re-check rejects if changed.
+Full slot selection attempt → blocked in UI, SlotFull used for gating.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass concurrent hold attempts (simulate 500 holds on same slot in 10s) → only capacity units succeed, rest rejected, no overbooking, CapacityReject logged.
+Cutoff race condition (hold attempt at exact cutoff second) → deterministic rejection (loses timestamp race), CutoffViolationAttempted if post.
+Orphaned hold flood (1000 holds then boxes disappear) → sweep job releases all, HoldReleasedAuto logged, no permanent capacity lock.
+Zone mapping tampering (user forces unmapped postal) → mapping fails, ZoneMappingFailed emitted, no slot returned.
+Negative capacity injection attempt (race or bug) → trigger/DB constraint blocks, CriticalIntegrityViolation logged, slot halted.
+Timeout job backlog (high volume slots) → job retries + dead-letter, TimeoutReleaseFailed logged, no stale holds accumulate.
+Capacity override race (admin changes multiplier during hold) → override applies only to future, ZoneOverrideApplied logged, no inconsistency.
+Stale availability attack (user sees slot open → rapid exhaustion) → commit-time re-check fails, StatusChangedMidSession emitted.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Slot & Reservation Lifecycle
+
+Menu publish → slot publish → postal query → hold → confirm → release on cancel.
+Evidence: Full audit_events trace + capacity before/after + status progression.
+Pass if: All signals in order; capacity restored; no orphans.
+
+Gate 2: Capacity & Overbooking Enforcement
+
+Concurrent hold race on last spot → only one succeeds, others rejected.
+Attempt post-cutoff hold → blocked.
+Evidence: CapacityAccept / CapacityReject logs + no negative remaining.
+Pass if: No overbooking; atomicity preserved; rejections audited.
+
+Gate 3: Zone Mapping & Filtering Integrity
+
+Valid postal → filtered open slots; invalid → error.
+Zone override → future holds use adjusted cap.
+Evidence: audit_events mapping + filtered slot lists + adjusted capacity.
+Pass if: Correct filtering; no unmapped bypass.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–6 + orphan sweep, timeout failure.
+Evidence: ConflictDetected / HoldOrphanDetected + rejection logs.
+Pass if: All failures handled, no permanent capacity lock or orphans.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no negative remaining, no post-cutoff holds, no orphans).
+
+Gate 6: Load & Temporal Performance
+
+300 concurrent hold/confirm/release actions → verify atomicity, median latency <400ms, no deadlocks.
+Evidence: Timestamps + query logs + race-free outcomes.
+Pass if: No orphaned holds, no overbooking under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀5.3sFastPlease continue with step 9 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching capacity enforcement, no-overbooking atomicity, hold/release correctness, or cutoff/reservation blocking) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent hold placement, correct zone mapping edge cases (e.g., partial postal ranges), harden against invalid hold timeout cleanup, add missing audit logging on capacity rejects or orphaned holds, add Prometheus metrics (reservation success rate, hold timeout rate, capacity rejection rate, concurrent conflict count).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, capacity atomicity rule, cutoff enforcement, or hold/release mechanics from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional zone attribute (e.g., “priority delivery” flag with capacity bonus), introduce optional per-slot surcharge preview (display only, no enforcement change), add new hold timeout tier (e.g., 30 min for high-demand slots), extend zone mapping with one new lookup method (e.g., radius-based fallback).
+Preconditions: New features must be optional, have zero impact on existing capacity enforcement, no-overbooking rules, hold/release logic, or signal schemas. Must not relax any constraint (e.g., cannot allow overbooking, cannot weaken cutoff blocking). Full re-run of Gates 1–6 required, including all invariant assertions. New attributes must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, Postgres extension versions, add new advisory lock strategy or index for reservations table.
+Preconditions: Must maintain identical behavior for all existing operations, signals, and temporal rules (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_ip_hash on hold placement, zone_id on capacity reject), add slow-reservation alert threshold, increase orphan sweep frequency logging.
+Preconditions: Purely additive — no change to core logic, capacity enforcement, hold/release rules, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to capacity enforcement atomicity, no-overbooking guarantee, hold/confirm/release lifecycle, or cutoff/reservation blocking rules.
+Relaxation of any constraint (e.g., allowing holds post-cutoff, permitting negative remaining).
+Introduction of post-confirmation reservation modifications.
+Any change that would require downstream machines (Box Composer, Checkout, Delivery Orchestrator) to adapt their signal consumption or slot interpretation.
+Any change to hold timeout behavior that could allow permanent capacity lock or orphaned holds.
+Any in-place migration that could corrupt capacity ledger, orphan reservations, or allow post-cutoff holds.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., making holds non-releasable, relaxing capacity atomicity).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track6-slot-scheduler-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, reservation/capacity history preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Box Composer, Checkout, and Delivery provisioning (same HoldPlaced / ReservationConfirmed / ReservationReleased signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative zone multiplier algorithm in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or orphaned hold accumulation.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (negative remaining, post-cutoff hold, orphaned hold accumulation).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected reservation ledger corruption or capacity tampering.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass overbooking, orphaned holds, or post-cutoff reservations detected.
+Evidence of zone mapping bypass or capacity ledger corruption.
+Action: Immediate pause of new reservations on affected slots/windows, rollback to last valid version, force admin re-authentication, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving atomic capacity truth, no-overbooking guarantee, hold/release correctness, and cutoff integrity while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 6. 🚀3.2sFastPlease continue with step 10 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Delivery Slot & Scheduler machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 6 — Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in atomic capacity enforcement, no-overbooking guarantee, hold/release correctness, and separation from menu contents and box selections (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent overbooking, orphaned holds, or post-cutoff reservations allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, race conditions, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Delivery Slot & Scheduler machine for the Real Empanada subscription system.
+All implementations — whether in Supabase slot/reservation tables, capacity guard logic, zone mapping lookups, hold/confirm/release flows, or availability broadcasting — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new reservations on affected slots/windows,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced re-authentication of affected admin/user sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Box Selection & Composer, Checkout, Order Manager, Delivery Orchestrator) may consume only the defined output signals (HoldPlaced, ReservationConfirmed, ReservationReleased, SlotAvailabilityChanged, SlotFull) and the published slot/reservation read interfaces; they must never reach into transient hold state, bypass capacity checks, or assume mutable slot availability post-confirmation.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 6 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 7 (e.g., Subscription Orchestrator, Billing & Payment Processor, Credits & Ledger Manager, or another from the original inventory)
+Start the corresponding UX Harvest track for delivery slot selection UI (slot picker, zone-based filtering, availability indicators, hold confirmation)
+Request a consolidated summary / signal-flow overview across Tracks 1–6 (Identity → Catalog → Menu/Inventory → Plan Draft → Box Selection → Delivery Slot)
+Move toward high-level implementation notes, Supabase delivery_slots/reservations schema sketch, or reservation transaction pseudocode based on the six ratified machines
+
+The delivery gate organ is now fully locked and constitutionally secure. Ready for your next direction. 🚀2.5sFastPlease continue with step 11 of 11 for Track 6 Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)TITAN HARVEST TRACK 6: Delivery Slot & Scheduler (delivery_slots, reservations, capacity, postal zones)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (slot lifecycle transitions, zone mapping lookups, atomic reservation flows, concurrency guard idioms, availability broadcast triggers) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: calcom/cal.com
+Superpowers used: Per-slot capacity, booking hold + confirmation, concurrent safety, release on cancel
+Metacode patterns (pseudo-functions):
+
+createTimeSlots(eventId, dates, capacity) → insert slots with base_capacity → status='draft' → emit created
+reserveSlot(slotId, bookingId) → acquire lock → if remaining > 0 → decrement → insert hold → release lock → emit held
+confirmBooking(bookingId) → update hold status='confirmed' → emit confirmed
+releaseOnCancel(bookingId) → increment remaining → delete hold → emit released
+
+Donor 2: medusajs/medusa (fulfillment extensions)
+Superpowers used: Zone-based filtering, capacity per fulfillment option, reservation patterns
+Metacode patterns:
+
+getZoneForPostal(postalCode) → lookup zone by range or prefix → return zoneId → emit mapped
+adjustCapacityForZone(slotId, zoneId, multiplier) → compute adjusted = base * multiplier → store override → emit adjusted
+attemptFulfillmentReservation(orderId, slotId) → check zone compatibility → atomic decrement if capacity ok → emit reserved or rejected
+
+Donor 3: vendure-ecommerce/vendure
+Superpowers used: Shipping zone mapping, per-method capacity, order fulfillment allocation
+Metacode patterns:
+
+validateZoneAndCapacity(shippingZoneId, slotId) → if zone allowed → check remaining >= 1 → decrement → return success
+releaseFulfillmentSlot(orderId) → increment remaining on cancel → emit released
+
+Donor 4: saleor/saleor
+Superpowers used: Channel + warehouse + shipping zone model, capacity gating
+Metacode patterns:
+
+getAvailableChannelsForPostal(postalCode) → map postal to allowed channels/zones → filter open slots → emit filtered
+reserveChannelStock(channelId, qty) → atomic check + decrement → emit reserved
+
+Donor 5: supabase nextjs-subscription-payments forks (with delivery extensions)
+Superpowers used: Trigger-based capacity decrement, slot hold on checkout
+Metacode patterns:
+
+trigger_on_hold_insert() → AFTER INSERT → decrement slot.remaining → if remaining < 0 rollback → notify
+trigger_on_hold_release() → AFTER DELETE → increment remaining → notify
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Delivery Slot / Time-Window Definition & Lifecycle
+
+createTimeSlots() + status transitions (draft → published → locked) (Donor 1)
+trigger_on_hold_insert() lifecycle side-effects (Donor 5)
+
+Cluster B: Postal Zone & Geographic Capacity Mapping
+
+getZoneForPostal() + zone lookup (Donor 2)
+adjustCapacityForZone() override + adjusted computation (Donor 2)
+getAvailableChannelsForPostal() zone filtering (Donor 4)
+
+Cluster C: Reservation & Provisional Hold Mechanics
+
+reserveSlot() hold placement + confirmBooking() + releaseOnCancel() (Donor 1)
+releaseFulfillmentSlot() (Donor 3)
+
+Cluster D: Concurrent Safety & Capacity Enforcement
+
+reserveSlot() with lock + atomic check (Donor 1)
+validateZoneAndCapacity() atomic decrement (Donor 3)
+trigger_on_hold_insert() rollback on negative (Donor 5)
+
+Cluster E: Real-Time Availability Signaling & Integration
+
+watchAvailabilityChanges() (implied from Donor 5 triggers) → emit status changed
+reserveChannelStock() → emit reserved/rejected (Donor 4)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices observed in some donors or common mistakes)
+
+Allowing non-atomic capacity decrement (race leading to overbooking).
+Permitting reservations after cutoff via missing guards.
+Storing holds indefinitely without timeout release.
+Bypassing zone mapping for availability (showing slots in wrong zone).
+No logging of capacity rejects → untraceable user friction.
+Negative capacity allowed due to missing constraints.
+Concurrent hold without lock → inconsistent remaining.
+Confirming without hold precursor → orphan reservations.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 6 — Delivery Slot & Scheduler is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP contamination.
+
+All material remains pattern-derived and donor-independent.
+Next possible directions:
+
+Begin TRACK 7 (e.g., Subscription Orchestrator, Billing & Payment Processor, Credits & Ledger Manager, or another from the original 18)
+Start the parallel UX Harvest track for delivery slot selection / availability picker UI
+Request a consolidated summary / signal-flow overview across Tracks 1–6
+Move toward high-level implementation notes, Supabase delivery_slots/reservations schema sketch, or atomic reservation transaction pseudocode based on the six ratified machines
+
+Let me know how you would like to proceed — the delivery scheduling core is now very robustly defined.

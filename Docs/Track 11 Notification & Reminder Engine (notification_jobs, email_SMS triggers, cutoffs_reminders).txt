@@ -1,0 +1,1253 @@
+TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+System to Ratify: TRACK 11 — Notification & Reminder Engine (The proactive communication layer for Real Empanada subscribers and ops team. This machine owns the notification_jobs queue/table: scheduling, deduplication, and delivery of time-sensitive reminders (pre-cutoff edit reminders, payment failed dunning, delivery out-for-delivery/delivered, order issue alerts, credit received/used), email/SMS/push triggers via providers (Resend/Twilio/etc.), status callbacks (delivered/bounced), retry logic for transient failures, and personalized content rendering. It receives signals from all upstream machines (cutoff approaching, payment failed, order status change, cycle advance, credit event) and never owns subscription state, order details, or billing logic — only the outbound communication and delivery reliability.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for queued job scheduling, reminder timing, provider-agnostic delivery, retry/backoff, deduplication, status callbacks, and personalization from OSS donors — never copy queue implementations, email templates, or provider SDK calls verbatim.
+Donor-First Superpower Extraction: Prioritize donors with robust notification/reminder queues, timed jobs, email/SMS integration, retry logic, delivery callbacks, and event-driven triggering in Supabase/Postgres + Next.js contexts.
+Organ Metaphor: This is the “proactive heartbeat organ” — inputs: time-based or event-based triggers from upstream; outputs: delivered notifications + status callbacks + retry signals.
+Mechanical Purity: Job scheduling is deterministic and auditable; delivery is retryable but capped; deduplication prevents spam; no silent failures or untracked deliveries.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to notification/reminder job queuing, timed/cutoff reminders, email/SMS delivery with retries, status callbacks, deduplication, personalization, and event-driven triggering in Supabase/Postgres + Next.js subscription/commerce contexts.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Job queue with delayed/timed execution (reminders at T-48h/T-24h)
+Multi-channel delivery (email/SMS/push) with provider integration
+Retry/backoff on transient delivery failures
+Delivery status callbacks (delivered/bounced/failed)
+Deduplication and suppression rules
+
+Explicitly Allowed Donor Families:
+
+Supabase/Postgres + Next.js notification/reminder systems
+Open-source queue/job systems with delayed jobs (BullMQ, Resend/Twilio integrations)
+Subscription/SaaS kits with dunning reminders, delivery notifications
+E-commerce order status notification flows
+MIT/Apache notification engines with multi-channel support
+Stripe-integrated reminder/dunning examples
+
+Explicitly Forbidden Donors:
+
+Proprietary notification platforms (Klaviyo, Twilio SendGrid dashboard clones)
+Pure email marketing without timed/job queues
+Non-Next.js or non-Supabase notification systems
+Repos without visible retry, callback, or deduplication logic
+Any donor focused only on one-off emails without recurrence/reminders
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to reminder/notification orchestration.
+
+vercel/nextjs-subscription-payments (MIT)
+Why it matters: Subscription reminder + payment failed notifications.
+Superpowers: Timed reminders, webhook-triggered notifications, email queue.
+stripe-samples/subscription-use-cases (MIT)
+Why it matters: Official Stripe dunning/reminder patterns.
+Superpowers: Payment failed retries + reminders, email templates, status callbacks.
+bullmq/bullmq (MIT – job queue used in many Supabase projects)
+Why it matters: Delayed jobs + retries + priorities.
+Superpowers: Scheduled reminders (T-48h/T-24h), exponential backoff retry, job deduplication.
+resend/resend-examples (MIT – email provider examples)
+Why it matters: Email delivery + status callbacks.
+Superpowers: Send email with React templates, delivery/bounce tracking.
+twilio/twilio-node (examples with Supabase)
+Why it matters: SMS delivery + status callbacks.
+Superpowers: SMS reminders, delivery status webhooks, retry logic.
+medusajs/medusa (MIT) + notification plugins
+Why it matters: Order/delivery status notifications.
+Superpowers: Event-driven emails/SMS, provider-agnostic delivery, callbacks.
+supabase-community/supabase-commerce (forks with notifications)
+Why it matters: Postgres + notification jobs.
+Superpowers: Job queue for reminders, delivery callbacks.
+open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Why it matters: Subscription + payment reminder flows.
+Superpowers: Dunning emails, timed jobs, status tracking.
+nextjs-supabase-stripe (various forks)
+Why it matters: Subscription lifecycle notifications.
+Superpowers: Webhook-triggered emails, reminder scheduling.
+supabase/supabase/examples (notification + queue forks)
+Why it matters: Postgres patterns for job queues + notifications.
+Superpowers: Delayed jobs, retry, email/SMS integration.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Timed / Scheduled Reminder Jobs
+
+Pre-cutoff reminders (T-48h/T-24h)
+Payment failed dunning sequence
+Delivery status notifications (out/delivered)
+
+Cluster B: Multi-Channel Delivery & Provider Integration
+
+Email (Resend/React templates)
+SMS (Twilio)
+Push (optional future)
+
+Cluster C: Retry / Backoff & Status Callbacks
+
+Exponential backoff on transient failures
+Delivery/bounce/failed callbacks
+Dead-letter queue for persistent failures
+
+Cluster D: Deduplication & Suppression Rules
+
+Prevent duplicate notifications (same event)
+Suppression (user opted out, quiet hours)
+Cooldown between similar notifications
+
+Cluster E: Event-Driven Triggering & Personalization
+
+Trigger on upstream signals (cutoff, payment failed, order status)
+Personalized content (user name, order details)
+Template rendering + variable substitution
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorTimed/Scheduled JobsMulti-Channel DeliveryRetry & CallbacksDeduplication & SuppressionEvent-Driven & Personalizationvercel/nextjs-subscription-paymentsXXXXXstripe-samples/subscription-use-casesXXXXbullmq/bullmqXXXXresend/resend-examplesXXXtwilio/twilio-node examplesXXmedusajs/medusa notificationsXXXXsupabase-commerce forksXXXXopen-saas / similarXXXXnextjs-supabase-stripe forksXXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary notification flows copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀8.8sFastPlease continue with step 2 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic job scheduling, reliable delivery, retry correctness, deduplication, and clean separation of concerns. This machine is the “outbound communication layer” — it never owns subscription state, order details, billing logic, or content generation; it only queues, schedules, delivers, retries, and reports on notifications triggered by upstream events.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Timed & Event-Triggered Job Scheduling
+
+Pre-cutoff reminders (T-48h / T-24h / T-1h)
+Payment failed dunning sequence (timed reminders)
+Delivery status notifications (out/delivered/failed)
+Post-event delayed jobs (e.g., feedback prompt after delivery)
+
+Cluster B: Multi-Channel Delivery & Provider Integration
+
+Email delivery (Resend / React templates)
+SMS delivery (Twilio / status callbacks)
+Future-proof push / in-app notifications
+Provider-agnostic abstraction layer
+
+Cluster C: Retry / Backoff & Delivery Status Callbacks
+
+Exponential backoff retry on transient failures
+Delivery/bounce/failed callbacks from providers
+Dead-letter queue for persistent failures
+Max attempts + final failure handling
+
+Cluster D: Deduplication, Suppression & Rate Limiting
+
+Prevent duplicate notifications (same event/user/time-window)
+Suppression rules (user opt-out, quiet hours, frequency cap)
+Cooldown between similar notifications
+Global rate limiting per user/channel
+
+Cluster E: Personalization, Template Rendering & Signaling
+
+Event-driven triggering from upstream signals
+Personalized content rendering (user name, order details, dynamic variables)
+Template selection + variable substitution
+Delivery outcome signaling to analytics / audit
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Job Scheduler & Queue Manager
+
+Mandate (may / must do):
+Queue notification jobs on upstream event signals (cutoff approaching, payment failed, order status change)
+Schedule delayed jobs (T-48h/T-24h reminders, post-delivery feedback)
+Deduplicate jobs (same user + event_type + time-window)
+Enforce rate limiting / cooldown per user/channel
+Emit JobQueued / JobScheduled
+
+Prohibitions (must not):
+Never render content or send messages
+Never handle delivery retries or callbacks
+Never suppress based on user preferences (defer to Organ 4)
+Never store message templates or personalization data
+
+Wiring:
+Input: Upstream signals (CutoffT-48h, PaymentFailed, OrderStatusChanged)
+Output: JobQueued (job_id, user_id, event_type, scheduled_at)
+Signals: JobDeduplicated / JobRateLimited
+
+
+Organ 2: Multi-Channel Delivery Executor
+
+Mandate (may / must do):
+Execute queued jobs at scheduled time
+Route to correct provider (email → Resend, SMS → Twilio)
+Render template with user-specific variables (name, order_id, link)
+Send message + capture provider job ID
+Emit DeliveryAttempted
+
+Prohibitions (must not):
+Never schedule or queue jobs
+Never handle retries (defer to Organ 3)
+Never process provider callbacks
+Never decide suppression or deduplication
+
+Wiring:
+Input: Job due from Organ 1
+Output: DeliveryAttempted (job_id, channel, provider_job_id)
+Signals: DeliverySent (job_id, message_id)
+
+
+Organ 3: Retry & Delivery Status Handler
+
+Mandate (may / must do):
+Schedule retry on transient failure (bounce, timeout) with exponential backoff
+Process provider callbacks (delivered / bounced / failed)
+Update job status (success / failed / retried)
+Trigger dead-letter on max attempts
+Emit DeliveryStatusUpdated
+
+Prohibitions (must not):
+Never queue or execute initial delivery
+Never render content or choose templates
+Never suppress or deduplicate jobs
+Never bypass max retry limit
+
+Wiring:
+Input: DeliveryAttempted + provider callbacks
+Output: DeliveryStatusUpdated (job_id, status, provider_response)
+Signals: RetryScheduled / DeliveryFailedFinal
+
+
+Organ 4: Deduplication, Suppression & Preference Engine
+
+Mandate (may / must do):
+Deduplicate jobs (same user + event_type + recent time-window)
+Apply user suppression rules (opted out of channel, quiet hours)
+Enforce frequency caps (max X reminders per day/week)
+Check user notification preferences
+Emit JobSuppressed / JobDeduplicated
+
+Prohibitions (must not):
+Never queue, schedule, or deliver messages
+Never handle retries or callbacks
+Never render personalized content
+Never bypass suppression for critical notifications
+
+Wiring:
+Input: JobQueued from Organ 1
+Output: JobSuppressed / JobDeduplicated (job_id, reason)
+Signals: PreferenceCheckResult
+
+
+Organ 5: Template Rendering & Personalization Renderer
+
+Mandate (may / must do):
+Select template based on event_type + channel
+Render personalized content (user name, order details, dynamic links)
+Substitute variables safely (escape HTML for email)
+Emit RenderedContentReady
+Support multi-language / localization if configured
+
+Prohibitions (must not):
+Never queue or schedule jobs
+Never send messages or handle delivery
+Never apply suppression or deduplication
+Never store user preferences
+
+Wiring:
+Input: DeliveryAttempted from Organ 2
+Output: RenderedContentReady (job_id, rendered_html/text)
+Signals: TemplateRenderFailed (reason)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Job Scheduler & QueueOrgan 2: Delivery ExecutorOrgan 3: Retry & Status HandlerOrgan 4: Dedup/SuppressionOrgan 5: Template & PersonalizationA: Timed / Scheduled JobsXXXB: Multi-Channel DeliveryXXXC: Retry / Backoff & CallbacksXD: Deduplication & SuppressionXXE: Event-Driven Triggering & PersonalizationXXXX
+This completes STEP 2. Organs are tightly scoped: Scheduler owns timing/queue, Executor owns sending, Retry owns recovery, Dedup owns filtering, Renderer owns content — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀8.1sFastPlease continue with step 3 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Notification & Reminder Engine machine to reinforce deterministic job scheduling, reliable delivery with callbacks, retry correctness, deduplication & suppression integrity, personalization safety, and clean-room separation from upstream event logic, content generation, and user preferences storage.
+Per-Organ Mandates & Prohibitions
+Organ 1: Job Scheduler & Queue Manager
+MANDATE (must / may do):
+
+Queue notification jobs immediately on upstream event signals (e.g., CutoffT-48h, PaymentFailed, OrderStatusChanged).
+Schedule delayed jobs using exact timing (e.g., T-48h, T-24h, post-delivery + 24h feedback).
+Deduplicate jobs: prevent enqueue if identical user + event_type + recent time-window already queued.
+Enforce per-user rate limits / cooldowns (max X reminders per day/week per channel).
+Emit JobQueued / JobScheduled on successful enqueue.
+Support job priority (critical: payment failed → high; reminder → medium).
+
+PROHIBITIONS (must not):
+
+Never render message content or select templates.
+Never execute delivery or handle provider calls.
+Never process delivery status callbacks.
+Never suppress jobs based on user preferences (defer to Organ 4).
+Never allow duplicate jobs for same event_type + user + window.
+Never bypass rate limiting or cooldown rules.
+
+Organ 2: Multi-Channel Delivery Executor
+MANDATE (must / may do):
+
+Execute jobs when due (from queue/scheduler).
+Route to correct provider: email → Resend, SMS → Twilio, future push → provider X.
+Render template with user-specific variables (name, order_id, link, amount) safely.
+Send message and capture provider job/message ID.
+Emit DeliveryAttempted with provider_job_id.
+Support multi-language template selection if configured.
+
+PROHIBITIONS (must not):
+
+Never schedule or queue jobs (read-only from Organ 1).
+Never handle retries or delivery callbacks.
+Never decide suppression or deduplication.
+Never store user preferences or personalization data.
+Never send without rendered content from Organ 5.
+Never bypass provider rate limits or authentication.
+
+Organ 3: Retry & Delivery Status Handler
+MANDATE (must / may do):
+
+Schedule retry on transient failure (bounce, timeout, provider error) with exponential backoff.
+Process provider callbacks (delivered / bounced / failed / complained).
+Update job status (success / retried / failed / dead-lettered).
+Trigger dead-letter queue on max attempts.
+Emit DeliveryStatusUpdated on every callback.
+Log provider response codes and retry reason.
+
+PROHIBITIONS (must not):
+
+Never queue or execute initial delivery.
+Never render content or choose templates.
+Never suppress or deduplicate jobs.
+Never bypass max retry limit or backoff schedule.
+Never ignore provider callbacks.
+Never retry indefinitely (cap enforced).
+
+Organ 4: Deduplication, Suppression & Preference Engine
+MANDATE (must / may do):
+
+Deduplicate jobs before enqueue (same user + event_type + recent time-window).
+Apply user suppression rules (opted out of email/SMS, quiet hours 22:00–08:00 local).
+Enforce frequency caps (max 3 reminders/day, max 10/week per channel).
+Check user notification preferences (from profile).
+Emit JobSuppressed / JobDeduplicated with reason.
+Support global quiet periods (e.g., holidays).
+
+PROHIBITIONS (must not):
+
+Never queue, schedule, or deliver messages.
+Never handle retries or callbacks.
+Never render personalized content.
+Never bypass suppression for critical notifications (payment failed, delivery failed).
+Never store user preferences (read-only from profile).
+Never allow suppression override without audit.
+
+Organ 5: Template Rendering & Personalization Renderer
+MANDATE (must / may do):
+
+Select template based on event_type + channel + user language.
+Render personalized content safely: substitute variables (name, order_id, amount, link).
+Escape HTML/JS for email; format SMS within character limits.
+Support dynamic content blocks (conditional sections).
+Emit RenderedContentReady with rendered payload.
+Log rendering errors (missing variables, template not found).
+
+PROHIBITIONS (must not):
+
+Never queue or schedule jobs.
+Never send messages or handle delivery.
+Never apply suppression or deduplication.
+Never store user preferences or templates locally.
+Never execute unsafe rendering (XSS risk).
+Never render without valid event_type + channel.
+
+GLOBAL MANDATES (entire machine):
+
+All notification jobs must be deduplicated and rate-limited — no spam.
+Delivery must respect user preferences and quiet hours (except critical).
+Retries must be exponential and capped — no infinite loops.
+Every notification attempt must generate audit_events entry with actor_id (system), action, job_id, user_id, channel, status, payload_hash.
+All provider callbacks must be processed and logged (no silent delivery failures).
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor queue/delivery code — only pattern-derived implementations.
+No runtime override of deduplication, suppression, retry limits, or quiet hours.
+No silent failures — all rejections, retries, bounces logged and signaled.
+No exposure of internal job details or raw templates to subscriber UI.
+No mixing of notification logic with content creation or user preference storage.
+
+This completes STEP 3. Constitutional boundaries for the Notification & Reminder Engine are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀4.4sFastPlease continue with step 4 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: job scheduling is deterministic and deduplicated, delivery attempts are retryable but capped, callbacks are processed idempotently, suppression is preference-driven, rendering is safe and variable-substituted, and all state changes produce defined signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Job Scheduler & Queue Manager
+STATES:
+
+Idle
+Invariant: No pending jobs to schedule.
+Queued
+Invariant: Job enqueued; scheduled_at set; not yet due.
+Deduplicated
+Invariant: Duplicate detected; job not enqueued.
+RateLimited
+Invariant: Frequency cap hit; job deferred or dropped.
+
+OPERATIONS:
+
+enqueueNotification(event_type, user_id, payload, delay_seconds)
+Inputs: event_type, user_id, payload (context vars), delay_seconds (0 for immediate)
+Pre: Valid event_type; user has not opted out (Organ 4 check)
+Post: Deduplicate check → if unique → insert notification_jobs row → set scheduled_at = now + delay → emit JobQueued.
+deduplicateCheck(user_id, event_type, time_window)
+Inputs: user_id, event_type, time_window (e.g., 1h)
+Outputs: bool (unique)
+Pre: None
+Post: Query recent jobs → return true if no match; else emit JobDeduplicated.
+
+SIGNALS:
+
+Output: JobQueued (job_id, user_id, event_type, scheduled_at, timestamp)
+Output: JobDeduplicated (user_id, event_type, reason, timestamp)
+Output: JobRateLimited (user_id, event_type, reason, timestamp)
+
+Organ 2: Multi-Channel Delivery Executor
+STATES:
+
+PendingDelivery
+Invariant: Job due; not yet executed.
+DeliveryInProgress
+Invariant: Provider call in flight.
+DeliverySent
+Invariant: Provider accepted; message_id captured.
+DeliveryFailed
+Invariant: Provider rejected; retryable or dead-letter.
+
+OPERATIONS:
+
+executeJob(job_id, channel, template_id, variables)
+Inputs: job_id, channel ('email'|'sms'), template_id, variables (user_name, order_id, link)
+Pre: Job due; rendered content ready
+Post: Route to provider → send → capture message_id; emit DeliveryAttempted.
+renderAndSend(job_id, channel)
+Inputs: job_id, channel
+Pre: RenderedContentReady received
+Post: Call provider API → log response; update job status.
+
+SIGNALS:
+
+Output: DeliveryAttempted (job_id, channel, provider_job_id, timestamp)
+Output: DeliverySent (job_id, message_id, timestamp)
+
+Organ 3: Retry & Delivery Status Handler
+STATES:
+
+NoRetry
+Invariant: Delivery success or not attempted.
+RetryScheduled
+Invariant: Transient failure; retry job queued.
+DeadLettered
+Invariant: Max retries reached; final failure.
+StatusConfirmed
+Invariant: Provider callback received (delivered/bounced).
+
+OPERATIONS:
+
+handleDeliveryFailure(job_id, provider_error)
+Inputs: job_id, provider_error (transient/permanent)
+Pre: DeliveryAttempted received
+Post: If transient → schedule retry (backoff); emit RetryScheduled; else dead-letter.
+processProviderCallback(job_id, callback_status)
+Inputs: job_id, callback_status ('delivered'|'bounced'|'failed')
+Pre: DeliveryAttempted exists
+Post: Update job status; emit DeliveryStatusUpdated.
+
+SIGNALS:
+
+Output: RetryScheduled (job_id, attempt_number, next_attempt_at, timestamp)
+Output: DeliveryStatusUpdated (job_id, status, provider_response, timestamp)
+Output: DeliveryFailedFinal (job_id, reason, timestamp)
+
+Organ 4: Deduplication, Suppression & Preference Engine
+STATES:
+
+Allowed
+Invariant: Job passes all checks.
+Suppressed
+Invariant: User opted out or quiet hours.
+Deduplicated
+Invariant: Duplicate within window.
+Capped
+Invariant: Frequency cap reached.
+
+OPERATIONS:
+
+checkJobEligibility(job_id, user_id, event_type)
+Inputs: job_id, user_id, event_type
+Pre: JobQueued
+Post: Check dedup + suppression + cap → allow/suppress → emit JobSuppressed / JobDeduplicated / JobRateLimited if blocked.
+applyQuietHours(user_id, scheduled_at)
+Inputs: user_id, scheduled_at
+Pre: User preferences loaded
+Post: Adjust scheduled_at to next allowed window if in quiet hours.
+
+SIGNALS:
+
+Output: JobSuppressed (job_id, user_id, reason, timestamp)
+Output: JobDeduplicated (job_id, user_id, reason, timestamp)
+Output: JobRateLimited (job_id, user_id, reason, timestamp)
+
+Organ 5: Template Rendering & Personalization Renderer
+STATES:
+
+PendingRender
+Invariant: Job due; content not yet rendered.
+Rendered
+Invariant: Template rendered; variables substituted.
+RenderFailed
+Invariant: Missing template/variable error.
+
+OPERATIONS:
+
+renderContent(job_id, event_type, channel, variables)
+Inputs: job_id, event_type, channel, variables (user_name, order_id, link, amount)
+Pre: DeliveryAttempted received
+Post: Select template → substitute safely → escape HTML → return rendered payload; emit RenderedContentReady.
+validateVariables(event_type, variables)
+Inputs: event_type, variables
+Pre: None
+Post: Check required vars present → if missing → emit RenderFailed.
+
+SIGNALS:
+
+Output: RenderedContentReady (job_id, channel, rendered_payload, timestamp)
+Output: RenderFailed (job_id, reason, missing_vars, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀9sFastPlease continue with step 5 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve job deduplication, delivery reliability, retry correctness, suppression integrity, rendering safety, and no silent notification spam or delivery failures. All failures must be logged to audit_events with severity, never result in duplicate deliveries, unretried transient failures, suppressed critical messages, or unhandled provider callbacks, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Job Deduplication Failure / Duplicate Enqueue
+Trigger: Upstream signal duplicated → deduplication check misses (race or bug).
+Effect: Duplicate notification sent → spam risk.
+Handling: Secondary event_id check on execute → skip if already processed; emit JobDuplicateSkipped; log original vs duplicate job_id.
+Delivery Provider Failure (Transient)
+Trigger: Provider API error (rate limit, timeout, auth issue).
+Effect: DeliveryAttempted fails; message not sent.
+Handling: Classify transient → schedule retry (backoff); emit RetryScheduled; log provider error code.
+Delivery Permanent Failure (Bounce / Block)
+Trigger: Hard bounce, spam complaint, invalid recipient.
+Effect: Message undeliverable; user unreachable.
+Handling: Mark job 'dead-lettered'; emit DeliveryFailedFinal; suppress future jobs to same channel/user; log bounce code.
+Rendering Failure (Missing Variable / Template)
+Trigger: Template missing required variable or not found.
+Effect: No content to send; delivery blocked.
+Handling: Reject job → emit RenderFailed; log missing vars/template_id; fallback to plain-text generic message if configured.
+Suppression Misapplication
+Trigger: Critical notification (payment failed) suppressed by quiet hours or opt-out.
+Effect: User misses urgent message.
+Handling: Override suppression for critical types; emit SuppressionOverrideLogged; critical log if override fails.
+Retry Exhaustion Without Final Action
+Trigger: Max retries reached but no dead-letter or final failure handling.
+Effect: Notification permanently lost.
+Handling: Enforce dead-letter on exhaustion; emit DeliveryFailedFinal; trigger fallback (alternative channel if exists).
+Quiet Hours / Rate Limit Violation
+Trigger: Job scheduled in quiet hours or exceeds user cap.
+Effect: Job deferred or dropped incorrectly.
+Handling: Reschedule to next allowed window; emit JobDeferred; log adjustment.
+Concurrent Job Execution Conflict
+Trigger: Multiple workers process same job_id.
+Effect: Duplicate delivery risk.
+Handling: Advisory lock or idempotency key → only one executes; emit JobExecutionConflict; log winner/loser.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Job Scheduler & Queue Manager
+
+Halt if duplicate job enqueued despite check (idempotency bypass).
+Halt on repeated rate-limit violations from same user (> threshold in 24h).
+
+Organ 2: Multi-Channel Delivery Executor
+
+Halt if provider auth fails persistently (>5 consecutive).
+Halt on rendering failure with missing critical variable.
+
+Organ 3: Retry & Delivery Status Handler
+
+Halt if retry backoff computation produces invalid date (past time).
+Halt on persistent callback processing failure (>5 retries).
+
+Organ 4: Deduplication, Suppression & Preference Engine
+
+Halt if critical notification suppressed (override failure).
+Halt on repeated suppression misapplication.
+
+Organ 5: Template Rendering & Personalization Renderer
+
+Halt if template not found for critical event_type.
+Halt on unsafe rendering attempt (XSS detected).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Retry with Exponential Backoff & Dead-Letter
+Applies to: transient delivery failures, rendering errors.
+Mechanism: Exponential backoff (max 5 attempts); dead-letter after max; periodic reprocessing; log retries.
+Periodic Job & Status Reconciliation
+Applies to: missed callbacks, orphaned queued jobs.
+Mechanism: Cron job scans stale jobs/callbacks → retry or dead-letter; emit ReconciliationCompleted; log anomalies.
+Optimistic Concurrency Rejection
+Applies to: concurrent job execution.
+Mechanism: job_id lock + WHERE processed = false → only one executes; emit JobExecutionConflict; retry loser.
+Manual Notification Queue
+Applies to: persistent failures, suppression overrides, rendering errors.
+Mechanism: Admin console view of dead-lettered jobs; one-click retry/resend; all actions audited with justification.
+Critical Communication Halt
+Applies to: suppression of critical messages, repeated auth failures, unsafe rendering.
+Mechanism: Emit CriticalHalt → pause new deliveries on affected channel/user; force fallback channel if exists; notify ops; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, job_id, user_id, channel, event_type, and error_details. No failure is allowed to cause duplicate deliveries, unretried transient failures, suppressed critical messages, or unhandled callbacks.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of notification reliability and user communication integrity.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀10.3sFastPlease continue with step 6 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (job_id, user_id, event_type, channel, timestamp), and route only through defined channels to maintain deduplication, reliable delivery, retry correctness, suppression integrity, and safe rendering.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+JobQueued
+Schema: { job_id: uuid, user_id: uuid, event_type: string, channel: string ('email'|'sms'), scheduled_at: timestamptz, timestamp: iso8601 }
+Invariant: Emitted once per unique job; scheduled_at ≥ now.
+JobDeduplicated
+Schema: { job_id: uuid, user_id: uuid, event_type: string, reason: string, timestamp: iso8601 }
+Invariant: Emitted instead of JobQueued when duplicate.
+JobSuppressed
+Schema: { job_id: uuid, user_id: uuid, event_type: string, reason: string ('opt_out'|'quiet_hours'|'cap'), timestamp: iso8601 }
+Invariant: Emitted when job blocked by suppression rules.
+DeliveryAttempted
+Schema: { job_id: uuid, channel: string, provider_job_id: string, timestamp: iso8601 }
+Invariant: Emitted after provider send call; provider_job_id non-null.
+DeliverySent
+Schema: { job_id: uuid, message_id: string, timestamp: iso8601 }
+Invariant: Emitted on provider acceptance.
+RetryScheduled
+Schema: { job_id: uuid, attempt_number: int, next_attempt_at: timestamptz, timestamp: iso8601 }
+Invariant: attempt_number increases; next_attempt_at in future.
+DeliveryStatusUpdated
+Schema: { job_id: uuid, status: string ('delivered'|'bounced'|'failed'), provider_response: object, timestamp: iso8601 }
+Invariant: Emitted on provider callback.
+RenderedContentReady
+Schema: { job_id: uuid, channel: string, rendered_payload: string, timestamp: iso8601 }
+Invariant: Emitted after safe rendering; payload escaped/formatted.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Job Scheduler & Queue Manager) → Organ 2 (Delivery Executor): JobQueued (when due)
+Organ 1 → Organ 4 (Dedup/Suppression): JobQueued (pre-enqueue check)
+Organ 1 → downstream (Audit): JobQueued / JobDeduplicated / JobRateLimited
+Organ 2 (Delivery Executor) → Organ 5 (Renderer): DeliveryAttempted (requests render)
+Organ 2 → Organ 3 (Retry & Status): DeliveryAttempted (for failure handling)
+Organ 2 → downstream (Provider): DeliverySent (on success)
+Organ 3 (Retry & Status Handler) → Organ 2: RetryScheduled (reschedule job)
+Organ 3 → Organ 1: DeliveryStatusUpdated (update job status)
+Organ 3 → downstream (Audit / Notifications): DeliveryStatusUpdated / DeliveryFailedFinal
+Organ 4 (Dedup/Suppression & Preference Engine) → Organ 1: JobSuppressed / JobDeduplicated / JobRateLimited (prevents enqueue)
+Organ 4 → downstream (Audit): JobSuppressed / JobDeduplicated
+Organ 5 (Template Rendering & Personalization Renderer) → Organ 2: RenderedContentReady (content for send)
+Organ 5 → Organ 3: RenderFailed (if error)
+Organ 5 → downstream (Audit): RenderedContentReady / RenderFailed
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Upstream Events: Cutoff / PaymentFailed / OrderStatus / Credit] ──► [Organ 1: Job Scheduler & Queue Manager]
+                                                                     │
+                                                                     ├─► JobQueued ──► Organ 4 (dedup/suppression check)
+                                                                     │   └─► Organ 2 (when due)
+                                                                     │
+                                                                     └─► JobDeduplicated / JobSuppressed / JobRateLimited ──► Audit
+
+[Job due] ──► [Organ 2: Delivery Executor]
+                                                                     │
+                                                                     ├─► DeliveryAttempted ──► Organ 5 (render content)
+                                                                     │   └─► Organ 3 (failure handling)
+                                                                     │
+                                                                     └─► DeliverySent ──► Provider + Audit
+
+[Provider callback / failure] ──► [Organ 3: Retry & Status Handler]
+                                                                     │
+                                                                     ├─► RetryScheduled ──► Organ 2 (re-execute)
+                                                                     │
+                                                                     └─► DeliveryStatusUpdated / DeliveryFailedFinal ──► Organ 1 (status) + Audit + Notifications
+
+[Render request] ──► [Organ 5: Template & Personalization Renderer]
+                                                                     │
+                                                                     └─► RenderedContentReady ──► Organ 2 (send)
+                                                                         └─► RenderFailed ──► Organ 3 (retry or dead-letter)
+Critical Paths (must never break):
+
+Upstream event → JobQueued → dedup check → DeliveryAttempted → render → DeliverySent → callback → DeliveryStatusUpdated
+Transient failure → RetryScheduled → re-execute → eventual success or FinalPaymentFailed
+Duplicate event → JobDeduplicated → skipped → no duplicate delivery
+Critical notification → suppression overridden → delivered
+Expiration of retry attempts → dead-letter → DeliveryFailedFinal
+
+Global Wiring Invariants:
+
+All job-mutating signals originate from upstream events or provider callbacks only.
+DeliveryStatusUpdated acts as the primary heartbeat for job completion and user feedback.
+No organ directly modifies another organ’s internal state — only through signals or shared job record (write guarded by ownership/atomicity/idempotency).
+Signals include job_id + user_id + event_type + channel for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with upstream event producers (Subscription, Billing, Delivery, Credits) and downstream consumers (Providers, Notifications, Audit) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀4.9sFastPlease continue with step 7 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every job enqueue, deduplication/suppression decision, delivery attempt, retry scheduling, provider callback processing, rendering execution, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full notification lifecycle replay, deduplication & suppression traceability, delivery/retry auditability, rendering safety, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every job-impacting operation (enqueue, deduplication, suppression, delivery attempt, retry, callback) must produce an audit_events entry containing:
+actor_id (system or user), action (enqueue|deduplicate|suppress|deliver|retry|callback), target (job_id + user_id), before_snapshot (JSONB previous job state), after_snapshot (JSONB new state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related job_id / channel / event_type.
+All failures / rejections (duplicate, suppression, render fail, delivery error) must include: error_code, input_hash, failure_details (duplicate key, quiet hours, missing variable, provider error code), user_ip_hash.
+Notification_jobs table must be immutable after final status (append-only changes; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Job Scheduler & Queue Manager
+
+Job enqueue: audit_events + job_id + user_id + event_type + scheduled_at + JobQueued.
+Deduplication: audit_events + original_job_id + JobDeduplicated + reason.
+Rate limit / suppression: audit_events + JobRateLimited / JobSuppressed + reason.
+
+Organ 2: Multi-Channel Delivery Executor
+
+Delivery attempt: audit_events + job_id + channel + provider_job_id + DeliveryAttempted.
+Delivery success: audit_events + message_id + DeliverySent.
+Rendering request: observability log + RenderedContentReady linkage.
+
+Organ 3: Retry & Delivery Status Handler
+
+Retry scheduling: audit_events + job_id + attempt_number + next_attempt_at + RetryScheduled.
+Callback processing: audit_events + provider_response + DeliveryStatusUpdated.
+Final failure: audit_events + reason + DeliveryFailedFinal.
+Dead-letter enqueue: audit_events + dead_letter_id + reason.
+
+Organ 4: Deduplication, Suppression & Preference Engine
+
+Eligibility check: audit_events + user_id + event_type + decision (allow/suppress/dedup) + reason.
+Quiet hours adjustment: audit_events + original_scheduled_at + adjusted_scheduled_at.
+Preference violation attempt: audit_events + attempted suppression of critical + SuppressionOverrideLogged.
+
+Organ 5: Template Rendering & Personalization Renderer
+
+Rendering success: audit_events + job_id + channel + RenderedContentReady.
+Rendering failure: audit_events + missing_vars/template_id + RenderFailed.
+Unsafe rendering attempt: audit_events + RenderFailed + security_reason (XSS detected).
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No duplicate jobs exist for same user_id + event_type + time_window (deduplication enforced).
+Critical notifications (payment failed, delivery failed) are never suppressed (override enforced).
+Every delivery attempt has a corresponding provider callback or final failure (no silent loss).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Retry attempt_count never exceeds configured max (e.g., 5).
+Rendered content is always escaped/formatted for channel (no XSS risk).
+No job remains in 'queued' status beyond reasonable TTL without execution.
+Every notification event (enqueue, deliver, status) has corresponding audit_events entry.
+Suppressed jobs have a logged reason and user preference linkage.
+Dead-lettered jobs are never reprocessed without manual intervention.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Notification Lifecycle Replay
+
+Upstream cutoff event → JobQueued → dedup check → delivery attempt → render → DeliverySent → callback → DeliveryStatusUpdated.
+Evidence: Full audit_events trace + job snapshots + signals.
+Pass if: All events audited; deduplication enforced; delivery confirmed.
+
+Gate 2: Deduplication & Suppression Integrity
+
+Duplicate event → skipped → JobDeduplicated.
+Critical notification → suppression overridden → delivered.
+Evidence: JobDeduplicated / JobSuppressed / SuppressionOverrideLogged.
+Pass if: Duplicates skipped; criticals not suppressed; reasons audited.
+
+Gate 3: Retry & Callback Enforcement
+
+Transient failure → RetryScheduled → eventual success or DeliveryFailedFinal.
+Max retries → dead-letter.
+Evidence: RetryScheduled + DeliveryStatusUpdated + DeliveryFailedFinal logs.
+Pass if: Retries exponential; capped; callbacks processed.
+
+Gate 4: Rendering & Personalization Integrity
+
+Rendering success → RenderedContentReady + DeliverySent.
+Missing variable → RenderFailed → rejected.
+Evidence: RenderedContentReady / RenderFailed logs.
+Pass if: Content safe; failures blocked; no unsafe rendering.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT() FROM notification_jobs GROUP BY user_id, event_type, window HAVING COUNT() > 1 → 0 (duplicates)
+SELECT COUNT(*) FROM notification_jobs WHERE status='delivered' AND callback_received = false → 0 (silent loss)
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no critical notifications suppressed.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid upstream events + callbacks → verify deduplication, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + delivery consistency.
+Pass if: No duplicates; retries capped; outcomes correct under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify notification reliability, deduplication/suppression correctness, retry traceability, rendering safety, and delivery auditability.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀5sFastPlease continue with step 8 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, deterministic job scheduling & deduplication, multi-channel delivery reliability, retry/backoff & callback processing, suppression & rate-limiting enforcement, safe rendering & personalization, failure resilience, concurrent job handling, and adversarial resilience for the Notification & Reminder Engine machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, duplicates, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Job Scheduling & Deduplication
+
+Upstream cutoff T-48h signal → JobQueued → job scheduled exactly 48h before cutoff.
+Duplicate upstream signal (same event_type + user) → JobDeduplicated emitted, no second job.
+Rate limit hit (max 3/day) → JobRateLimited → job deferred or dropped.
+Pre-cutoff reminder chain (T-48h → T-24h) → all queued correctly, no dedup across different timings.
+Job with delay=0 (immediate) → queued and executed immediately.
+
+Category B: Multi-Channel Delivery Execution
+
+Email job due → routed to Resend → rendered content sent → DeliverySent emitted.
+SMS job due → routed to Twilio → message sent within character limit → DeliveryAttempted captured.
+Rendering with missing variable → RenderFailed emitted → job rejected.
+Channel-specific suppression (user opted out of SMS) → skipped → JobSuppressed logged.
+Rapid job execution (high volume) → provider rate limits respected, no overload.
+
+Category C: Retry & Delivery Status Handling
+
+Transient provider failure (timeout) → RetryScheduled (backoff 5min → 30min → 2h).
+Hard bounce callback → DeliveryStatusUpdated='bounced' → dead-lettered → DeliveryFailedFinal.
+Max retries reached → dead-letter + FinalPaymentFailed equivalent for notification.
+Delivered callback → status='delivered' → no retry.
+Retry success → status updated → downstream notified.
+
+Category D: Deduplication, Suppression & Preference
+
+Same event_type + user within 1h → deduplicated → JobDeduplicated logged.
+Critical event (payment failed) → suppression overridden → delivered.
+Quiet hours violation → job deferred to next window → JobDeferred logged.
+Frequency cap (3/day) → excess suppressed → JobRateLimited.
+User opt-out change mid-flow → preference re-checked → suppression applied retroactively if needed.
+
+Category E: Template Rendering & Personalization
+
+Valid event + variables → RenderedContentReady with substituted values (name, link).
+Missing required variable → RenderFailed → job blocked.
+Unsafe variable content (XSS attempt) → escaped safely → no injection.
+Multi-language support → correct template selected → content localized.
+Large variable payload → rendering succeeds, no truncation.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass duplicate upstream events (same cutoff reminder triggered 50×) → all deduplicated after first, JobDeduplicated logged, no spam.
+Concurrent job enqueue + execution (race on same job_id) → advisory lock → only one executes, duplicate attempt logged.
+Critical notification suppression bypass attempt (quiet hours + urgent event) → override enforced → delivered; failed override → halt + alert.
+Provider outage flood (Resend/Twilio down) → retries backoff → dead-letter after max → DeliveryFailedFinal + alert.
+Rendering injection attack (malicious variable content) → escaped safely → RenderFailed if unsafe detected.
+Rate limit / suppression spam (user triggers 100+ events) → capped + suppressed → no overload, JobRateLimited logged.
+Callback forgery attempt (fake delivered status) → signature / validation fails → ignored + logged.
+Orphaned job accumulation (jobs never executed) → sweep detects → dead-letter + alert, no permanent queue bloat.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Notification Lifecycle Replay
+
+Upstream cutoff event → JobQueued → dedup check → delivery attempt → render → DeliverySent → callback → DeliveryStatusUpdated.
+Evidence: Full audit_events trace + job snapshots + signals.
+Pass if: All events audited; deduplication enforced; delivery confirmed.
+
+Gate 2: Deduplication & Suppression Integrity
+
+Duplicate event → skipped → JobDeduplicated.
+Critical notification → suppression overridden → delivered.
+Evidence: JobDeduplicated / JobSuppressed / SuppressionOverrideLogged.
+Pass if: Duplicates skipped; criticals not suppressed; reasons audited.
+
+Gate 3: Retry & Callback Enforcement
+
+Transient failure → RetryScheduled → eventual success or DeliveryFailedFinal.
+Max retries → dead-letter.
+Evidence: RetryScheduled + DeliveryStatusUpdated + DeliveryFailedFinal logs.
+Pass if: Retries exponential; capped; callbacks processed.
+
+Gate 4: Rendering & Personalization Integrity
+
+Rendering success → RenderedContentReady + DeliverySent.
+Missing variable → RenderFailed → rejected.
+Evidence: RenderedContentReady / RenderFailed logs.
+Pass if: Content safe; failures blocked; no unsafe rendering.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no duplicates, no unretried failures, no suppressed criticals).
+
+Gate 6: Load & Temporal Consistency
+
+Rapid upstream events + callbacks → verify deduplication, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + delivery consistency.
+Pass if: No duplicates; retries capped; outcomes correct under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀4.9sFastPlease continue with step 9 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching job deduplication logic, suppression/quiet-hours enforcement, retry backoff schedule, provider callback processing, or rendering safety) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent job enqueue/deduplication, correct quiet-hours timezone edge cases, harden against malformed provider callbacks, add missing audit logging on suppression overrides or render failures, add Prometheus metrics (job enqueue rate, delivery success percentage, retry success rate, suppression rate, rendering latency).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, deduplication/suppression rules, retry backoff, callback handling, or rendering safety from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional notification channel (e.g., push via provider X), introduce optional suppression exception for one new critical event_type, add new retry backoff tier (e.g., final 48h attempt) without removing existing ones, extend template rendering with one new safe variable type (e.g., “formatted_date”).
+Preconditions: New channels/exceptions must be optional, have zero impact on existing deduplication, suppression enforcement, retry schedule, callback processing, or signal schemas. Must not relax any constraint (e.g., cannot suppress critical notifications, cannot allow infinite retries). Full re-run of Gates 1–6 required, including all invariant assertions. New channels/variables must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Resend/Twilio SDK patch/minor, Supabase client patch, add new job queue library patch (e.g., BullMQ update), add new index on notification_jobs for faster due-job queries.
+Preconditions: Must maintain identical behavior for all existing job scheduling, delivery execution, retry, suppression, rendering, and signaling flows (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_ip_hash on job enqueue, provider_response_code on failure), add slow-delivery alert threshold, increase dead-letter queue monitoring logging.
+Preconditions: Purely additive — no change to core logic, deduplication/suppression rules, retry schedule, rendering safety, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to job deduplication logic, suppression/quiet-hours enforcement, retry backoff schedule, provider callback processing, rendering safety/escaping, or critical notification override rules.
+Relaxation of any constraint (e.g., allowing duplicate jobs, suppressing critical notifications, infinite retries).
+Introduction of post-delivery modifications without audit trail.
+Any change that would require upstream machines (Subscription, Billing, Delivery, Credits) or downstream providers (Resend, Twilio) to adapt their signal emission or callback handling.
+Any change to job TTL, dead-letter behavior, or suppression override that could allow notification spam or missed critical messages.
+Any in-place migration that could orphan jobs, duplicate deliveries, or corrupt status callbacks.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing deduplication window, weakening retry cap, allowing suppression of critical events).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track11-notification-engine-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, notification_jobs history and processed callbacks preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for upstream event producers and downstream providers (same JobQueued, DeliveryAttempted, DeliveryStatusUpdated, RetryScheduled signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative dunning reminder template in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent duplicate/spam/missed critical notifications.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (duplicate jobs delivered, critical notification suppressed, unretried transient failure).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected job queue corruption or mass unhandled callbacks.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass duplicate deliveries, suppressed critical messages, or unretried failures detected.
+Evidence of callback forgery or rendering injection.
+Action: Immediate pause of new job enqueue and delivery on affected channels/users, rollback to last valid version, force queue reconciliation + dead-letter sweep, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving job deduplication, delivery reliability, retry predictability, suppression integrity, rendering safety, and notification traceability while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 11. 🚀4.6sFastPlease continue with step 10 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Notification & Reminder Engine machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 11 — Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in deterministic job scheduling, reliable multi-channel delivery, retry correctness, deduplication & suppression integrity, rendering safety, and separation from upstream event logic and content generation (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent duplicates, unretried transients, suppressed criticals, or unhandled callbacks allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream event producers and downstream providers/consumers (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against spam, missed criticals, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Notification & Reminder Engine machine for the Real Empanada subscription system.
+All implementations — whether in Supabase notification_jobs table logic, job scheduler/queue flows, multi-channel delivery execution, retry & callback handlers, deduplication/suppression rules, or template rendering — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new job enqueue and delivery execution on affected channels/users,
+rollback to the last valid ratified version,
+full queue reconciliation + dead-letter sweep,
+forensic audit of audit_events lineage,
+forced re-authentication of affected admin sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Upstream machines (Subscription Orchestrator, Billing & Payment Processor, Delivery & Order Manager, Credits & Ledger Manager) may emit only the defined trigger signals (CutoffT-48h, PaymentFailed, OrderStatusChanged, CreditIssued, etc.); they must never reach into transient job state, bypass deduplication, or assume delivery success.
+Downstream providers (Resend, Twilio, future push) and consumers (Notifications UI, Analytics) may only interact via callbacks and outcome signals (DeliveryStatusUpdated, DeliveryFailedFinal); they must never modify job state or suppress critical messages.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 11 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 12 (e.g., Support & Issue Resolution, Referral & Promotion Engine, Admin & Ops Console, Analytics & Metrics Collector, or another remaining machine from the original inventory)
+Switch to the parallel UX Harvest series (e.g., starting with the notification preferences / inbox UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–11
+Move toward implementation planning: Supabase notification_jobs schema sketch, job scheduler pseudocode, or delivery retry queue outline based on the eleven ratified machines
+
+The proactive communication layer is now fully locked and constitutionally secure. Ready for your next direction. 🚀11.1sFastPlease continue with step 11 of 11 for Track 11 Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)TITAN HARVEST TRACK 11: Notification & Reminder Engine (notification_jobs, email/SMS triggers, cutoffs/reminders)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (job enqueue with deduplication checks, delayed scheduling with priority, multi-channel routing abstraction, exponential retry backoff loops, provider callback dispatching, safe template variable substitution) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, queue library names, provider SDK calls, template syntax, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: vercel/nextjs-subscription-payments
+Superpowers used: Subscription reminder + payment failed notifications, webhook-triggered emails
+Metacode patterns (pseudo-functions):
+
+queueReminder(eventType, userId, delaySeconds, contextVars) → check dedup key (userId + eventType + window) → if unique → insert job row → set scheduled_at = now + delay → emit queued
+processDueJob(jobId) → fetch job → route to channel handler (email → render template + send) → capture message_id → emit attempted
+
+Donor 2: bullmq/bullmq
+Superpowers used: Delayed jobs + retries + priorities + deduplication
+Metacode patterns:
+
+enqueueDelayedJob(name, data, delayMs, opts) → generate unique job key → if not exists → add to queue with delay + priority + attempts → emit queued
+onJobFailure(job, err) → if retryable → reschedule with backoff (exponential) → increment attempt → emit retry_scheduled else dead-letter
+
+Donor 3: resend/resend-examples
+Superpowers used: Email delivery + status callbacks, React template rendering
+Metacode patterns:
+
+sendEmailViaProvider(jobId, to, subject, htmlContent) → call provider send → capture message_id → subscribe to callback webhook → emit sent
+renderEmailTemplate(templateName, variables) → load template → substitute variables safely → return escaped HTML → emit rendered
+
+Donor 4: twilio/twilio-node (with Supabase examples)
+Superpowers used: SMS delivery + status callbacks, retry logic
+Metacode patterns:
+
+sendSmsViaProvider(jobId, to, body) → call Twilio send → capture sid → register status callback URL → emit attempted
+handleSmsCallback(callbackData) → update job status (delivered/bounced/failed) → if failed && retryable → reschedule → emit status_updated
+
+Donor 5: medusajs/medusa (notification plugins)
+Superpowers used: Event-driven emails/SMS, provider-agnostic delivery, callbacks
+Metacode patterns:
+
+dispatchNotification(eventType, userId, channel) → check suppression rules → if allowed → render content → route to provider → emit attempted
+onProviderCallback(jobId, status) → update job → if failed → trigger retry or dead-letter → emit status_updated
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Timed & Event-Triggered Job Scheduling
+
+queueReminder() dedup + delay scheduling (Donor 1)
+enqueueDelayedJob() unique key + delay + priority (Donor 2)
+
+Cluster B: Multi-Channel Delivery & Provider Integration
+
+sendEmailViaProvider() / sendSmsViaProvider() routing + message_id capture (Donor 3, 4)
+dispatchNotification() provider-agnostic route (Donor 5)
+
+Cluster C: Retry / Backoff & Delivery Status Callbacks
+
+onJobFailure() retryable → reschedule backoff (Donor 2)
+handleSmsCallback() / onProviderCallback() status update + retry (Donor 4, 5)
+
+Cluster D: Deduplication, Suppression & Rate Limiting
+
+Dedup key check before enqueue (Donor 1)
+Suppression rules in dispatch (Donor 5)
+
+Cluster E: Personalization, Template Rendering & Signaling
+
+renderEmailTemplate() safe variable substitution (Donor 3)
+Emit on every meaningful step (enqueue, send, status) (Donor 1, 5)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices observed in some donors or common mistakes)
+
+Enqueuing without deduplication check (spam risk from upstream duplicates).
+Sending without server-side rendering validation (missing variables → broken messages).
+Infinite retry on permanent failures (no cap or dead-letter).
+No suppression for opted-out users on critical events (privacy violation).
+Storing raw provider responses without redaction (sensitive data leak).
+No audit logging on suppression/deduplication decisions (untraceable blocking).
+Client-side rendering of templates (XSS risk).
+No callback handling for delivery status (silent failures).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 11 — Notification & Reminder Engine is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 11 ratified, the proactive communication & reminder layer is now constitutionally complete.
+This brings us to the end of the core 11-machine backend Titan Harvest sequence (plus the initial 2 exploratory ones) — covering the full subscription flywheel from identity through billing, credits, delivery fulfillment, and notifications.
+Next possible directions:
+
+Begin the parallel UX Harvest series (starting with any of the corresponding frontend areas — e.g., plan builder wizard, box composer grid, subscription dashboard, delivery slot picker, notification preferences/inbox)
+Request a high-level consolidated summary, complete signal-flow diagram, or machine-to-machine dependency overview across Tracks 1–11
+Move toward implementation planning: full Supabase schema sketch for all core tables, top-level system wiring pseudocode, or phased rollout roadmap based on the 11 ratified machines
+Pick any remaining machine from the original inventory that was not yet tracked (if any still outstanding, e.g., Admin & Ops Console, Analytics & Metrics Collector, Support & Issue Resolution, Referral & Promotion Engine)
+
+Let me know how you would like to proceed — the backend constitutional foundation is now extraordinarily solid and complete.

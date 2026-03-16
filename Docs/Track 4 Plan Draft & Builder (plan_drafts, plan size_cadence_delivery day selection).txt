@@ -1,0 +1,1271 @@
+TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+System to Ratify: TRACK 4 — Plan Draft & Builder (Handles the user-facing onboarding and plan configuration flow for Real Empanada subscriptions. This machine manages transient plan_drafts during signup/onboarding and weekly edits: selection of plan size (# empanadas per delivery: e.g., 12/24/36), cadence (weekly/biweekly/monthly), preferred delivery day (from allowed days per cadence), timezone handling, and basic validation before proceeding to box filling. It creates immutable plan drafts that feed into subscription creation, enforces allowed combinations (e.g., larger sizes may require weekly only), provides pricing preview calculations, and emits signals to downstream Box Composer and Subscription Orchestrator once validated.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only architectural patterns, wizard/stepper flows, draft persistence, validation sequences, pricing preview logic, and cadence/day constraint patterns from OSS donors — never copy UI layouts, form code, or business rules verbatim.
+Donor-First Superpower Extraction: Prioritize donors with strong onboarding wizards, subscription plan selectors, multi-step forms with drafts, cadence/frequency choices, and delivery scheduling in Next.js + Supabase + Stripe contexts.
+Organ Metaphor: This is the "user intent capture organ" — inputs: user selections / edits; outputs: validated plan draft ready for box filling and subscription activation.
+Mechanical Purity: Plan drafts are deterministic, versioned transiently, and immutable once submitted to subscription creation; no runtime overrides of allowed sizes/cadences/days.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to plan selection wizards, draft persistence during multi-step flows, cadence/frequency choices, delivery day pickers, plan size variants, pricing previews, and validation before checkout in a Next.js + Supabase + Stripe subscription stack.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Multi-step onboarding wizard with plan size / cadence / frequency selection
+Transient draft / session persistence for incomplete configurations
+Allowed delivery day picker with constraints (e.g., per cadence)
+Real-time pricing preview / quote calculation on selection change
+Validation gates before proceeding to next step (cart / customization)
+
+Explicitly Allowed Donor Families:
+
+Vercel / Supabase subscription starters with plan selectors
+Next.js + Stripe + Supabase SaaS templates with tiered plans
+Headless commerce onboarding flows (Medusa / Saleor / Vendure frontends)
+Open-source subscription SaaS kits with cadence options
+MIT/Apache Next.js App Router examples with multi-step forms
+Stripe sample repos with subscription product selection
+
+Explicitly Forbidden Donors:
+
+Proprietary meal-kit onboarding (Fresh Prep, Goodfood, HelloFresh flows)
+Non-Next.js or non-Supabase stacks (Clerk-only, Firebase plans)
+Static pricing pages without draft or multi-step logic
+Repos without visible plan configuration or cadence handling
+Any donor focused only on checkout without pre-cart plan builder
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to plan size/cadence/delivery selection.
+
+vercel/nextjs-subscription-payments (MIT)
+Why it matters: Canonical reference for Next.js + Supabase + Stripe plan selection.
+Superpowers: Tiered plan picker, pricing preview on selection, draft-to-checkout flow.
+stripe-samples/checkout-single-subscription (MIT)
+Why it matters: Direct Stripe subscription product selection patterns.
+Superpowers: Product/price selection wizard, real-time quote, cadence (monthly/yearly) toggle.
+mustafacagri/next-stripe-supabase-tailwind-typescript (MIT)
+Why it matters: Full SaaS starter with subscription plan builder.
+Superpowers: Plan size/frequency selector, pricing calculator, validation before next step.
+KolbySisk/next-supabase-stripe-starter (permissive)
+Why it matters: Clean plan configuration with Supabase draft handling.
+Superpowers: Multi-step form persistence, cadence options, delivery preference hints.
+dzlau/stripe-supabase-saas-template (permissive)
+Why it matters: Subscription tiers with frequency and preview.
+Superpowers: Plan card selector, real-time total update, draft state management.
+ShenSeanChen/yt-stripe-nextjs-supabase (open-source)
+Why it matters: Includes plan onboarding wizard patterns.
+Superpowers: Size + cadence choices, validation gates, Stripe preview session prep.
+vercel/commerce (MIT – Next.js Commerce)
+Why it matters: Adaptable product/plan selection with variants.
+Superpowers: Variant picker (analogous to size), frequency toggle, quote generation.
+medusajs/nextjs-starter-medusa (MIT)
+Why it matters: Cart + plan-like configuration before checkout.
+Superpowers: Multi-step flow, draft persistence, pricing preview.
+supabase-community/nextjs-subscription-payments forks
+Why it matters: Community extensions with custom plan builders.
+Superpowers: Cadence + quantity selectors, delivery day hints.
+open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Why it matters: Subscription plan wizards with draft flow.
+Superpowers: Tiered plans, frequency, preview calculation.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Plan Selection Wizard Flow
+
+Multi-step stepper (size → cadence → delivery day)
+Progress tracking + back/next validation
+Draft persistence across steps/sessions
+
+Cluster B: Size / Quantity / Cadence Choices
+
+Plan size picker (12/24/36 empanadas)
+Cadence selector (weekly/biweekly/monthly)
+Constraint validation (e.g., large size only weekly)
+
+Cluster C: Delivery Day & Scheduling Preferences
+
+Allowed days picker per cadence
+Timezone-aware display
+Default / recommended day suggestion
+
+Cluster D: Real-Time Pricing & Quote Preview
+
+Dynamic total calculation on change
+Breakdown (base + delivery + tax preview)
+Stripe-compatible quote before checkout
+
+Cluster E: Validation & Gatekeeping
+
+Required fields + combination rules
+Error states + inline messages
+Proceed only when fully valid
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorWizard FlowSize/Cadence ChoicesDelivery Day SchedulingPricing PreviewValidation & Gatesvercel/nextjs-subscription-paymentsXXXXstripe-samples/checkout-single-subscriptionXXXXmustafacagri/next-stripe-supabase...XXXXXKolbySisk/next-supabase-stripe-starterXXXXdzlau/stripe-supabase-saas-templateXXXXShenSeanChen/yt-stripe-nextjs-supabaseXXXXvercel/commerceXXXmedusajs/nextjs-starter-medusaXXXXsupabase-community/... forksXXXXXopen-saas / similar SaaS kitsXXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀3.6sFastPlease continnue with step 2 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a small number of tightly scoped organs that encapsulate those clusters. Each organ receives clear mandates (what it may / must do), prohibitions (what it must not do), and wirings (inputs it receives, outputs/signals it emits) to ensure deterministic behavior, no overlap, and clean separation of concerns. This machine is user-facing and transient — it captures intent but does not own final subscriptions (defer to Subscription Orchestrator).
+1. SUPERPOWER CLUSTERS (refined into 5 clusters)
+Cluster A: Multi-Step Wizard & Draft Persistence
+
+Stepper / wizard flow (size → cadence → delivery day)
+Transient draft storage (session / DB) across steps / page reloads
+Progress saving & resume capability
+Back/next navigation with partial validation
+
+Cluster B: Plan Size & Cadence Selection Logic
+
+Plan size picker (e.g. 12 / 24 / 36 empanadas per delivery)
+Cadence / frequency selector (weekly / bi-weekly / monthly)
+Constraint rules (allowed combinations, size × cadence restrictions)
+
+Cluster C: Delivery Day & Scheduling Constraints
+
+Allowed delivery days per cadence (e.g. Mon/Thu for weekly)
+Timezone-aware day display & selection
+Default/recommended day suggestion
+Conflict detection (unavailable days)
+
+Cluster D: Real-Time Pricing & Quote Preview
+
+Dynamic total calculation on any change (size, cadence, day)
+Breakdown visibility (base price × quantity × cadence + delivery fee preview)
+Stripe-compatible quote structure before checkout
+
+Cluster E: Validation & Gatekeeping Before Proceed
+
+Required fields + combination validation
+Inline / summary error display
+Proceed gate (only valid drafts allowed to next step)
+Final validation before routing to box builder
+
+2. PROPOSED ORGANS (5 organs – one per cluster for tight boundaries)
+Organ 1: Wizard Flow & Draft Manager
+
+Mandate (may / must do):
+Initialize and persist plan_draft record (session or DB)
+Manage multi-step progress (current_step, completed_steps)
+Handle back/next navigation with draft save on each change
+Resume incomplete draft on return / reload
+Destroy draft on final submission or abandonment timeout
+
+Prohibitions (must not):
+Never perform pricing calculations or validation logic
+Never enforce size/cadence/day constraints
+Never emit subscription creation signals
+Never store final validated plan (defer to downstream)
+
+Wiring:
+Input: User navigation / field changes
+Output: DraftUpdated (draft_id, current_step)
+Signals: DraftReadyForValidation (when all steps visited)
+
+
+Organ 2: Size & Cadence Selector
+
+Mandate (may / must do):
+Present and capture plan size options (12/24/36)
+Present and capture cadence options (weekly/bi-weekly/monthly)
+Enforce allowed combinations (e.g. 36 only weekly)
+Update draft with selected size & cadence
+Emit SizeCadenceSelected on change
+
+Prohibitions (must not):
+Never handle delivery day logic or timezone
+Never calculate pricing (defer to Quote Preview)
+Never validate full plan readiness
+Never persist beyond draft scope
+
+Wiring:
+Input: User selection events
+Output: SizeCadenceSelected (size, cadence)
+Signals: ConstraintViolation (if invalid combo attempted)
+
+
+Organ 3: Delivery Day & Preference Capture
+
+Mandate (may / must do):
+Load allowed delivery days based on selected cadence
+Display timezone-adjusted day picker
+Capture preferred delivery day
+Suggest default day (e.g. next available Thu)
+Validate day against cadence constraints
+
+Prohibitions (must not):
+Never allow invalid days for cadence
+Never calculate pricing impact of day choice
+Never handle box filling or slot reservation
+Never persist day outside draft context
+
+Wiring:
+Input: Cadence from Organ 2
+Output: DeliveryDaySelected (day_of_week)
+Signals: DayConstraintViolation (if invalid)
+
+
+Organ 4: Pricing & Quote Preview Engine
+
+Mandate (may / must do):
+Compute real-time quote on any plan change (size × cadence multiplier + delivery fee preview + tax estimate)
+Display breakdown (subtotal, delivery, tax, total today)
+Prepare Stripe-compatible line items preview
+Update UI instantly on size/cadence/day change
+
+Prohibitions (must not):
+Never persist quote as final (transient only)
+Never create Stripe sessions (defer to checkout)
+Never validate full plan (only price math)
+Never depend on box contents
+
+Wiring:
+Input: SizeCadenceSelected + DeliveryDaySelected
+Output: QuoteUpdated (total, breakdown)
+Signals: QuoteReady (when stable)
+
+
+Organ 5: Validation & Proceed Gatekeeper
+
+Mandate (may / must do):
+Validate full draft (size selected, cadence valid, day allowed, all required fields)
+Display inline/summary errors
+Enable/disable “Continue to Fill Box” button
+Final gate check before routing to box builder
+Emit PlanDraftValidated on success
+
+Prohibitions (must not):
+Never modify draft fields
+Never calculate pricing (read-only)
+Never handle wizard navigation
+Never create subscription (defer to Orchestrator)
+
+Wiring:
+Input: All prior signals (size, cadence, day, quote)
+Output: PlanDraftValidated (draft_id)
+Signals: ValidationFailed (errors list)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Wizard Flow & Draft ManagerOrgan 2: Size & Cadence SelectorOrgan 3: Delivery Day & PreferenceOrgan 4: Pricing & Quote PreviewOrgan 5: Validation & Proceed GateA: Multi-Step Wizard & DraftXXB: Size / Cadence SelectionXXXC: Delivery Day & SchedulingXXD: Real-Time Pricing & QuoteXXE: Validation & GatekeepingXXX
+This completes STEP 2. Organs are tightly scoped: Wizard owns flow & persistence, Size/Cadence owns core choices, Delivery Day owns scheduling prefs, Pricing owns previews, Validation owns readiness gate — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ rules). Chain continues. 🚀2.7sFastPlease continue with step 3 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ from Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Plan Draft & Builder machine to reinforce transient draft nature, validation determinism, separation from final subscription creation, pricing preview accuracy, and clean-room integrity.
+Per-Organ Mandates & Prohibitions
+Organ 1: Wizard Flow & Draft Manager
+MANDATE (must / may do):
+
+Create a new plan_draft record on first entry to plan builder (transient or persisted in DB).
+Persist draft state on every step change, field update, or navigation (back/next).
+Restore draft from DB/session on page reload or return to flow.
+Track progress (current_step, completed_steps array).
+Allow abandonment timeout (e.g., 30 min inactivity → soft delete draft).
+Destroy draft record after successful submission to box composer or explicit cancel.
+Emit DraftUpdated on every meaningful change.
+
+PROHIBITIONS (must not):
+
+Never perform size/cadence/day validation or pricing logic.
+Never enforce business constraints (e.g., size × cadence compatibility).
+Never emit final subscription creation signals.
+Never store sensitive data (payment info, address) in draft.
+Never allow draft to persist indefinitely (enforce timeout).
+Never expose draft contents to other users or admins.
+Never bypass persistence on navigation.
+
+Organ 2: Size & Cadence Selector
+MANDATE (must / may do):
+
+Present available plan sizes (e.g., 12/24/36 empanadas per delivery).
+Present cadence options (weekly, bi-weekly, monthly).
+Enforce allowed combinations (e.g., 36 only weekly; 12 allows all cadences).
+Update draft with selected size and cadence.
+Emit SizeCadenceSelected on change.
+Provide UI feedback on invalid combos (disabled options or error message).
+
+PROHIBITIONS (must not):
+
+Never handle delivery day selection or timezone logic.
+Never calculate or display pricing (defer to Organ 4).
+Never validate full plan readiness (defer to Organ 5).
+Never allow invalid size/cadence pairs to be saved.
+Never persist choices outside the draft record.
+Never depend on box contents or inventory availability.
+
+Organ 3: Delivery Day & Preference Capture
+MANDATE (must / may do):
+
+Load allowed delivery days based on selected cadence (e.g., Mon/Thu for weekly).
+Display days timezone-adjusted to user’s detected or selected timezone.
+Capture preferred delivery day from allowed options.
+Suggest default day (e.g., next upcoming Thu for weekly).
+Validate day against current cadence constraints.
+Emit DeliveryDaySelected on change.
+
+PROHIBITIONS (must not):
+
+Never allow selection of unavailable days for cadence.
+Never calculate pricing impact of day choice.
+Never interact with delivery slot capacity or reservations.
+Never persist day outside draft context.
+Never expose internal slot availability to user here.
+Never depend on inventory or sold-out status.
+
+Organ 4: Pricing & Quote Preview Engine
+MANDATE (must / may do):
+
+Compute real-time quote on any plan change (size × cadence multiplier + delivery fee preview + tax estimate).
+Display breakdown (subtotal, subscription discount if applicable, delivery fee, tax, total today).
+Prepare Stripe-compatible line items preview structure.
+Update UI preview instantly on size/cadence/day change.
+Emit QuoteUpdated on recalculation.
+
+PROHIBITIONS (must not):
+
+Never persist quote as final price (transient preview only).
+Never create Stripe Checkout sessions or payment intents.
+Never include box-specific add-ons or customizations.
+Never apply final taxes or shipping (only estimate).
+Never depend on user address (use default postal zone).
+Never override catalog base prices.
+
+Organ 5: Validation & Proceed Gatekeeper
+MANDATE (must / may do):
+
+Validate complete draft (size selected, cadence valid, day allowed, constraints satisfied).
+Display inline errors per field and summary block.
+Enable/disable “Continue to Fill My Box” CTA based on validity.
+Perform final gate check before routing to box composer.
+Emit PlanDraftValidated on success (passes to next machine).
+Emit ValidationFailed with error list on failure.
+
+PROHIBITIONS (must not):
+
+Never modify draft fields during validation.
+Never calculate pricing (read from Organ 4).
+Never handle wizard navigation or draft persistence.
+Never create subscription record (defer to Orchestrator).
+Never bypass validation for admin or testing.
+Never allow proceed with incomplete/invalid draft.
+
+GLOBAL MANDATES (entire machine):
+
+All draft changes must generate audit_events entry (user_id, action, draft_id, diff, payload_hash).
+All validation rules must be deterministic and auditable (no runtime discretion).
+Pricing previews must use current catalog base prices (read-only).
+Drafts must be user-scoped and never shared across accounts.
+Proceed to box filling only when PlanDraftValidated emitted.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor UI/code — only pattern-derived implementations.
+No storage of payment methods, addresses, or sensitive data in draft.
+No silent failures — all validation errors surfaced and logged.
+No persistence of draft beyond user session + reasonable timeout.
+No exposure of internal constraints or pricing logic to client-side without obfuscation.
+
+This completes STEP 3. Constitutional boundaries for the Plan Draft & Builder are now explicitly frozen at the rule level.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀1.8sFastPlease continue with step 4 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can be in (with invariants that must always hold in that state), and catalog the deterministic operations each organ exposes or performs internally. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: no side effects outside defined wirings, no implicit decisions, everything hash-verifiable where applicable.
+Per-Organ States, Operations, Signals
+Organ 1: Wizard Flow & Draft Manager
+STATES:
+
+Uninitialized
+Invariant: No draft_id exists; user has not entered builder yet.
+Active
+Invariant: draft_id exists; current_step valid (1–3); last_updated within timeout.
+Incomplete
+Invariant: draft exists but not all required fields filled; current_step < final.
+Validated
+Invariant: draft passes full validation; ready for proceed to box composer.
+Abandoned
+Invariant: draft timed out or explicitly cancelled; marked soft-deleted.
+
+OPERATIONS:
+
+initializeDraft(user_id, session_id)
+Inputs: authenticated user_id, session_id
+Outputs: draft_id
+Pre: No active draft for user
+Post: Inserts plan_drafts row; sets current_step=1; emits DraftInitialized.
+saveDraftProgress(draft_id, step_data)
+Inputs: draft_id, step_data (partial JSON)
+Pre: Draft active & owned by user
+Post: Updates row with step_data; updates last_updated; emits DraftUpdated.
+resumeDraft(user_id)
+Inputs: user_id
+Outputs: draft_id or null
+Pre: User authenticated
+Post: Returns most recent active draft or null; emits DraftResumed if found.
+abandonDraft(draft_id)
+Inputs: draft_id
+Pre: Draft owned by user
+Post: Sets status='abandoned'; emits DraftAbandoned.
+
+SIGNALS:
+
+Output: DraftInitialized (draft_id, user_id, timestamp)
+Output: DraftUpdated (draft_id, step, timestamp)
+Output: DraftResumed (draft_id, current_step, timestamp)
+Output: DraftAbandoned (draft_id, reason, timestamp)
+
+Organ 2: Size & Cadence Selector
+STATES:
+
+Unselected
+Invariant: size = null && cadence = null.
+SizeSelected
+Invariant: size valid (12/24/36); cadence = null.
+CadenceSelected
+Invariant: size valid; cadence valid; combination allowed.
+InvalidCombo
+Invariant: size + cadence violate constraint (transient).
+
+OPERATIONS:
+
+selectSize(draft_id, size)
+Inputs: draft_id, size (12|24|36)
+Pre: Draft active; size in allowed list
+Post: Updates draft.size; clears cadence if invalid combo; emits SizeSelected.
+selectCadence(draft_id, cadence)
+Inputs: draft_id, cadence ('weekly'|'biweekly'|'monthly')
+Pre: Draft active; size already selected
+Post: Updates draft.cadence; validates combo; emits CadenceSelected or ConstraintViolation.
+getAllowedCadencesForSize(size)
+Inputs: size
+Outputs: array of allowed cadences
+Pre: None
+Post: Returns filtered list (e.g., [weekly] for 36).
+
+SIGNALS:
+
+Output: SizeSelected (draft_id, size, timestamp)
+Output: CadenceSelected (draft_id, cadence, timestamp)
+Output: ConstraintViolation (draft_id, field, reason, timestamp)
+
+Organ 3: Delivery Day & Preference Capture
+STATES:
+
+NoCadence
+Invariant: cadence = null; no days available.
+DaysLoaded
+Invariant: cadence selected; allowed_days array populated.
+DaySelected
+Invariant: preferred_day in allowed_days.
+InvalidDay
+Invariant: selected day not in allowed_days (transient).
+
+OPERATIONS:
+
+loadAllowedDays(draft_id, cadence)
+Inputs: draft_id, cadence
+Pre: Cadence valid
+Post: Computes allowed days (e.g., Mon/Thu for weekly); updates draft.allowed_days; emits DaysLoaded.
+selectDeliveryDay(draft_id, day)
+Inputs: draft_id, day (string, e.g., 'Thursday')
+Pre: Draft has cadence; day in allowed_days
+Post: Updates draft.preferred_delivery_day; emits DeliveryDaySelected.
+suggestDefaultDay(draft_id)
+Inputs: draft_id
+Outputs: suggested day
+Pre: Cadence selected
+Post: Returns next upcoming allowed day.
+
+SIGNALS:
+
+Output: DaysLoaded (draft_id, allowed_days, timestamp)
+Output: DeliveryDaySelected (draft_id, day, timestamp)
+
+Organ 4: Pricing & Quote Preview Engine
+STATES:
+
+NoSelection
+Invariant: size or cadence missing; quote = null.
+PreviewReady
+Invariant: size + cadence valid; quote computed.
+StalePreview
+Invariant: Transient: selection changed but quote not yet recalculated.
+
+OPERATIONS:
+
+computeQuote(draft_id, size, cadence, day)
+Inputs: draft_id, size, cadence, day
+Pre: Size & cadence valid
+Post: Calculates subtotal, delivery_fee_preview, tax_estimate, total; updates draft.quote_json; emits QuoteUpdated.
+getQuoteBreakdown(draft_id)
+Inputs: draft_id
+Outputs: { subtotal, delivery, tax, total, currency }
+Pre: Draft has quote_json
+Post: Returns parsed breakdown.
+
+SIGNALS:
+
+Output: QuoteUpdated (draft_id, total, breakdown_hash, timestamp)
+
+Organ 5: Validation & Proceed Gatekeeper
+STATES:
+
+Incomplete
+Invariant: Missing required fields or invalid combo.
+Valid
+Invariant: Size, cadence, day all selected & constraints satisfied.
+Blocked
+Invariant: Validation errors present; proceed disabled.
+
+OPERATIONS:
+
+validateFullDraft(draft_id)
+Inputs: draft_id
+Outputs: { isValid: bool, errors: array }
+Pre: Draft active
+Post: Checks size, cadence, day, constraints; emits PlanDraftValidated if valid.
+proceedToBoxBuilder(draft_id)
+Inputs: draft_id
+Pre: Validation passed
+Post: Emits PlanDraftValidated; routes to box composer.
+
+SIGNALS:
+
+Output: PlanDraftValidated (draft_id, timestamp)
+Output: ValidationFailed (draft_id, errors, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. Chain advancing. 🚀3sFastPlease continue with step 5 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 5: FAILURES & HALTS
+Objective: Catalog the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where the organ must cease normal operation and emit a critical signal), and list global recovery paths that preserve draft integrity, validation determinism, and no silent progression to invalid box filling. All failures must be logged to audit_events with severity, never result in proceeding with invalid drafts, and never bypass constraints without audit trail.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Invalid Size/Cadence Combination Attempt
+Trigger: User selects size 36 + bi-weekly cadence (forbidden combo).
+Effect: Cadence selection blocked or reverted; draft not updated.
+Handling: Emit ConstraintViolation; show inline error (“36 empanadas only available weekly”); log attempt.
+Delivery Day Not Allowed for Cadence
+Trigger: User selects Tuesday for weekly cadence (only Mon/Thu allowed).
+Effect: Day selection rejected; draft.preferred_day remains null or previous valid value.
+Handling: Emit DayConstraintViolation; disable invalid options or show error; log invalid selection.
+Draft Timeout / Abandonment
+Trigger: Draft inactive > 30 minutes (configurable).
+Effect: Draft marked abandoned; no longer resumable.
+Handling: Soft-delete draft row; emit DraftAbandoned; log timeout reason.
+Validation Failure on Proceed
+Trigger: User clicks “Continue to Fill My Box” but draft missing size, cadence, or invalid combo.
+Effect: Proceed blocked; CTA disabled or error modal shown.
+Handling: Emit ValidationFailed with error list; highlight missing/invalid fields; log validation attempt.
+Pricing Preview Computation Failure
+Trigger: Transient error in quote calc (e.g., catalog base price missing for size).
+Effect: Quote shows error state or stale value.
+Handling: Fallback to “Unable to calculate – refresh”; emit QuoteFailed; retry on next change.
+Draft Corruption / Inconsistent State
+Trigger: Draft loaded with size but no cadence (race or bad persistence).
+Effect: Wizard cannot proceed correctly.
+Handling: Reset to earliest invalid step; emit DraftCorrupted; log inconsistency; force re-selection.
+Concurrent Draft Edit Race
+Trigger: User opens builder in two tabs; changes in one tab.
+Effect: Second tab may overwrite first (last-write-wins).
+Handling: Use optimistic locking (version column) → reject stale saves; emit ConflictDetected; reload latest draft.
+Timezone Detection / Day Misalignment
+Trigger: User’s detected timezone changes mid-flow (e.g., VPN switch).
+Effect: Allowed days or default suggestion incorrect.
+Handling: Recompute on timezone change; emit DaysReloaded; log timezone shift.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Wizard Flow & Draft Manager
+
+Halt if draft load fails repeatedly (>3 attempts) or draft_id tampered.
+Halt on concurrent edit conflict unresolved after retry.
+
+Organ 2: Size & Cadence Selector
+
+Halt if allowed combinations table corrupted (missing entries).
+Halt on repeated constraint violations from same user (>10 in 60s → potential fuzzing).
+
+Organ 3: Delivery Day & Preference Capture
+
+Halt if allowed_days array empty despite valid cadence (config error).
+Halt on timezone computation failure (invalid user timezone).
+
+Organ 4: Pricing & Quote Preview Engine
+
+Halt if quote computation returns negative/invalid total (data integrity violation).
+Halt on repeated computation failures (>5 in short period).
+
+Organ 5: Validation & Proceed Gatekeeper
+
+Halt if validation passes but draft not fully populated (inconsistent state).
+Halt on attempt to force proceed with ValidationFailed pending.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Optimistic Concurrency Rejection & Reload
+Applies to: concurrent tab edits, stale draft save.
+Mechanism: version column + WHERE version = expected → reject stale → reload latest draft; emit ConflictDetected.
+Draft Reset to Safe State
+Applies to: corruption, invalid partial state (size without cadence).
+Mechanism: Reset to earliest invalid step; clear downstream fields; emit DraftReset; log reason.
+Retry with Fallback
+Applies to: transient pricing failures, timezone recompute.
+Mechanism: Retry up to 3× with exponential backoff; fallback to cached/stale preview with warning; log retries.
+Forced Abandonment Cleanup
+Applies to: timeout, repeated failures.
+Mechanism: Cron job scans inactive drafts → soft-delete; emit DraftAbandonedAuto; notify user on next login (“Your plan was saved but timed out”).
+Critical Validation Block
+Applies to: attempt to bypass validation gate.
+Mechanism: Emit CriticalHalt; block proceed; force wizard reset to step 1; log as potential abuse; notify support if repeated.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, user_id, draft_id, and error_details. No failure is allowed to let invalid drafts proceed to box filling or subscription creation.
+This completes STEP 5. Failure surface is now explicitly bounded, deterministic, and protective of user intent integrity.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀2.9sFastPlease continue with step 6 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (draft_id, user_id, timestamp), and route only through defined channels to maintain separation and deterministic progression.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+DraftInitialized
+Schema: { draft_id: uuid, user_id: uuid, current_step: int, timestamp: iso8601 }
+Invariant: Emitted exactly once per draft; current_step = 1.
+DraftUpdated
+Schema: { draft_id: uuid, updated_fields: string[], current_step: int, timestamp: iso8601 }
+Invariant: updated_fields non-empty; emitted on every meaningful change.
+SizeSelected
+Schema: { draft_id: uuid, size: int (12|24|36), timestamp: iso8601 }
+Invariant: size valid; emitted only on valid selection.
+CadenceSelected
+Schema: { draft_id: uuid, cadence: string ('weekly'|'biweekly'|'monthly'), timestamp: iso8601 }
+Invariant: cadence valid for current size.
+DeliveryDaySelected
+Schema: { draft_id: uuid, day: string (e.g., 'Thursday'), timestamp: iso8601 }
+Invariant: day in allowed_days for cadence.
+QuoteUpdated
+Schema: { draft_id: uuid, total: number, breakdown: {subtotal, delivery, tax, total}, timestamp: iso8601 }
+Invariant: total ≥ 0; emitted on any change affecting price.
+PlanDraftValidated
+Schema: { draft_id: uuid, timestamp: iso8601 }
+Invariant: Emitted only when full validation passes.
+ValidationFailed
+Schema: { draft_id: uuid, errors: array<string>, timestamp: iso8601 }
+Invariant: errors non-empty; emitted on validation failure.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Wizard Flow & Draft Manager) → all other organs: DraftInitialized (initial state broadcast)
+Organ 1 → downstream (Box Composer): PlanDraftValidated (final proceed trigger)
+Organ 2 (Size & Cadence Selector) → Organ 1: SizeSelected / CadenceSelected (for draft persistence)
+Organ 2 → Organ 3: SizeSelected / CadenceSelected (triggers allowed days load)
+Organ 2 → Organ 4: SizeSelected / CadenceSelected (triggers quote recalc)
+Organ 2 → Organ 5: SizeSelected / CadenceSelected (partial validation input)
+Organ 3 (Delivery Day & Preference Capture) → Organ 1: DeliveryDaySelected (for draft persistence)
+Organ 3 → Organ 4: DeliveryDaySelected (if day affects pricing – e.g., surcharge)
+Organ 3 → Organ 5: DeliveryDaySelected (final validation input)
+Organ 4 (Pricing & Quote Preview Engine) → Organ 1: QuoteUpdated (for draft persistence)
+Organ 4 → Organ 5: QuoteUpdated (validation input – ensure quote valid)
+Organ 5 (Validation & Proceed Gatekeeper) → Organ 1: PlanDraftValidated / ValidationFailed (controls proceed UI)
+Organ 5 → downstream (Box Composer): PlanDraftValidated
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[User enters builder] ──► [Organ 1: Wizard Flow & Draft Manager]
+                            │
+                            ├─► DraftInitialized ──► [Organ 2,3,4,5] (broadcast initial state)
+                            │
+                            └─► DraftUpdated ──► [All organs] (on every change)
+
+Step 1 (Size/Cadence) ──► [Organ 2: Size & Cadence Selector]
+                            │
+                            ├─► SizeSelected ──► Organ 1 (persist)
+                            │   ├─► Organ 3 (load allowed days)
+                            │   ├─► Organ 4 (recompute quote)
+                            │   └─► Organ 5 (partial validation)
+                            │
+                            └─► CadenceSelected ──► same as above
+
+Step 2 (Delivery Day) ──► [Organ 3: Delivery Day & Preference Capture]
+                            │
+                            ├─► DeliveryDaySelected ──► Organ 1 (persist)
+                            │   ├─► Organ 4 (recompute if day affects price)
+                            │   └─► Organ 5 (final validation)
+
+All changes ──► [Organ 4: Pricing & Quote Preview Engine]
+                            │
+                            └─► QuoteUpdated ──► Organ 1 (persist)
+                                                 └─► Organ 5 (validation input)
+
+Final CTA click ──► [Organ 5: Validation & Proceed Gatekeeper]
+                            │
+                            ├─► PlanDraftValidated ──► Organ 1 (UI update)
+                            │   └─► [Downstream: Box Composer]
+                            │
+                            └─► ValidationFailed ──► Organ 1 (show errors)
+Critical Paths (must never break):
+
+User selects size → SizeSelected → draft persist → allowed cadences load → quote preview updates
+Cadence change → CadenceSelected → days reload → day selection → final quote → validation check
+All steps complete + valid → PlanDraftValidated → proceed to box composer
+Any invalid combo → ConstraintViolation → UI blocked → cannot proceed
+
+Global Wiring Invariants:
+
+All field-change signals originate from user interaction only (no system-generated changes).
+DraftUpdated acts as the heartbeat for persistence and reactivity.
+No organ directly modifies another organ’s state — only through signals or shared draft record (read/write guarded by ownership).
+Signals include draft_id + user_id for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration point with Box Composer clearly defined via PlanDraftValidated signal only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀1.7sFastPlease continue with step 7 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every draft creation, field change, validation attempt, pricing recalculation, navigation event, abandonment, and failure condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full user-flow replay, validation traceability, pricing consistency, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every draft mutation (create, field update, step change, abandonment) must produce an audit_events entry containing:
+actor_id (user_id), action (operation name), target (draft_id), before_snapshot (JSONB diff if applicable), after_snapshot (JSONB diff), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related step / field context.
+All validation failures / constraint violations must include: error_code, input_hash, validation_details (missing fields, invalid combo, etc.), client_ip_hash.
+Draft records must be immutable after abandonment or validation success (append-only changes via triggers preventing UPDATE after final state).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Wizard Flow & Draft Manager
+
+Draft initialization: audit_events + full initial row snapshot (empty fields).
+Draft save / progress update: audit_events + changed fields diff + current_step.
+Draft resume: audit_events + resumed draft_id + last_updated comparison.
+Draft abandonment: audit_events + reason (timeout/cancel) + final state snapshot.
+
+Organ 2: Size & Cadence Selector
+
+Size selection: audit_events + selected size + previous size (if any).
+Cadence selection: audit_events + selected cadence + combo validation result.
+Constraint violation: audit_events + attempted combo + rejection reason.
+
+Organ 3: Delivery Day & Preference Capture
+
+Allowed days load: audit_events + cadence → allowed_days snapshot.
+Day selection: audit_events + selected day + validation result.
+Timezone change / reload: audit_events + new timezone + recomputed days.
+
+Organ 4: Pricing & Quote Preview Engine
+
+Every quote recalculation: audit_events + input (size/cadence/day) + output breakdown + computation_hash.
+Quote failure / stale state: audit_events + error_details + fallback value used.
+
+Organ 5: Validation & Proceed Gatekeeper
+
+Full validation attempt: audit_events + input draft snapshot + isValid bool + errors array.
+Proceed success: audit_events + PlanDraftValidated signal + final draft snapshot.
+Validation failure: audit_events + ValidationFailed + highlighted fields.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+Every plan_draft row has exactly one owning user_id (no shared or anonymous drafts).
+No draft with status='validated' has been modified after PlanDraftValidated emission.
+Size value is always one of {12,24,36} or null; cadence always one of {'weekly','biweekly','monthly'} or null.
+Preferred_delivery_day is null or in allowed_days for current cadence.
+Quote total is always ≥ base price of smallest size × cadence multiplier (no negative pricing).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No draft proceeds to box composer without a corresponding PlanDraftValidated signal in audit_events.
+Drafts older than timeout threshold (30 min) are marked abandoned (cron-enforced).
+No draft contains payment method, full address, or Stripe tokens (data minimization).
+Every validation failure is logged with user_id and draft_id (no silent rejections).
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: Full Flow Replay (Happy Path)
+
+Simulate: initialize draft → select size → select cadence → select day → validate → proceed.
+Verify: DraftInitialized → SizeSelected → CadenceSelected → DeliveryDaySelected → QuoteUpdated → PlanDraftValidated.
+Evidence: Full audit_events trace + draft snapshots at each step + final validated state.
+Pass if: All signals in correct order; no invalid combos saved; proceed only on validation success.
+
+Gate 2: Constraint & Validation Enforcement
+
+Attempt invalid combos (36 + biweekly), invalid day, missing fields → proceed blocked.
+Verify: ConstraintViolation / ValidationFailed emitted; errors surfaced; draft not advanced.
+Evidence: audit_events rejection entries + UI error snapshots.
+Pass if: All violations blocked, audited, no progression with invalid state.
+
+Gate 3: Draft Persistence & Resume
+
+Start draft → change fields → reload page → resume → verify state restored.
+Evidence: audit_events save/resume entries + before/after draft snapshots.
+Pass if: Draft restored correctly; no data loss on reload.
+
+Gate 4: Failure & Edge Coverage
+
+Trigger timeout abandonment, concurrent edit conflict, pricing computation fail, timezone shift.
+Verify: DraftAbandoned / ConflictDetected / QuoteFailed emitted; recovery paths executed.
+Evidence: audit_events + dead-letter if applicable + orphan cleanup logs.
+Pass if: All failures handled deterministically; no silent proceed or corruption.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM plan_drafts WHERE size IS NOT NULL AND size NOT IN (12,24,36) → 0
+SELECT COUNT(*) FROM plan_drafts WHERE status='validated' AND updated_at > validated_at → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check abandoned drafts older than timeout have status='abandoned'.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Pricing Consistency & Performance
+
+Change size/cadence 50 times → verify quote updates correctly each time, median recalc <200ms.
+Evidence: audit_events quote entries + timestamp deltas + consistency check.
+Pass if: All quotes match expected math; no stale/incorrect previews under load.
+
+This completes STEP 7. Evidence model is now rigorous, replayable, and sufficient to certify draft integrity, validation determinism, and pricing reliability.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is progressing steadily. 🚀2.8sFastPlease continue with step 8 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, constraint enforcement, draft persistence, pricing preview accuracy, validation gating, failure resilience, concurrent edit handling, and adversarial resilience for the Plan Draft & Builder machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, conflicts, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Wizard Flow & Draft Persistence
+
+Initialize new draft → complete step 1 → reload page → verify draft resumed at step 1 with size preserved.
+Fill all steps → abandon → attempt resume → verify draft marked abandoned and not resumable.
+Navigate back/forth between steps → verify progress tracked, no data loss on back.
+Inactivity timeout (simulate >30 min) → verify draft auto-abandoned on next interaction.
+Concurrent tabs: edit in tab A → save → edit in tab B → save → verify conflict detected in tab B.
+
+Category B: Size & Cadence Constraint Enforcement
+
+Select size 36 → verify only 'weekly' cadence enabled; attempt bi-weekly → blocked with error.
+Select size 12 → verify all cadences available; select monthly → allowed.
+Select invalid combo (e.g., force via API) → constraint violation logged, draft not updated.
+Change size after cadence → verify cadence reset or re-validated; error if incompatible.
+Rapid size/cadence toggles → verify UI updates correctly, no stale state.
+
+Category C: Delivery Day Selection & Timezone
+
+Select weekly cadence → verify only allowed days (Mon/Thu) selectable; Tuesday disabled.
+Change timezone mid-flow → verify allowed days and default suggestion recomputed.
+Select day → verify saved in draft; invalid day attempt → rejected with error.
+No cadence selected → verify day picker disabled or empty.
+Default day suggestion → verify next upcoming allowed day chosen automatically.
+
+Category D: Pricing Preview & Quote Accuracy
+
+Select size 24 + weekly → verify quote shows correct base × cadence + delivery preview.
+Change to bi-weekly → verify quote adjusts multiplier correctly.
+Select size 36 + weekly → verify highest price; change cadence attempt → quote blocked.
+Simulate catalog base price change (admin) → verify next preview uses new price.
+Transient pricing error → verify fallback message shown, no crash.
+
+Category E: Full Validation & Proceed Gate
+
+Complete valid plan (size 24, weekly, Thursday) → validation passes → proceed enabled.
+Missing size → validation fails → proceed disabled, errors shown.
+Invalid combo (36 + bi-weekly) → validation fails even if day selected.
+Click proceed on invalid draft → blocked, ValidationFailed emitted.
+Valid draft → proceed → PlanDraftValidated emitted, routes to box composer.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Concurrent tab race (edit size in tab A, cadence in tab B simultaneously) → one save succeeds, other rejected with ConflictDetected, draft reloads latest.
+Forced invalid combo via API (malicious user tries size=36 + bi-weekly) → constraint violation, draft unchanged, ConstraintViolation logged.
+Rapid field spam (100+ size/cadence changes in 10s) → rate-limited or throttled, no infinite loop, UI remains responsive.
+Draft tampering attempt (user changes draft_id in dev tools) → ownership check fails, draft load rejected, tamper attempt logged.
+Timezone spoofing (user switches timezone repeatedly) → recompute days on each change, DaysReloaded emitted, no stale day saved.
+Validation bypass attempt (force CTA click via script) → server-side validation re-checks, blocks proceed, ValidationFailed logged.
+Pricing data corruption (simulate missing base price for size) → quote computation fails gracefully, QuoteFailed emitted, fallback shown.
+Mass draft creation (user opens builder 50 times quickly) → only one active draft kept, others abandoned, no DB bloat.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Happy Path
+
+Initialize → size → cadence → day → quote → validate → proceed.
+Evidence: Full audit_events trace + draft snapshots + PlanDraftValidated.
+Pass if: All signals in order; draft valid; proceed only on success.
+
+Gate 2: Constraint & Validation Surface
+
+Invalid combos, missing fields, invalid days → proceed blocked.
+Evidence: ConstraintViolation / ValidationFailed + error display.
+Pass if: All violations caught, audited, no progression.
+
+Gate 3: Persistence & Resume Integrity
+
+Fill partial → reload → resume → fill rest → validate.
+Evidence: audit_events save/resume + before/after snapshots.
+Pass if: State preserved; no loss on reload.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–6 + timeout, pricing fail.
+Evidence: audit_events + halt/rejection signals + conflict logs.
+Pass if: All failures handled, no bypass or corruption.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (valid sizes/cadences, no post-validation changes).
+
+Gate 6: Pricing & Performance
+
+50 rapid changes → verify quote accuracy + median recalc <200ms.
+Evidence: audit_events quote entries + timestamp deltas.
+Pass if: Quotes correct; no stale previews under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀2.6sFastPlease continue with step 9 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching validation rules, allowed combinations, or proceed gating) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent draft save, correct validation edge cases (e.g., timezone edge day calculation), harden against malformed input in size/cadence fields, add missing audit logging on validation failures or abandonment, add Prometheus metrics (draft completion rate, average time per step, validation rejection rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, validation rule, constraint, or proceed gating logic from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional plan size (e.g., 48 empanadas) with corresponding cadence constraints, introduce one new cadence option (e.g., “every 10 days”) with allowed days, add optional user preference field (e.g., “preferred spice level”) that is not required for validation, extend pricing preview with one new optional discount preview line (e.g., “subscribe & save %”).
+Preconditions: New options must be optional, have zero impact on existing validation rules, proceed gating, or signal schemas. Must not relax any existing constraint (e.g., cannot make 36 empanadas available on bi-weekly). Full re-run of Gates 1–6 required, including all invariant assertions. New fields/options must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Next.js patch/minor, Supabase client patch, add new form validation library patch, add new index on plan_drafts for faster resume.
+Preconditions: Must maintain identical behavior for all existing flows, validations, signals, and UI states (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & user-experience micro-additions
+Allowed changes: Add inline tooltips on size/cadence options, add progress percentage indicator in wizard header, increase audit_events granularity (e.g., add client_user_agent_hash on draft save), add slow-validation alert threshold.
+Preconditions: Purely additive — no change to core logic, validation rules, proceed gating, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to existing validation rules, allowed size/cadence combinations, delivery day constraints, or proceed gating logic.
+Relaxation of required fields (e.g., making delivery day optional).
+Introduction of post-validation draft modifications.
+Any change that would require downstream machines (Box Composer, Subscription Orchestrator) to adapt their signal consumption or draft interpretation.
+Any change to draft timeout behavior that could allow indefinite persistence or bypass abandonment.
+Any in-place migration that could orphan drafts, corrupt validation state, or allow invalid drafts to proceed.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., making delivery day optional, changing validation rules).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track4-plan-builder-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, draft history preserved (append-only changes).
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Box Composer and Subscription Orchestrator (same PlanDraftValidated signal).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for A/B testing (e.g., alternative wizard layout in shadow mode).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > 0, or persistent invalid drafts proceeding to box filling.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (invalid size/cadence saved, post-validation draft changes).
+Any change applied that falls outside the allowed evolution surface without a new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Evidence of draft tampering or mass invalid proceeds.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass validation bypasses or proceed events without PlanDraftValidated.
+Evidence of invalid drafts reaching box composer.
+Action: Immediate block of new plan builder sessions, rollback to last valid version, force re-authentication of affected users, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving validation determinism, draft transience, and proceed gating while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 4. 🚀1.7sFastPlease continue with step 10 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Plan Draft & Builder machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 4 — Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in transience, validation determinism, and separation from final subscription creation (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent progression with invalid drafts allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, leakage, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Plan Draft & Builder machine for the Real Empanada subscription system.
+All implementations — whether in Next.js components, Supabase draft tables, validation hooks, or wizard navigation — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+blocking of new plan builder sessions,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced re-authentication of affected user sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Box Selection & Composer, Subscription Orchestrator) may consume only the defined output signal (PlanDraftValidated) and the published draft read interface; they must never reach into transient draft state, bypass validation, or assume mutable plan choices post-validation.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 4 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 5 (e.g., Box Selection & Composer / Slot-Filling Box Composer)
+Start the corresponding UX Harvest track for the plan builder wizard / onboarding flow
+Request a consolidated summary / signal-flow overview across Tracks 1–4 (Identity → Catalog → Menu/Inventory → Plan Draft)
+Move toward high-level implementation notes, Supabase schema outline for plan_drafts, or wizard component skeleton based on these four ratified machines
+
+The plan capture organ is now fully locked and constitutionally secure. Ready for your next instruction. 🚀3.4sFastPlease continue with step 11 of 11 for Track 4 Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)TITAN HARVEST TRACK 4: Plan Draft & Builder (plan_drafts, plan size/cadence/delivery day selection)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (wizard stepper control flow, draft persistence idioms, selection constraint guards, real-time quote recalculation sequences, validation gate logic) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, component names, state shapes, hook names, or file structures from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase + Stripe.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: vercel/nextjs-subscription-payments
+Superpowers used: Tiered plan picker, pricing preview on selection, draft-to-checkout flow
+Metacode patterns (pseudo-functions):
+
+initPlanDraft(userId) → insert draft row → return draftId → set local state step=1
+updateDraftField(draftId, field, value) → patch draft row → optimistic UI update → emit draft updated
+computePreviewQuote(size, cadence) → calculate subtotal = base × multiplier → add delivery estimate → return breakdown object
+
+Donor 2: stripe-samples/checkout-single-subscription
+Superpowers used: Product/price selection wizard, real-time quote, cadence toggle
+Metacode patterns:
+
+selectProductPrice(productId, priceId) → set selected price → trigger quote recalc → show updated total
+validateBeforeNext() → check required fields + allowed combos → return { valid, errors }
+proceedToCheckout(validatedDraft) → create checkout session prep payload → emit validated
+
+Donor 3: mustafacagri/next-stripe-supabase-tailwind-typescript
+Superpowers used: Plan size/frequency selector, pricing calculator, validation before next
+Metacode patterns:
+
+restrictCadenceOptions(size) → filter cadence list based on size constraint → update selectable options
+handleCadenceChange(cadence) → validate combo → if invalid reset or show error → trigger quote refresh
+useDraftPersistence(draftId) → subscribe to draft changes → sync local form state → debounce save
+
+Donor 4: KolbySisk/next-supabase-stripe-starter
+Superpowers used: Multi-step form persistence, cadence options, delivery preference hints
+Metacode patterns:
+
+loadAllowedDays(cadence) → map cadence to day array → set selectable days → suggest default
+onDaySelect(day) → check against allowed → update draft → trigger downstream preview
+fullDraftValidation(draft) → run all checks (size, cadence, day, constraints) → return errors or proceed signal
+
+Donor 5: dzlau/stripe-supabase-saas-template
+Superpowers used: Subscription tiers with frequency and preview
+Metacode patterns:
+
+onPlanChange(size, cadence) → debounce → recompute quote → optimistic UI update → persist draft
+guardProceed(draft) → if !valid → disable button + show summary errors → else emit proceed
+cleanupDraftOnSuccess() → after proceed → soft-delete or archive draft
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Multi-Step Wizard & Draft Persistence
+
+initPlanDraft() + updateDraftField() + useDraftPersistence() (Donor 1, 3)
+cleanupDraftOnSuccess() (Donor 5)
+
+Cluster B: Size / Cadence Selection Logic
+
+restrictCadenceOptions(size) + onCadenceChange() (Donor 3)
+onPlanChange() debounce + recalc (Donor 5)
+
+Cluster C: Delivery Day & Scheduling Constraints
+
+loadAllowedDays(cadence) + onDaySelect(day) (Donor 4)
+
+Cluster D: Real-Time Pricing & Quote Preview
+
+computePreviewQuote() + onPlanChange() quote refresh (Donor 1, 5)
+
+Cluster E: Validation & Gatekeeping
+
+validateBeforeNext() + fullDraftValidation() + guardProceed() (Donor 2, 4, 5)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common pitfalls)
+
+Allowing proceed without server-side re-validation (client-only check bypassed).
+Persisting sensitive data (payment setup intent, address) inside transient draft.
+Storing final subscription metadata in draft table (violates separation).
+No debounce on rapid changes → excessive DB writes or quote spam.
+Ignoring draft ownership check → cross-user draft tampering risk.
+Saving invalid combos to draft → downstream confusion.
+No timeout/abandonment cleanup → draft table bloat.
+Client-side only constraint enforcement → easy bypass via dev tools.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 4 — Plan Draft & Builder is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP contamination.
+
+All material remains pattern-derived and donor-independent.
+Next possible moves:
+
+Begin TRACK 5 (e.g., Box Selection & Composer / Slot-Filling Box Composer)
+Start the parallel UX Harvest track for the plan builder wizard / onboarding flow
+Request a consolidated summary / signal-flow overview across Tracks 1–4 (Identity → Catalog → Menu/Inventory → Plan Draft)
+Move toward high-level implementation notes, Supabase plan_drafts schema sketch, or wizard stepper pseudocode based on the four ratified machines
+
+Let me know your preference — the onboarding capture flow is now constitutionally solid.

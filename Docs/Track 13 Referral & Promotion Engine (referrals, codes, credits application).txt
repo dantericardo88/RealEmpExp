@@ -1,0 +1,1153 @@
+TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+System to Ratify: TRACK 13 — Referral & Promotion Engine (The viral growth and incentive layer for Real Empanada subscriptions. This machine owns the referral system: generation and validation of referral codes, tracking of referrer → referee relationships, issuance of referral credits upon successful signup/conversion, promotion/voucher/coupon management (discounts, free delivery, bonus credits), credit application rules during checkout, expiration & usage limits, fraud prevention (self-referral block, minimum spend), and audit trail for all promotion events. It integrates with Credits & Ledger Manager for credit issuance/consumption and Billing & Payment Processor for discount application, but never owns subscription creation, payment processing, or user authentication — only referral relationships, promotion logic, and incentive distribution.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for referral code generation/validation, relationship tracking, credit issuance on milestones, promotion/voucher redemption, fraud guards, and application offsets from OSS donors — never copy code, schema, or exact incentive rules verbatim.
+Donor-First Superpower Extraction: Prioritize donors with robust referral programs, promo code engines, credit/voucher application, fraud detection (self-referral, multi-account abuse), and integration with billing/credits in Supabase/Postgres + Next.js commerce/subscription contexts.
+Organ Metaphor: This is the “growth incentive organ” — inputs: new signup + referral code usage + milestone events; outputs: credit issuance triggers + promotion discounts + fraud rejection signals.
+Mechanical Purity: Referral codes are unique and single-use per referee; credit issuance is deterministic per milestone; promotions are applied atomically; fraud checks are strict and auditable; no silent credit creation or untracked referrals.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to referral code generation/validation, referrer-referee tracking, milestone-based credit issuance, promo/voucher/coupon engines, credit application at checkout, fraud prevention (self-referral, abuse detection), and audit trails in a Supabase/Postgres + Next.js subscription/commerce context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Referral code generation, validation, and tracking (referrer → referee)
+Milestone-based credit issuance (signup, first payment, etc.)
+Promo code / voucher / coupon creation + redemption logic
+Credit/voucher application during checkout/invoice
+Fraud guards (self-referral block, multi-account detection, usage limits)
+
+Explicitly Allowed Donor Families:
+
+Headless commerce with referral/promotion modules (Medusa, Saleor, Vendure)
+Supabase/Postgres e-commerce/SaaS templates with referral systems
+Open-source subscription kits with referral credits and promo codes
+Stripe-integrated commerce examples with discount/voucher flows
+MIT/Apache Next.js SaaS starters with referral & credit engines
+Community Supabase projects with referral + wallet/credit integration
+
+Explicitly Forbidden Donors:
+
+Proprietary referral programs (Dropbox, Airbnb, Uber referral internals)
+Non-commerce referral systems (social invite-only apps without credits)
+Pure discount code systems without referral tracking
+Repos without visible code validation or issuance logic
+Any donor focused only on initial signup without ongoing incentives
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to referral + promotion + credit mechanics.
+
+medusajs/medusa (MIT) + promotion/referral extensions
+Why it matters: Robust promotion engine + voucher/credit issuance.
+Superpowers: Promo code generation/validation, credit notes, referral tracking, usage limits.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Advanced voucher/promotion system + gift cards.
+Superpowers: Referral/voucher issuance, redemption rules, fraud checks, credit balance.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Promotion engine + customer referral incentives.
+Superpowers: Promo codes, credit adjustments, milestone rewards, abuse prevention.
+supabase-community/supabase-commerce (forks with referrals)
+Why it matters: Postgres referral code + credit ledger integration.
+Superpowers: Code validation, issuance on signup, credit application.
+open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Why it matters: Referral program + credit issuance.
+Superpowers: Referrer/referee tracking, signup milestone credits, usage at checkout.
+dzlau/stripe-supabase-saas-template (permissive)
+Why it matters: Subscription + referral credits.
+Superpowers: Referral code validation, credit issuance, checkout offset.
+mustafacagri/next-stripe-supabase-tailwind-typescript (MIT)
+Why it matters: SaaS starter with promo/referral features.
+Superpowers: Promo code engine, credit balance, application logic.
+KolbySisk/next-supabase-stripe-starter (permissive)
+Why it matters: Clean referral + discount flow.
+Superpowers: Code generation/validation, milestone rewards.
+blitz-js/blitz (examples with referral systems)
+Why it matters: Prisma + Next.js referral tracking.
+Superpowers: Referrer/referee relations, credit issuance.
+supabase/supabase/examples (e-commerce + referral forks)
+Why it matters: Postgres patterns for referral + credits.
+Superpowers: Code validation, issuance triggers, balance offset.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Referral Code Generation & Validation
+
+Unique code creation (short, memorable, single-use per referee)
+Validation at signup/checkout (referrer credit trigger)
+Fraud guards (self-referral block, multi-account detection)
+
+Cluster B: Milestone-Based Credit Issuance
+
+Credit issuance on events (referee signup, first payment, referral threshold)
+Amount rules (fixed, percentage, tiered)
+Issuance audit trail + expiration
+
+Cluster C: Promotion / Voucher / Coupon Engine
+
+Promo code creation (discount %, free delivery, bonus credits)
+Redemption rules (minimum spend, once-per-user, expiration)
+Application at checkout (offset amount_due)
+
+Cluster D: Credit Application & Balance Offset
+
+Automatic credit usage during payment (reduce invoice)
+Priority/consumption order (oldest first, highest value)
+Partial usage + remaining balance preservation
+
+Cluster E: Audit & Integration Signaling
+
+Immutable audit trail for issuance/redemption/usage
+Signals to Credits Ledger (issuance/consumption)
+Signals to Notifications (“referral credit received”)
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorReferral Code Gen/ValidationMilestone Credit IssuancePromotion/Voucher EngineCredit Application & OffsetAudit & Integration Signalingmedusajs/medusaXXXXXsaleor/saleorXXXXXvendure-ecommerce/vendureXXXXXsupabase-commerce referral forksXXXXopen-saas / similarXXXXXdzlau/stripe-supabase-saas-templateXXXmustafacagri/next-stripe-supabase...XXXKolbySisk/next-supabase-stripe-starterXXblitz-js referral examplesXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary referral logic copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀10.3sFastPlease continue with step 2 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic code validation, milestone credit issuance, promotion redemption, fraud prevention, and clean separation of concerns. This machine is the “growth incentive engine” — it never owns subscription creation, payment processing, order fulfillment, or user authentication; it only manages referral relationships, promotion rules, credit issuance triggers, and application offsets.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Referral Code Generation & Validation
+
+Unique, memorable code creation (short alphanumeric, prefixed or vanity)
+Validation at signup/checkout (referrer credit eligibility)
+Single-use per referee + fraud guards (self-referral block, multi-account detection)
+
+Cluster B: Milestone-Based Credit Issuance
+
+Credit issuance on milestones (referee signup, first payment, referral threshold)
+Configurable amounts (fixed, percentage, tiered rewards)
+Issuance audit trail + expiration / usage limits
+
+Cluster C: Promotion / Voucher / Coupon Engine
+
+Promo code creation (discount %, free delivery, bonus credits)
+Redemption rules (min spend, once-per-user, expiration, stackability)
+Application at checkout/invoice (offset amount_due)
+
+Cluster D: Credit Application & Balance Offset
+
+Automatic credit/voucher usage during payment (reduce invoice)
+Priority/consumption order (referral credits first, promo second, etc.)
+Partial usage + remaining balance preservation
+
+Cluster E: Fraud Prevention & Audit Signaling
+
+Self-referral / multi-account abuse detection
+Usage limits & rate limiting per referrer
+Immutable audit trail for issuance/redemption/usage
+Signals to Credits Ledger (issuance/consumption) + Notifications (“credit earned”)
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Referral Code Generator & Validator
+
+Mandate (may / must do):
+Generate unique referral codes (short, collision-resistant, shareable)
+Validate code at signup/checkout (check referrer exists, not self-referral, not expired)
+Track referrer → referee relationship on successful validation
+Emit ReferralValidated on success
+Block self-referral and multi-account abuse patterns
+
+Prohibitions (must not):
+Never issue credits directly (trigger only)
+Never manage promotion/voucher redemption
+Never store payment or order details
+Never allow reuse of code by same referee
+
+Wiring:
+Input: Signup / checkout attempt + referral_code
+Output: ReferralValidated (referrer_id, referee_id)
+Signals: ReferralCodeInvalid (reason)
+
+
+Organ 2: Milestone Credit Issuer
+
+Mandate (may / must do):
+Monitor milestones (referee signup, first payment, referral threshold)
+Issue credit to referrer on milestone achievement
+Attach metadata (milestone_type, referee_id, amount, expires_at)
+Emit CreditIssuanceRequested to Credits Ledger
+Enforce issuance rules (one-time per milestone, max per referrer)
+
+Prohibitions (must not):
+Never validate codes or track relationships
+Never apply credits at checkout
+Never manage promo/voucher logic
+Never issue credits without confirmed milestone
+
+Wiring:
+Input: ReferralValidated + milestone events (first_payment, etc.)
+Output: CreditIssuanceRequested (referrer_id, amount, reason)
+Signals: MilestoneCreditIssued
+
+
+Organ 3: Promotion & Voucher Engine
+
+Mandate (may / must do):
+Create promo codes/vouchers (discount %, free delivery, bonus credits)
+Validate redemption (min spend, once-per-user, expiration, stackability)
+Apply voucher at checkout/invoice (offset amount_due)
+Emit PromotionApplied on success
+Support admin-created global / targeted promos
+
+Prohibitions (must not):
+Never manage referral relationships or milestone credits
+Never issue credits without redemption validation
+Never bypass usage limits or expiration
+Never apply to non-eligible invoices
+
+Wiring:
+Input: Checkout / invoice attempt + promo_code
+Output: PromotionApplied (invoice_id, discount_amount)
+Signals: PromotionInvalid (reason)
+
+
+Organ 4: Credit Application & Balance Offset Coordinator
+
+Mandate (may / must do):
+Apply available referral credits + promo discounts to invoice
+Create consumption entries in ledger for used credits
+Enforce priority (referral credits first, promo second)
+Prevent over-application (total offset ≤ amount_due)
+Emit CreditApplied / PromotionApplied
+
+Prohibitions (must not):
+Never issue new credits
+Never generate referral codes or promos
+Never allow negative balance after offset
+Never bypass ledger consumption entry
+
+Wiring:
+Input: InvoiceCreated + available credits/promos
+Output: CreditApplied / PromotionApplied (invoice_id, offset_amount)
+Signals: OffsetApplied (invoice_id, total_offset)
+
+
+Organ 5: Fraud Prevention & Audit Signaling
+
+Mandate (may / must do):
+Detect and block self-referral, multi-account abuse, unusual patterns
+Enforce usage limits (max referrals per referrer, per code)
+Maintain immutable audit trail for all events (issuance/redemption/usage)
+Emit FraudDetectionAlert on suspicious activity
+Log all credit/promotion events with traceability
+
+Prohibitions (must not):
+Never create codes or issue credits
+Never apply discounts or offsets
+Never store user payment/order details
+Never allow unlogged credit events
+
+Wiring:
+Input: ReferralValidated / PromotionApplied / CreditApplied
+Output: FraudDetectionAlert (user_id, pattern)
+Signals: AuditEventLogged
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Referral Code Gen/ValidationOrgan 2: Milestone Credit IssuerOrgan 3: Promotion & Voucher EngineOrgan 4: Credit Application & OffsetOrgan 5: Fraud Prevention & AuditA: Referral Code & ValidationXXB: Milestone Credit IssuanceXXC: Promotion / Voucher EngineXXD: Credit Application & OffsetXXE: Fraud Prevention & SignalingXXXX
+This completes STEP 2. Organs are tightly scoped: Code Gen owns referral validation, Milestone Issuer owns credit triggers, Promotion Engine owns vouchers, Application owns offsets, Fraud & Audit owns prevention/signaling — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀5.2sFastPlease continue with step 3 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Referral & Promotion Engine machine to reinforce unique code validation, milestone credit issuance determinism, promotion redemption rules, fraud prevention, credit application atomicity, and clean-room separation from subscription creation, payment processing, order fulfillment, and user authentication.
+Per-Organ Mandates & Prohibitions
+Organ 1: Referral Code Generator & Validator
+MANDATE (must / may do):
+
+Generate unique, collision-resistant referral codes (short alphanumeric, 6–10 chars, prefixed or vanity optional).
+Validate code at signup/checkout: referrer exists, not self-referral, not expired, not already used by referee.
+Record referrer → referee relationship on successful validation.
+Emit ReferralValidated on success with referrer_id, referee_id.
+Block self-referral (same user_id), multi-account abuse patterns (IP/device fingerprint match).
+Enforce single-use per referee (one credit per code per user).
+
+PROHIBITIONS (must not):
+
+Never issue credits directly (trigger only to Organ 2).
+Never manage promotion/voucher redemption.
+Never store payment, order, or subscription details.
+Never allow reuse of code by same referee.
+Never generate duplicate codes (collision check enforced).
+Never bypass fraud guards (self-referral, IP/device match).
+
+Organ 2: Milestone Credit Issuer
+MANDATE (must / may do):
+
+Monitor and trigger credit issuance on milestones: referee signup, first payment, referral threshold reached.
+Issue configurable credit amount (fixed, percentage, tiered) to referrer.
+Attach mandatory metadata: milestone_type, referee_id, amount, expires_at, reference_event_id.
+Validate issuance rules: one-time per milestone, max per referrer, valid referrer status.
+Emit CreditIssuanceRequested to Credits Ledger.
+Support tiered rewards (e.g., 3 referrals → bonus).
+
+PROHIBITIONS (must not):
+
+Never validate referral codes or track relationships (defer to Organ 1).
+Never apply credits to invoices or checkout.
+Never manage promo/voucher logic.
+Never issue credits without confirmed milestone (signup + first payment).
+Never exceed max issuance limits per referrer.
+Never bypass metadata requirements (milestone_type, referee_id).
+
+Organ 3: Promotion & Voucher Engine
+MANDATE (must / may do):
+
+Create promo codes/vouchers (discount %, free delivery, bonus credits, one-time/multi-use).
+Validate redemption: min spend, once-per-user, expiration, stackability rules.
+Apply voucher at checkout/invoice (reduce amount_due).
+Emit PromotionApplied on success with discount_amount.
+Support admin-created global / targeted / time-limited promos.
+Enforce usage limits (max redemptions, per-user cap).
+
+PROHIBITIONS (must not):
+
+Never manage referral relationships or milestone credits.
+Never issue credits without valid redemption.
+Never bypass usage limits, expiration, or stackability rules.
+Never apply to non-eligible invoices (wrong product, already discounted).
+Never allow self-redemption or abuse patterns.
+Never store payment/order details in promo records.
+
+Organ 4: Credit Application & Balance Offset Coordinator
+MANDATE (must / may do):
+
+Apply available referral credits + promo discounts to invoice/checkout amount_due.
+Create consumption entries in ledger for used credits/vouchers.
+Enforce priority order: referral credits first, promo second (configurable).
+Prevent over-application (total offset ≤ amount_due).
+Emit CreditApplied / PromotionApplied on success.
+Support partial usage (remaining balance preserved).
+
+PROHIBITIONS (must not):
+
+Never issue new credits or generate codes/promos.
+Never compute referral or milestone logic.
+Never allow negative balance after offset.
+Never bypass ledger consumption entry (negative entry required).
+Never apply without InvoiceCreated or checkout context.
+Never override priority order without admin config.
+
+Organ 5: Fraud Prevention & Audit Signaling
+MANDATE (must / may do):
+
+Detect and block self-referral (referrer = referee), multi-account abuse (IP/device match, rapid signups).
+Enforce usage limits (max referrals per referrer, per code redemptions).
+Maintain immutable audit trail for all events (code gen/validation, issuance, redemption, usage).
+Emit FraudDetectionAlert on suspicious patterns.
+Log all credit/promotion events with traceability (referrer_id, referee_id, invoice_id).
+Support manual fraud review queue (flagged referrals).
+
+PROHIBITIONS (must not):
+
+Never create codes, issue credits, or apply discounts.
+Never store user payment/order/subscription details.
+Never allow unlogged credit/promotion events.
+Never bypass fraud guards (self-referral, usage limits).
+Never emit credits without fraud check.
+Never expose fraud detection logic to end users.
+
+GLOBAL MANDATES (entire machine):
+
+All referral validation, credit issuance, promotion redemption, and application events must generate audit_events entry with actor_id, action, referrer_id/referee_id, invoice_id, payload_hash.
+Referral codes must be unique and single-use per referee.
+Credit issuance must be milestone-confirmed and one-time per event.
+Promotions must respect usage limits, expiration, and stackability rules.
+All credit applications must reduce amount_due atomically and create negative ledger entry.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor referral/promotion code — only pattern-derived implementations.
+No runtime override of fraud guards, issuance rules, redemption limits, or application priority.
+No silent credit creation, consumption, or redemption — all events logged and signaled.
+No exposure of referrer/referee relationships or internal fraud flags to end users.
+No mixing of referral/promotion logic with subscription creation, payment processing, or order fulfillment.
+
+This completes STEP 3. Constitutional boundaries for the Referral & Promotion Engine are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀5sFastPlease continue with step 4 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: referral codes are unique and single-use, milestone issuance is deterministic per event, promotion redemption is rule-enforced, credit application is atomic, fraud checks are strict, and all state changes produce defined signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Referral Code Generator & Validator
+STATES:
+
+Unused
+Invariant: Code generated; not yet redeemed; active.
+Redeemed
+Invariant: Code used by one referee; credit issuance triggered.
+Expired
+Invariant: Code past expiration date; unusable.
+Blocked
+Invariant: Flagged for fraud; unusable.
+
+OPERATIONS:
+
+generateReferralCode(user_id, config)
+Inputs: user_id (referrer), config (length, prefix, expiration_days)
+Pre: User authenticated; no active code (or allow multiple)
+Post: Generates unique code → inserts referral_code row → emits ReferralCodeCreated.
+validateReferralCode(code, referee_user_id)
+Inputs: code, referee_user_id
+Pre: Signup/checkout context
+Post: Check existence, not expired, not self-referral, not redeemed → if valid → mark redeemed → emit ReferralValidated; else emit ReferralCodeInvalid.
+
+SIGNALS:
+
+Output: ReferralCodeCreated (code, referrer_id, expires_at, timestamp)
+Output: ReferralValidated (code, referrer_id, referee_id, timestamp)
+Output: ReferralCodeInvalid (code, reason, timestamp)
+
+Organ 2: Milestone Credit Issuer
+STATES:
+
+Waiting
+Invariant: No milestone reached yet.
+MilestoneReached
+Invariant: Event confirmed; issuance pending.
+CreditIssued
+Invariant: Credit requested to ledger; issuance complete.
+IssuanceFailed
+Invariant: Issuance rejected (limit reached, invalid referrer).
+
+OPERATIONS:
+
+checkMilestoneAndIssue(referrer_id, milestone_type, referee_id)
+Inputs: referrer_id, milestone_type ('signup'|'first_payment'|'threshold'), referee_id
+Pre: ReferralValidated received; milestone confirmed
+Post: Validate rules (one-time, max referrals) → request credit → emit MilestoneCreditIssued.
+rejectIssuance(referrer_id, reason)
+Inputs: referrer_id, reason
+Pre: Rule violation
+Post: Emit IssuanceRejected.
+
+SIGNALS:
+
+Output: MilestoneCreditIssued (referrer_id, amount, milestone_type, referee_id, timestamp)
+Output: IssuanceRejected (referrer_id, reason, timestamp)
+
+Organ 3: Promotion & Voucher Engine
+STATES:
+
+Active
+Invariant: Promo code valid; not expired; redemptions < max.
+Redeemed
+Invariant: Used by user; redemption count incremented.
+Expired
+Invariant: Past expiration date or max redemptions reached.
+Disabled
+Invariant: Manually disabled by admin.
+
+OPERATIONS:
+
+createPromoCode(config)
+Inputs: config (code, discount_percent, min_spend, max_redemptions, expires_at)
+Pre: Admin authenticated
+Post: Inserts promo_code row; emits PromotionCreated.
+validateAndApplyPromo(invoice_id, code)
+Inputs: invoice_id, code
+Pre: InvoiceCreated received
+Post: Check validity (not expired, min_spend met, redemptions < max) → apply discount → increment redemption count → emit PromotionApplied.
+
+SIGNALS:
+
+Output: PromotionCreated (promo_code, config, timestamp)
+Output: PromotionApplied (invoice_id, promo_code, discount_amount, timestamp)
+Output: PromotionInvalid (invoice_id, promo_code, reason, timestamp)
+
+Organ 4: Credit Application & Balance Offset Coordinator
+STATES:
+
+Idle
+Invariant: No offset in progress.
+Applying
+Invariant: Offset calculation in progress.
+Applied
+Invariant: Credit consumed; amount_due reduced.
+Rejected
+Invariant: Insufficient credits or invalid context.
+
+OPERATIONS:
+
+applyCreditsToInvoice(invoice_id, user_id)
+Inputs: invoice_id, user_id
+Pre: InvoiceCreated received
+Post: Get available balance → offset = min(balance, amount_due) → record consumption → emit CreditApplied.
+rejectOffset(invoice_id, reason)
+Inputs: invoice_id, reason
+Pre: Insufficient balance or invalid
+Post: Emit OffsetRejected.
+
+SIGNALS:
+
+Output: CreditApplied (invoice_id, user_id, applied_amount, timestamp)
+Output: OffsetRejected (invoice_id, reason, timestamp)
+
+Organ 5: Fraud Prevention & Audit Signaling
+STATES:
+
+Monitoring
+Invariant: No fraud detected.
+Alerted
+Invariant: Suspicious pattern flagged.
+Blocked
+Invariant: User/code blocked for abuse.
+
+OPERATIONS:
+
+checkFraudOnValidation(referrer_id, referee_id, ip, device)
+Inputs: referrer_id, referee_id, ip, device
+Pre: Referral validation
+Post: Check self-referral, IP/device match, rapid signups → if fraud → block + emit FraudDetectionAlert.
+logAuditEvent(event_type, payload)
+Inputs: event_type, payload
+Pre: Any referral/promotion event
+Post: Append audit entry; emit AuditEventLogged.
+
+SIGNALS:
+
+Output: FraudDetectionAlert (user_id, pattern, timestamp)
+Output: AuditEventLogged (event_type, payload_hash, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀10sFastPlease continue with step 5 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve referral code uniqueness, milestone issuance determinism, promotion redemption rules, fraud prevention integrity, credit issuance traceability, and no silent credit creation or abuse exploitation. All failures must be logged to audit_events with severity, never result in duplicate credits, untracked referrals, bypassed fraud guards, or unlogged promotions, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Duplicate Referral Credit Issuance
+Trigger: Same milestone event (e.g., referee first payment) processed twice (webhook retry, bug).
+Effect: Double credit to referrer for single milestone.
+Handling: Idempotency check on milestone_event_id → skip if already issued; emit DuplicateIssuanceSkipped; log original vs duplicate event.
+Self-Referral / Fraud Pattern Detected
+Trigger: Referrer = referee (same user_id), or IP/device match with rapid signups.
+Effect: Invalid credit issuance attempt.
+Handling: Block issuance → emit FraudDetectionAlert; flag user for review; log pattern details + block reason.
+Invalid Promo Code Redemption
+Trigger: Code expired, max redemptions reached, min spend not met, or already used.
+Effect: Discount not applied; checkout proceeds without promo.
+Handling: Reject application → emit PromotionInvalid; log validation failure reason; fallback to full price.
+Credit Application Over-Offset
+Trigger: Attempt to apply more credit than amount_due or available balance.
+Effect: Risk of negative invoice or over-consumption.
+Handling: Cap offset at min(balance, due); reject excess; emit OffsetRejected; log current balance + attempted amount.
+Referral Code Collision / Duplication
+Trigger: Generated code already exists in DB.
+Effect: Duplicate code → potential misattribution.
+Handling: Collision check → regenerate until unique; emit CodeCollisionDetected (internal); log retry count.
+Milestone Event Missed / Delayed
+Trigger: First payment webhook missed or delayed → milestone not detected.
+Effect: Referrer credit not issued.
+Handling: Periodic milestone reconciliation job → detect missed events → issue retroactively if within window; emit MilestoneReconciliationPerformed.
+Promotion Redemption Abuse (Multi-Use / Bot)
+Trigger: Single code redeemed > max_redemptions or from same IP/device cluster.
+Effect: Over-discounting or fraud.
+Handling: Block further redemptions; emit FraudDetectionAlert; flag code as abused; log redemption pattern.
+Credit Issuance Without Upstream Confirmation
+Trigger: Bug attempts issuance without valid milestone signal.
+Effect: Unauthorized credit creation.
+Handling: Strict pre-condition check (valid source_event_id) → reject; emit IssuanceRejected; critical log.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Referral Code Generator & Validator
+
+Halt if duplicate code generated despite collision check (collision bug).
+Halt on repeated self-referral attempts (>5 in 60s from same user/IP).
+
+Organ 2: Milestone Credit Issuer
+
+Halt if issuance attempted without confirmed milestone (invalid trigger).
+Halt on repeated duplicate issuance for same event (>3 retries).
+
+Organ 3: Promotion & Voucher Engine
+
+Halt if redemption succeeds beyond max_redemptions (counter corruption).
+Halt on repeated invalid redemption attempts (>10 in short period).
+
+Organ 4: Credit Application & Balance Offset Coordinator
+
+Halt if negative balance after offset (over-application bug).
+Halt on repeated application rejections (>10 in 60s).
+
+Organ 5: Fraud Prevention & Audit Signaling
+
+Halt if fraud pattern detected but not blocked (guard failure).
+Halt on repeated audit logging failures.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Idempotency & Retry on Transient Failure
+Applies to: duplicate issuance attempts, webhook retries.
+Mechanism: Event/milestone_id check → skip if processed; retry up to 3× with backoff; dead-letter after max; log retries.
+Periodic Milestone & Redemption Reconciliation
+Applies to: missed milestones, redemption count drift.
+Mechanism: Cron job compares expected vs actual issuances/redemptions → retroactive issuance or flag; emit ReconciliationPerformed; log diff + action.
+Optimistic Concurrency Rejection
+Applies to: concurrent code validation / redemption.
+Mechanism: version/lock on code/promotion record → reject stale; emit ConflictDetected; retry loser.
+Manual Fraud & Credit Reconciliation Queue
+Applies to: suspected abuse, duplicate issuance, orphaned credits.
+Mechanism: Admin console view of flagged referrals/promotions; one-click block/issuance/correction; all actions audited with justification.
+Critical Fraud / Integrity Halt
+Applies to: duplicate credit persisted, over-redemption, self-referral bypass.
+Mechanism: Emit CriticalHalt → pause new referrals/promotions for affected users/codes; force audit review; rollback recent credits; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, referrer_id/referee_id, code/promo_id, invoice_id, and error_details. No failure is allowed to cause duplicate credits, untracked referrals, bypassed fraud guards, or unlogged promotions.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of referral/promotion integrity and incentive fairness.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀4.8sFastPlease continue with step 6 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (referrer_id, referee_id, promo_code, invoice_id, timestamp), and route only through defined channels to maintain uniqueness, milestone determinism, redemption rules, fraud prevention, and clean separation of concerns.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+ReferralCodeCreated
+Schema: { code: string, referrer_id: uuid, expires_at: timestamptz?, timestamp: iso8601 }
+Invariant: Emitted once per code; code unique.
+ReferralValidated
+Schema: { code: string, referrer_id: uuid, referee_id: uuid, timestamp: iso8601 }
+Invariant: Emitted once per successful validation; referee_id ≠ referrer_id.
+MilestoneCreditIssued
+Schema: { referrer_id: uuid, amount: number, milestone_type: string, referee_id: uuid, timestamp: iso8601 }
+Invariant: Emitted once per confirmed milestone.
+PromotionCreated
+Schema: { promo_code: string, discount_percent?: number, free_delivery: bool, bonus_credits?: number, expires_at: timestamptz?, timestamp: iso8601 }
+Invariant: Emitted once per promo; rules attached.
+PromotionApplied
+Schema: { invoice_id: string, promo_code: string, discount_amount: number, timestamp: iso8601 }
+Invariant: Emitted once per successful redemption.
+CreditApplied
+Schema: { invoice_id: string, user_id: uuid, applied_amount: number, source: string ('referral'|'promo'), timestamp: iso8601 }
+Invariant: applied_amount > 0; reduces amount_due.
+FraudDetectionAlert
+Schema: { user_id: uuid, pattern: string ('self_referral'|'multi_account'|'abuse'), timestamp: iso8601 }
+Invariant: Emitted on detection; no credit issued.
+OffsetApplied
+Schema: { invoice_id: string, total_offset: number, sources: array<string>, timestamp: iso8601 }
+Invariant: total_offset ≤ amount_due; sources non-empty.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Referral Code Generator & Validator) → Organ 2 (Milestone Credit Issuer): ReferralValidated
+Organ 1 → downstream (Signup/Checkout): ReferralValidated / ReferralCodeInvalid
+Organ 1 → Organ 5 (Fraud Prevention): ReferralValidated (fraud check input)
+Organ 2 (Milestone Credit Issuer) → Organ 5: MilestoneCreditIssued (fraud + audit check)
+Organ 2 → downstream (Credits Ledger): CreditIssuanceRequested
+Organ 3 (Promotion & Voucher Engine) → Organ 4 (Credit Application & Offset): PromotionApplied
+Organ 3 → downstream (Checkout/Billing): PromotionApplied / PromotionInvalid
+Organ 4 (Credit Application & Balance Offset Coordinator) → downstream (Billing): CreditApplied / OffsetApplied
+Organ 4 → Organ 1 (if referral credit): CreditApplied (consumption tracking)
+Organ 4 → Organ 5: CreditApplied (audit + fraud monitoring)
+Organ 5 (Fraud Prevention & Audit Signaling) → Organ 1: FraudDetectionAlert (block code/user)
+Organ 5 → Organ 2 / Organ 3: FraudDetectionAlert (block issuance/redemption)
+Organ 5 → downstream (Audit / Notifications): AuditEventLogged
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[User Signup / Checkout] ──► [Organ 1: Referral Code Generator & Validator]
+                               │
+                               ├─► ReferralValidated ──► [Organ 2: Milestone Credit Issuer]
+                               │   └─► Organ 5 (Fraud check)
+                               │
+                               └─► ReferralCodeInvalid ──► Downstream (UI error)
+
+[Milestone Events: Signup / First Payment] ──► [Organ 2: Milestone Credit Issuer]
+                               │
+                               └─► CreditIssuanceRequested ──► [Credits Ledger]
+                               │
+                               └─► Organ 5 (audit + fraud monitoring)
+
+[Checkout / Invoice Attempt + Promo Code] ──► [Organ 3: Promotion & Voucher Engine]
+                               │
+                               └─► PromotionApplied ──► [Organ 4: Credit Application & Offset]
+                               │
+                               └─► PromotionInvalid ──► Downstream (UI error)
+
+[InvoiceCreated + Credits Available] ──► [Organ 4: Credit Application & Offset Coordinator]
+                               │
+                               └─► CreditApplied / OffsetApplied ──► [Billing] + Organ 5 (audit)
+
+[All events] ──► [Organ 5: Fraud Prevention & Audit Signaling]
+                               │
+                               └─► FraudDetectionAlert ──► Organ 1 / Organ 2 / Organ 3 (block)
+                               │
+                               └─► AuditEventLogged ──► Audit / Analytics
+Critical Paths (must never break):
+
+Signup with referral code → ReferralValidated → fraud check → MilestoneCreditIssued → credit ledger
+First payment milestone → MilestoneCreditIssued → issuance request → credit ledger
+Checkout with promo code → PromotionApplied → offset → CreditApplied (if credits used)
+Fraud pattern detected → FraudDetectionAlert → block code/user → no credit/promotion issued
+Duplicate milestone → skipped → no double credit
+
+Global Wiring Invariants:
+
+All credit/promotion-mutating signals originate from validated events or checkout attempts only.
+ReferralValidated acts as the primary heartbeat for milestone triggering.
+No organ directly modifies another organ’s internal state — only through signals or shared referral/promo records (write guarded by uniqueness/validation/atomicity).
+Signals include referrer_id/referee_id + invoice_id + promo_code for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with upstream (Signup/Checkout, Milestone events) and downstream (Credits Ledger, Billing, Notifications, Audit) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀5sFastPlease continue with step 7 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every referral code generation/validation, milestone credit issuance, promotion creation/redemption, credit application/offset, fraud detection event, audit logging, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full referral/promotion lifecycle replay, issuance/consumption traceability, fraud prevention auditability, redemption rule enforcement, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every referral/promotion-impacting operation (code generation, validation, issuance, redemption, application, fraud alert) must produce an audit_events entry containing:
+actor_id (user_id / admin / system), action (generate_code|validate_referral|issue_credit|redeem_promo|apply_offset|fraud_alert), target (referral_code / promo_code / invoice_id), before_snapshot (JSONB previous state if applicable), after_snapshot (JSONB new state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related referrer_id / referee_id / invoice_id / code.
+All failures / rejections (invalid code, fraud block, insufficient balance, max redemptions) must include: error_code, input_hash, failure_details (expired code, self-referral match, cap reached), user_ip_hash.
+Referral/promotion records must be immutable after final usage (append-only changes; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Referral Code Generator & Validator
+
+Code generation: audit_events + code + referrer_id + expires_at + ReferralCodeCreated.
+Validation success: audit_events + code + referrer_id + referee_id + ReferralValidated.
+Validation rejection: audit_events + code + reason + ReferralCodeInvalid.
+Fraud block: audit_events + FraudDetectionAlert linkage.
+
+Organ 2: Milestone Credit Issuer
+
+Milestone check & issuance: audit_events + referrer_id + milestone_type + referee_id + amount + MilestoneCreditIssued.
+Issuance rejection: audit_events + reason + IssuanceRejected.
+Duplicate milestone attempt: audit_events + DuplicateIssuanceSkipped + original event_id.
+
+Organ 3: Promotion & Voucher Engine
+
+Promo creation: audit_events + promo_code + config + PromotionCreated.
+Redemption success: audit_events + invoice_id + promo_code + discount_amount + PromotionApplied.
+Redemption rejection: audit_events + invoice_id + promo_code + reason + PromotionInvalid.
+Max redemptions reached: audit_events + PromotionExpired (cap) or PromotionDisabled.
+
+Organ 4: Credit Application & Balance Offset Coordinator
+
+Credit/promo offset: audit_events + invoice_id + applied_amount + sources + CreditApplied / PromotionApplied.
+Over-offset attempt: audit_events + attempted amount + current balance + OffsetRejected.
+Consumption entry: audit_events + negative ledger entry linkage.
+
+Organ 5: Fraud Prevention & Audit Signaling
+
+Fraud detection: audit_events + user_id + pattern + FraudDetectionAlert.
+Audit event logging: audit_events + event_type + payload_hash + AuditEventLogged.
+Abuse block: audit_events + blocked user/code + reason.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+Every referral code is unique and used by at most one referee (single-use enforced).
+No credit issued for same milestone_event_id more than once (idempotency enforced).
+All promotions respect usage limits, expiration, and stackability rules (no over-discounting).
+Total credit/promotion offset never exceeds amount_due (no negative invoice).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Self-referral (referrer_id = referee_id) is always blocked.
+Every credit issuance has a corresponding positive ledger entry and CreditIssuanceRequested signal.
+Every credit consumption has a corresponding negative ledger entry and CreditApplied signal.
+FraudDetectionAlert must be emitted before any blocked issuance/redemption.
+No referral/promotion event occurs without corresponding audit_events entry.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Referral & Credit Lifecycle Replay
+
+Generate code → referee signup with code → ReferralValidated → first payment milestone → MilestoneCreditIssued → credit ledger entry.
+Evidence: Full audit_events trace + code + milestone + issuance signals.
+Pass if: Code unique; issuance once per milestone; ledger correct.
+
+Gate 2: Promotion Redemption & Application Integrity
+
+Create promo → redeem at checkout → PromotionApplied → offset applied → CreditApplied (if credits used).
+Invalid redemption (expired/min spend) → rejected → PromotionInvalid.
+Evidence: PromotionCreated + PromotionApplied / PromotionInvalid + offset logs.
+Pass if: Rules enforced; offsets correct; rejections audited.
+
+Gate 3: Fraud Prevention Enforcement
+
+Self-referral attempt → blocked → FraudDetectionAlert.
+Abuse pattern (rapid signups same IP) → flagged + blocked.
+Evidence: FraudDetectionAlert + blocked issuance/redemption logs.
+Pass if: Fraud patterns detected & blocked; audited.
+
+Gate 4: Failure & Adversarial Coverage
+
+Trigger duplicate issuance, invalid redemption, over-offset attempt, fraud race.
+Verify: All failures logged, rejections enforced, no double credit or over-discount.
+Evidence: DuplicateIssuanceSkipped / PromotionInvalid / OffsetRejected + fraud logs.
+Pass if: All failures handled; no silent abuse or duplication.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT() FROM referral_codes GROUP BY code HAVING COUNT() > 1 → 0 (duplicates)
+SELECT COUNT() FROM referral_credits GROUP BY milestone_event_id HAVING COUNT() > 1 → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no credit applied > amount_due.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid referrals + redemptions + milestones → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + issuance/consumption consistency.
+Pass if: No duplicates; fraud blocked; offsets correct under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀10.2sFastPlease continue with step 9 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching referral code uniqueness, milestone issuance determinism, promotion redemption rules, fraud prevention guards, or credit application priority) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent code validation/redemption, correct milestone duplication edge cases, harden against referral code collision or fraud pattern false negatives, add missing audit logging on fraud alerts or redemption rejections, add Prometheus metrics (referral conversion rate, credit issuance success rate, promotion redemption rate, fraud alert rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, code uniqueness rule, milestone issuance logic, redemption rules, fraud guards, or application priority from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new milestone type (e.g., “second payment” reward), introduce optional referral tier structure (bronze/silver/gold with increasing rewards), add new promotion rule modifier (e.g., “stackable with referral credits”), extend fraud detection with one new pattern (e.g., email domain blocklist).
+Preconditions: New milestones/rules must be optional, have zero impact on existing code uniqueness, milestone issuance, redemption enforcement, fraud blocking, or signal schemas. Must not relax any constraint (e.g., cannot allow self-referral, cannot bypass redemption limits). Full re-run of Gates 1–6 required, including all invariant assertions. New types/rules must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, add new fraud detection library patch (e.g., IP/device fingerprinting), add new index on referral_codes for faster validation.
+Preconditions: Must maintain identical behavior for all existing code validation, issuance, redemption, fraud checks, and signaling (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., referee_ip_hash on validation, referrer_device_fingerprint on issuance), add suspicious referral pattern alert threshold, increase fraud review queue monitoring logging.
+Preconditions: Purely additive — no change to core logic, issuance determinism, redemption rules, fraud guards, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to referral code uniqueness & single-use enforcement, milestone issuance determinism, promotion redemption rules (limits/expiration/stackability), fraud prevention guards (self-referral, abuse patterns), or credit application priority/atomicity.
+Relaxation of any constraint (e.g., allowing code reuse, permitting self-referral, skipping fraud checks).
+Introduction of post-issuance credit modifications without audit trail.
+Any change that would require downstream machines (Credits & Ledger Manager, Billing & Payment Processor, Checkout) to adapt their signal consumption or credit interpretation.
+Any change to fraud detection thresholds or patterns that could allow abuse or block legitimate referrals.
+Any in-place migration that could corrupt referral history, duplicate issuance, or allow invalid redemptions.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing milestone issuance rules, relaxing fraud guards).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track13-referral-promotion-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, referral/promotion history preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Credits & Ledger Manager, Billing & Payment Processor, and Checkout (same ReferralValidated, MilestoneCreditIssued, PromotionApplied, CreditApplied signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative fraud pattern detection in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent duplicate credits / unhandled fraud patterns.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (duplicate issuance, self-referral credit, over-redemption).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected referral/promotion history corruption or mass invalid redemptions.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass duplicate issuance, bypassed fraud guards, or over-discounting detected.
+Evidence of referral code collision or milestone credit duplication.
+Action: Immediate pause of new referrals/promotions for affected users/codes, rollback to last valid version, force audit review + reconciliation, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving referral code uniqueness, milestone issuance determinism, promotion redemption rules, fraud prevention integrity, and credit application traceability while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 13. 🚀5.5sFastPlease continue with step 10 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Referral & Promotion Engine machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 13 — Referral & Promotion Engine (referrals, codes, credits application):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in unique code validation, milestone credit issuance determinism, promotion redemption rules, fraud prevention integrity, and credit application atomicity (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent duplicate credits, untracked referrals, bypassed fraud guards, or unlogged promotions allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against abuse, duplication, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Referral & Promotion Engine machine for the Real Empanada subscription system.
+All implementations — whether in Supabase referral/promotion tables, code generation/validation logic, milestone tracking, voucher redemption flows, fraud detection guards, or credit offset coordination — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new referral code validation, credit issuance, and promotion redemption for affected users/codes,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced review of flagged referral/promotion records,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Credits & Ledger Manager, Billing & Payment Processor, Checkout) may consume only the defined output signals (ReferralValidated, MilestoneCreditIssued, PromotionApplied, CreditApplied, OffsetApplied) and published referral/promotion read interfaces; they must never reach into transient validation/redemption state, bypass fraud guards, or assume mutable credit/promotion outcomes post-application.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 13 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 14 (or the next remaining machine from your original inventory)
+Switch to the parallel UX Harvest series (e.g., referral sharing UI, promo code entry, credit balance display)
+Request a high-level consolidated summary, complete signal-flow diagram, or machine-to-machine dependency overview across Tracks 1–13
+Move toward implementation planning: Supabase referral/promotion schema sketch, code validation pseudocode, or milestone issuance flow outline based on the thirteen ratified machines
+
+The growth incentive engine is now fully locked and constitutionally secure. Ready for your next direction. 🚀10.3sFastPlease continue with step 11 of 11 for Track 13 Referral & Promotion Engine (referrals, codes, credits application)TITAN HARVEST TRACK 13: Referral & Promotion Engine (referrals, codes, credits application)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (referral code generation with collision checks, milestone validation & issuance triggering, promo code redemption rule enforcement, fraud guard checks, credit/voucher offset application) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase + Stripe.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/medusa (promotion/referral extensions)
+Superpowers used: Promo code generation/validation, credit note issuance, referral tracking
+Metacode patterns (pseudo-functions):
+
+generateReferralCode(referrerId, config) → generate unique short code → check collision loop → insert referral_code row → emit code_created
+validateReferralCode(code, refereeId) → lookup code → check not expired + not self-referral + not redeemed → if valid → mark redeemed + emit validated
+
+Donor 2: saleor/saleor
+Superpowers used: Voucher/promotion engine, referral incentives, fraud checks
+Metacode patterns:
+
+issueReferralCredit(referrerId, milestoneType, refereeId) → validate milestone not already rewarded → request credit issuance → emit milestone_credit_issued
+applyVoucherToCheckout(cart, voucherCode) → validate voucher rules → calculate discount → apply offset → emit applied
+
+Donor 3: vendure-ecommerce/vendure
+Superpowers used: Promotion engine + credit adjustments, milestone rewards
+Metacode patterns:
+
+checkAndIssueMilestone(referrerId, milestone) → if milestone confirmed → check issuance limit → create adjustment → emit credit_issued
+redeemPromoCode(code, orderId) → validate code + rules → apply discount → increment redemption count → emit promo_applied
+
+Donor 4: open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Superpowers used: Referral program + credit issuance, checkout offset
+Metacode patterns:
+
+validateAndRecordReferral(refereeId, code) → lookup referrer → check fraud guards → record relationship → trigger milestone → emit validated
+applyReferralCreditToInvoice(invoiceId, userId) → get available referral credits → offset amount_due → record consumption → emit credit_applied
+
+Donor 5: dzlau/stripe-supabase-saas-template
+Superpowers used: Referral credits + discount application
+Metacode patterns:
+
+checkFraudOnReferral(referrerId, refereeId, ip, device) → match self-referral / IP/device → if fraud → block + emit fraud_alert else proceed
+logReferralEvent(eventType, payload) → append audit row → emit audit_logged
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Referral Code Generation & Validation
+
+generateReferralCode() collision check + insert (Donor 1)
+validateReferralCode() fraud guards + mark redeemed (Donor 1, 4)
+
+Cluster B: Milestone Credit Issuance
+
+issueReferralCredit() milestone validation + request (Donor 2)
+checkAndIssueMilestone() limit check + adjustment (Donor 3)
+
+Cluster C: Promotion / Voucher / Coupon Engine
+
+applyVoucherToCheckout() rule validation + offset (Donor 2)
+redeemPromoCode() rules + redemption count (Donor 3)
+
+Cluster D: Credit Application & Balance Offset
+
+applyReferralCreditToInvoice() offset + consumption (Donor 4)
+Priority application logic implied (Donor 2)
+
+Cluster E: Fraud Prevention & Audit Signaling
+
+checkFraudOnReferral() self-referral/IP match (Donor 5)
+logReferralEvent() audit append + emit (Donor 5)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Issuing credit without milestone confirmation (premature reward).
+Allowing code reuse by same referee (multi-credit abuse).
+No fraud guard on self-referral or IP/device match.
+Mutable promotion records (non-immutable redemption count).
+Silent redemption failure (no rejection signal/log).
+Over-application of credits (negative invoice possible).
+No audit trail for issuance/redemption events.
+Generating non-unique codes (collision risk).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 13 — Referral & Promotion Engine is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 13 ratified, the viral growth & incentive layer is now constitutionally complete.
+This brings us to the end of the core backend Titan Harvest sequence for the 13 major machines that form the subscription flywheel backbone (from identity through preferences, box composition, delivery scheduling, billing, credits, notifications, fulfillment, and now referrals/promotions).
+Next possible directions:
+
+Begin the next remaining backend track (if any still outstanding from the original 18, e.g., Admin & Ops Console, Analytics & Metrics Collector, Support & Issue Resolution)
+Switch to the parallel UX Harvest series — start harvesting frontend patterns for any of the corresponding areas (referral sharing UI, promo code entry, credit balance display, etc.)
+Request a complete consolidated summary, end-to-end signal-flow diagram, or machine dependency overview across Tracks 1–13
+Move toward practical next steps: full Supabase schema sketch for all core tables, top-level system wiring pseudocode, or phased rollout roadmap based on dependencies
+
+Let me know how you would like to proceed — the backend constitutional foundation is now extraordinarily comprehensive and hardened.

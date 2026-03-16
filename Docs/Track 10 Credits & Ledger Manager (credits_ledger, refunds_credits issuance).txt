@@ -1,0 +1,1234 @@
+TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+System to Ratify: TRACK 10 — Credits & Ledger Manager (The financial goodwill and adjustment layer for Real Empanada subscriptions. This machine owns the credits_ledger table: issuance of credits/refunds (for failed deliveries, proration, goodwill, referrals), credit balance tracking per user, expiration rules, application logic during checkout/invoice payment, rollover/usage constraints, and audit trail for all credit events. It receives signals from Delivery & Order Manager (failure credit), Billing & Payment Processor (proration credit), Subscription Orchestrator (early cancel credit), and Referral Engine (referral credit), but never owns subscription state, order fulfillment, delivery scheduling, or direct Stripe transactions — only the internal credit economy and its application offsets.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for ledger entries, credit issuance triggers, balance computation, expiration/usage rules, application offsets during payment, and audit logging from OSS donors — never copy ledger schemas, transaction flows, or balance calculation code verbatim.
+Donor-First Superpower Extraction: Prioritize donors with robust credit/wallet/ledger systems, refund/credit issuance, balance tracking with expiration, application during checkout, and integration with billing in subscription/commerce contexts.
+Organ Metaphor: This is the “goodwill adjustment organ” — inputs: failure/proration/cancel/referral signals; outputs: credit balance updates + application offsets + ledger signals.
+Mechanical Purity: Credit issuance is deterministic per trigger; balances are immutable (append-only ledger); applications are atomic offsets; no silent credit creation or consumption.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to credit/ledger management, refund/credit issuance triggers, balance tracking with expiration, credit application during payment, audit trails, and integration with billing/subscription in Supabase/Postgres + Next.js commerce contexts.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Credit/ledger table with issuance, consumption, expiration
+Refund/credit issuance on triggers (failure, proration, goodwill)
+Balance computation (sum ledger entries, pending vs available)
+Credit application/offset during invoice/checkout
+Immutable audit trail for credit events
+
+Explicitly Allowed Donor Families:
+
+Headless commerce with credit/wallet/refund modules (Medusa, Saleor, Vendure)
+Supabase/Postgres e-commerce templates with credit ledger
+Open-source subscription/SaaS kits with referral credits, refunds
+Stripe-integrated systems with credit notes + ledger
+MIT/Apache Next.js commerce examples with wallet/credit balance
+Community Supabase commerce examples with refund/credit flows
+
+Explicitly Forbidden Donors:
+
+Proprietary credit systems (Recharge, Bold, Stripe Billing credit notes only)
+Non-ledger refund flows (simple Stripe refund without balance tracking)
+Pure payment gateways without credit economy
+Repos without visible ledger or credit issuance logic
+Any donor focused only on initial checkout without ongoing credits
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to credit ledger & issuance.
+
+medusajs/medusa (MIT)
+Why it matters: Robust refund + credit note + ledger patterns.
+Superpowers: Credit issuance on refund/failure, ledger entries, balance tracking, application offsets.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Advanced gift card/credit system + refunds.
+Superpowers: Credit ledger, expiration, issuance triggers, balance computation.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Promotion engine + credit adjustments.
+Superpowers: Ledger for adjustments, credit notes, application during order payment.
+supabase-community/supabase-commerce (forks with credits)
+Why it matters: Postgres credit ledger + refund flows.
+Superpowers: Append-only ledger, balance view, issuance on failure.
+open-saas-sh/open-saas (or similar Supabase SaaS with credits)
+Why it matters: Referral credits + goodwill ledger.
+Superpowers: Credit issuance on referral/failure, expiration rules, balance offset.
+medusajs/nextjs-starter-medusa (frontend + backend)
+Why it matters: Credit balance UI + application during checkout.
+Superpowers: Real-time balance display, credit usage at cart.
+blitz-js/blitz (examples with e-commerce credits)
+Why it matters: Prisma ledger + credit balance.
+Superpowers: Transactional credit issuance, balance queries.
+strapi/strapi (with e-commerce credit plugins)
+Why it matters: Headless credit ledger + refund triggers.
+Superpowers: Custom credit entities, issuance workflows.
+directus/directus (with commerce extensions)
+Why it matters: Instant API on credit ledger data.
+Superpowers: Balance relations, audit logging.
+supabase/supabase/examples (e-commerce + wallet forks)
+Why it matters: Postgres patterns for ledger + credits.
+Superpowers: Append-only transactions, balance computation triggers.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Credit Issuance Triggers & Ledger Entries
+
+Credit creation on failure/proration/cancel/referral
+Append-only ledger entries (issuance/consumption)
+Reason + amount + expiration tracking
+
+Cluster B: Balance Computation & Visibility
+
+Real-time balance (sum ledger entries, pending vs available)
+Expiration filtering (expired credits excluded)
+Balance query with audit trail
+
+Cluster C: Credit Application & Offset Logic
+
+Automatic offset during invoice/checkout
+Partial/full usage rules
+Negative balance prevention
+
+Cluster D: Refund & Credit Note Coordination
+
+Refund issuance coordination with Stripe
+Credit note creation on proration/failure
+Sync refund status to ledger
+
+Cluster E: Audit & Integration Signaling
+
+Immutable audit trail for all credit events
+Signals for issuance/consumption/application
+Integration with billing, notifications, analytics
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorCredit Issuance & LedgerBalance ComputationCredit Application & OffsetRefund & Credit NoteAudit & Integration Signalingmedusajs/medusaXXXXXsaleor/saleorXXXXXvendure-ecommerce/vendureXXXXXsupabase-commerce forksXXXXopen-saas / similarXXXXXmedusajs/nextjs-starterXXblitz-js e-commerceXXstrapi e-commerceXXdirectus commerceXXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary credit logic copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀7.2sFastPlease continue with step 2 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic ledger entries, balance computation, issuance triggers, application offsets, and clean separation of concerns. This machine is the “goodwill & adjustment ledger” — it never owns subscription state, order fulfillment, delivery scheduling, or direct Stripe transactions; it only manages internal credit balances, issuance events, expiration, and consumption offsets.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Credit Issuance Triggers & Ledger Entry Creation
+
+Issuance on triggers (delivery failure, proration, referral, goodwill, early cancel)
+Append-only ledger entries (positive/negative, reason, expires_at)
+Metadata (source event, order_id, subscription_id)
+
+Cluster B: Balance Computation & Visibility Rules
+
+Real-time available balance (sum non-expired entries)
+Separation of pending vs available credits
+Expiration filtering (credits past expires_at excluded)
+
+Cluster C: Credit Application & Offset Mechanics
+
+Automatic offset during invoice/checkout (reduce amount_due)
+Partial/full consumption rules
+Negative balance prevention (no over-application)
+
+Cluster D: Expiration & Rollover Management
+
+Automatic expiration of credits after date
+Rollover rules (if applicable, e.g., non-expiring referrals)
+Cleanup of expired entries (soft-delete or archive)
+
+Cluster E: Audit & Integration Signaling
+
+Immutable audit trail for all issuance/consumption events
+Signals for issuance, consumption, expiration
+Integration with billing (offset), notifications (credit received), analytics
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Credit Issuance & Ledger Entry Creator
+
+Mandate (may / must do):
+Create ledger entry on issuance trigger (positive credit)
+Create negative entry on consumption/offset
+Attach metadata (reason, source_event_id, expires_at)
+Enforce issuance rules (max amount, reason validation)
+Emit CreditIssued on every entry
+
+Prohibitions (must not):
+Never compute or update user balance directly
+Never apply credits to invoices
+Never expire or clean entries
+Never issue credits without valid trigger signal
+
+Wiring:
+Input: CreditRequestIssued / ProrationApplied / ReferralCredit signals
+Output: CreditIssued (ledger_entry_id, amount, reason)
+Signals: LedgerEntryCreated (entry_id, user_id, amount)
+
+
+Organ 2: Balance Computation & Query Engine
+
+Mandate (may / must do):
+Compute real-time available balance (sum non-expired positive entries minus consumed)
+Separate pending (unconfirmed) vs available credits
+Filter expired credits (expires_at < now)
+Provide balance snapshot with breakdown (by reason/source)
+Emit BalanceUpdated on ledger change
+
+Prohibitions (must not):
+Never create or modify ledger entries
+Never apply credits or offsets
+Never expire entries (read-only computation)
+Never expose negative balances (clamp at 0)
+
+Wiring:
+Input: LedgerEntryCreated signals
+Output: BalanceUpdated (user_id, available_balance, pending_balance)
+Signals: BalanceQueryResult (for UI/checkout)
+
+
+Organ 3: Credit Application & Offset Processor
+
+Mandate (may / must do):
+Apply available credits to invoice/checkout (reduce amount_due)
+Consume credits (create negative ledger entry)
+Enforce rules: partial/full usage, priority (oldest first or highest value)
+Prevent over-application (balance ≥ 0)
+Emit CreditApplied on successful offset
+
+Prohibitions (must not):
+Never issue new credits
+Never compute balance (read from Organ 2)
+Never expire credits
+Never allow negative balance
+
+Wiring:
+Input: InvoiceCreated / Checkout attempt + BalanceQueryResult
+Output: CreditApplied (user_id, amount_used, invoice_id)
+Signals: OffsetApplied (invoice_id, credit_amount)
+
+
+Organ 4: Expiration & Rollover Manager
+
+Mandate (may / must do):
+Mark expired credits (expires_at < now) as unavailable in balance computation
+Soft-delete or archive expired entries
+Apply rollover rules (if non-expiring credits exist)
+Emit CreditExpired on expiration events
+Periodic cleanup job for expired ledger rows
+
+Prohibitions (must not):
+Never create or consume credits
+Never modify existing ledger entries (append-only)
+Never override expiration dates
+Never allow expired credits in balance
+
+Wiring:
+Input: LedgerEntryCreated (with expires_at)
+Output: CreditExpired (entry_id, user_id, timestamp)
+Signals: ExpirationSweepCompleted
+
+
+Organ 5: Audit & Integration Signaling
+
+Mandate (may / must do):
+Maintain immutable audit trail for all ledger events
+Emit signals for issuance, consumption, expiration, application
+Provide ledger history query (for UI/audit/support)
+Integrate with notifications (credit received/spent)
+Log all credit-related decisions
+
+Prohibitions (must not):
+Never modify ledger or balance
+Never issue or apply credits
+Never compute expiration or balance
+Never expose sensitive ledger details
+
+Wiring:
+Input: All ledger events from other organs
+Output: CreditLedgerEvent (event_type, entry_id)
+Signals: CreditNotificationQueued (user_id, event_type)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Issuance & Ledger EntryOrgan 2: Balance ComputationOrgan 3: Application & OffsetOrgan 4: Expiration & RolloverOrgan 5: Audit & IntegrationA: Issuance & Ledger EntryXXB: Balance ComputationXXXXC: Application & OffsetXXD: Expiration & RolloverXXE: Audit & SignalingX
+This completes STEP 2. Organs are tightly scoped: Issuance owns entry creation, Balance owns computation, Application owns consumption, Expiration owns cleanup, Audit owns signaling — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀3.8sFastPlease continue with step 3 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Credits & Ledger Manager machine to reinforce append-only ledger integrity, deterministic balance computation, issuance trigger validation, application atomicity, expiration enforcement, and clean-room separation from subscription recurrence, order fulfillment, delivery scheduling, billing execution, and direct Stripe transactions.
+Per-Organ Mandates & Prohibitions
+Organ 1: Credit Issuance & Ledger Entry Creator
+MANDATE (must / may do):
+
+Create positive ledger entry on valid issuance trigger (delivery failure, proration, referral, goodwill, early cancel).
+Create negative ledger entry on credit consumption/offset during payment.
+Attach mandatory metadata: amount, reason_code, source_event_id (order_id/invoice_id), issued_at, expires_at (if applicable), reference_id.
+Validate issuance rules before entry: amount > 0, reason valid, no duplicate issuance for same event.
+Emit CreditIssued on successful entry creation.
+Support reversal entry (negative amount) only on explicit refund trigger.
+
+PROHIBITIONS (must not):
+
+Never compute or update user balance (read-only from Organ 2).
+Never apply credits to invoices or reduce amount_due.
+Never expire or archive entries (defer to Organ 4).
+Never issue credits without valid trigger signal from upstream machine.
+Never allow negative issuance amounts (use negative entry for consumption).
+Never bypass metadata requirements (reason, source_event_id mandatory).
+
+Organ 2: Balance Computation & Query Engine
+MANDATE (must / may do):
+
+Compute real-time available balance: sum of non-expired positive entries minus consumed entries.
+Separate pending (unconfirmed issuance) vs available credits.
+Filter expired credits (expires_at < now) automatically in computation.
+Provide balance breakdown by reason/source/expiration status.
+Emit BalanceUpdated after every ledger entry creation.
+Support balance query with audit trail (history of entries).
+
+PROHIBITIONS (must not):
+
+Never create, modify, or delete ledger entries.
+Never apply credits or offsets (read-only computation).
+Never allow negative balance in computation (clamp at 0 for UI).
+Never expose expired credits as available.
+Never persist computed balance (always dynamic sum).
+Never bypass expiration filtering in balance queries.
+
+Organ 3: Credit Application & Offset Processor
+MANDATE (must / may do):
+
+Apply available credits to invoice/checkout amount_due (reduce by min(balance, due)).
+Create negative ledger entry for consumed amount on successful offset.
+Enforce application rules: oldest-first or highest-value-first priority, partial usage allowed.
+Prevent over-application (balance ≥ 0 after offset).
+Emit CreditApplied on successful offset.
+Support partial offset when balance < amount_due.
+
+PROHIBITIONS (must not):
+
+Never issue new credits or positive ledger entries.
+Never compute balance (read from Organ 2).
+Never expire credits or manage expiration.
+Never allow negative balance after offset.
+Never apply credits without InvoiceCreated or checkout context.
+Never bypass consumption logging (negative entry required).
+
+Organ 4: Expiration & Rollover Manager
+MANDATE (must / may do):
+
+Mark credits as expired in balance computation when expires_at < now.
+Soft-delete or archive expired ledger entries (optional cleanup).
+Apply rollover rules for non-expiring credits (referral credits).
+Emit CreditExpired for each expired entry.
+Run periodic expiration sweep job to flag/archive old entries.
+Provide expired balance view for audit/UI.
+
+PROHIBITIONS (must not):
+
+Never create or consume credits.
+Never modify existing ledger entries (append-only).
+Never override or extend expiration dates.
+Never include expired credits in available balance.
+Never allow rollover for expiring credits unless explicitly configured.
+Never bypass expiration in balance queries.
+
+Organ 5: Audit & Integration Signaling
+MANDATE (must / may do):
+
+Maintain immutable audit trail for all ledger events (issuance, consumption, expiration).
+Emit signals for issuance, consumption, expiration, application.
+Provide full ledger history query (for user dashboard, support, audit).
+Integrate with notifications (“credit received”, “credit used”).
+Log all credit-related decisions with outcome and metadata.
+Support credit ledger reconciliation (sum vs computed balance).
+
+PROHIBITIONS (must not):
+
+Never modify ledger entries or balances.
+Never issue or apply credits.
+Never compute expiration or balance.
+Never expose sensitive ledger details (internal notes) to subscriber UI.
+Never suppress signaling on ledger events.
+Never allow ledger tampering (append-only enforced).
+
+GLOBAL MANDATES (entire machine):
+
+All ledger entries must be append-only — no updates or deletes (immutable history).
+Balance must always be computed dynamically as sum of valid entries (no stored balance column).
+Every credit issuance/consumption must have a valid source_event_id and reason_code.
+Expiration must be enforced in all balance computations (no expired credits usable).
+Every credit event must generate audit_events entry with before/after balance snapshot.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor ledger schemas/code — only pattern-derived implementations.
+No runtime override of issuance rules, expiration enforcement, or application priority.
+No silent credit creation or consumption — all events logged and signaled.
+No exposure of ledger internal details (issuance reason notes) to subscriber UI.
+No mixing of credit ledger with subscription recurrence, order status, or payment state.
+
+This completes STEP 3. Constitutional boundaries for the Credits & Ledger Manager are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀4sFastPlease continue with step 4 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: ledger entries are append-only and immutable, balance computation is pure (no side effects), application is atomic, expiration is deterministic, and all state changes produce defined signals without external side effects.
+Per-Organ States, Operations, Signals
+Organ 1: Credit Issuance & Ledger Entry Creator
+STATES:
+
+Idle
+Invariant: No issuance in progress.
+Issuing
+Invariant: Trigger received; entry being created.
+Issued
+Invariant: Ledger entry appended; metadata complete.
+IssuanceFailed
+Invariant: Validation failed; no entry created.
+
+OPERATIONS:
+
+issueCredit(trigger_type, amount, reason_code, source_event_id, expires_at, user_id)
+Inputs: trigger_type ('failure'|'proration'|'referral'|'goodwill'), amount (>0), reason_code, source_event_id, expires_at (optional), user_id
+Pre: Valid trigger signal; amount positive; reason valid
+Post: Appends positive ledger entry; emits CreditIssued.
+recordConsumption(user_id, amount, reference_id)
+Inputs: user_id, amount (>0), reference_id (invoice_id/order_id)
+Pre: Sufficient balance (checked via Organ 2)
+Post: Appends negative ledger entry; emits ConsumptionRecorded.
+
+SIGNALS:
+
+Output: CreditIssued (entry_id, user_id, amount, reason_code, timestamp)
+Output: ConsumptionRecorded (entry_id, user_id, amount, reference_id, timestamp)
+
+Organ 2: Balance Computation & Query Engine
+STATES:
+
+Fresh
+Invariant: Balance up-to-date with latest ledger entries.
+Stale (transient)
+Invariant: Ledger changed but balance not yet recomputed.
+NegativeBlocked
+Invariant: Computed balance clamped at 0.
+
+OPERATIONS:
+
+computeAvailableBalance(user_id)
+Inputs: user_id
+Outputs: { available: number, pending: number, expired: number }
+Pre: None
+Post: Sums non-expired positive entries minus consumed; filters expires_at < now; clamps at 0; emits BalanceComputed.
+getLedgerHistory(user_id, limit, offset)
+Inputs: user_id, limit, offset
+Outputs: array of ledger entries (paginated)
+Pre: User authenticated
+Post: Returns chronological entries with metadata.
+
+SIGNALS:
+
+Output: BalanceComputed (user_id, available, pending, expired, timestamp)
+
+Organ 3: Credit Application & Offset Processor
+STATES:
+
+Idle
+Invariant: No application in progress.
+Applying
+Invariant: Offset requested; balance check passed.
+Applied
+Invariant: Negative entry created; amount reduced.
+Rejected
+Invariant: Insufficient balance or invalid request.
+
+OPERATIONS:
+
+applyCreditToInvoice(user_id, invoice_id, amount_due)
+Inputs: user_id, invoice_id, amount_due
+Pre: InvoiceCreated received; balance ≥ 0
+Post: Computes offset = min(balance, amount_due); creates negative entry; returns applied_amount; emits CreditApplied.
+rejectApplication(user_id, invoice_id, reason)
+Inputs: user_id, invoice_id, reason
+Pre: Balance < amount_due or invalid
+Post: Emits ApplicationRejected.
+
+SIGNALS:
+
+Output: CreditApplied (user_id, invoice_id, applied_amount, timestamp)
+Output: ApplicationRejected (user_id, invoice_id, reason, timestamp)
+
+Organ 4: Expiration & Rollover Manager
+STATES:
+
+Active
+Invariant: Credit not expired.
+Expired
+Invariant: expires_at < now; excluded from balance.
+RolledOver
+Invariant: Non-expiring credit persisted.
+
+OPERATIONS:
+
+expireCredits(user_id)
+Inputs: user_id
+Pre: Periodic sweep
+Post: Flags expired entries (soft-delete or status='expired'); emits CreditExpired for each.
+applyRolloverRules(user_id)
+Inputs: user_id
+Pre: Expiration sweep
+Post: Preserves non-expiring credits; emits RolloverApplied.
+
+SIGNALS:
+
+Output: CreditExpired (entry_id, user_id, amount, timestamp)
+Output: RolloverApplied (user_id, preserved_amount, timestamp)
+
+Organ 5: Audit & Integration Signaling
+STATES:
+
+Idle
+Invariant: No pending audit or signal.
+Auditing
+Invariant: Ledger event being logged.
+Signaling
+Invariant: Signal queued for downstream.
+
+OPERATIONS:
+
+logLedgerEvent(entry_id, event_type)
+Inputs: entry_id, event_type
+Pre: Ledger entry created
+Post: Appends audit entry with full metadata; emits LedgerEventLogged.
+queueNotification(user_id, event_type)
+Inputs: user_id, event_type
+Pre: Credit event occurred
+Post: Queues notification (“Credit received/used”); emits NotificationQueued.
+
+SIGNALS:
+
+Output: LedgerEventLogged (entry_id, event_type, timestamp)
+Output: NotificationQueued (user_id, event_type, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀3.8sFastPlease continue with step 5 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve append-only ledger integrity, balance computation correctness, issuance validation, application atomicity, expiration enforcement, and no silent credit creation or consumption. All failures must be logged to audit_events with severity, never result in negative balances, duplicate issuance, unlogged consumption, or unhandled expirations, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Duplicate Issuance Attempt
+Trigger: Same source_event_id (e.g., duplicate failure signal) attempts credit issuance.
+Effect: Risk of double credit for same event.
+Handling: Idempotency check on source_event_id → skip if already issued; emit DuplicateIssuanceSkipped; log original vs duplicate timestamp.
+Insufficient Balance on Application
+Trigger: Credit application attempted but available balance < requested offset.
+Effect: Offset rejected; invoice not reduced.
+Handling: Reject application; emit ApplicationRejected; log current balance + requested amount; fallback to full payment.
+Ledger Append Failure (DB Constraint)
+Trigger: Ledger insert fails (constraint violation, network error).
+Effect: Credit not recorded; balance inconsistent.
+Handling: Retry up to 3× with backoff; if persistent → dead-letter + manual flag; emit LedgerAppendFailed; critical log.
+Expiration Computation Drift
+Trigger: Expired credits incorrectly included/excluded in balance.
+Effect: Overstated/understated balance.
+Handling: Periodic sweep validation → force recompute; emit ExpirationDriftDetected; log affected entries.
+Invalid Issuance Trigger
+Trigger: Issuance signal with invalid amount (≤0), missing reason, or duplicate source_event_id.
+Effect: Issuance blocked.
+Handling: Pre-validation rejection; emit IssuanceRejected; log validation details.
+Negative Entry Without Corresponding Application
+Trigger: Bug attempts negative entry without valid offset context.
+Effect: Balance artificially reduced.
+Handling: Enforce pre-condition (valid invoice/checkout context); reject; emit InvalidConsumptionAttempted; critical log.
+Orphaned Credit Entry
+Trigger: Issuance succeeds but no corresponding consumption or expiration.
+Effect: Stale credits accumulate.
+Handling: Periodic orphan sweep (unreferenced old credits) → flag for manual review; emit OrphanCreditDetected.
+Concurrent Balance Read/Write Conflict
+Trigger: Balance query + ledger append in parallel.
+Effect: Stale balance returned.
+Handling: Optimistic concurrency → reject stale writes; emit ConflictDetected; force recompute on next query.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Credit Issuance & Ledger Entry Creator
+
+Halt if duplicate issuance detected for same source_event_id.
+Halt on repeated invalid trigger attempts (>10 in 60s).
+
+Organ 2: Balance Computation & Query Engine
+
+Halt if computed balance < 0 without negative entries (computation bug).
+Halt on ledger query failure (DB timeout/corruption).
+
+Organ 3: Credit Application & Offset Processor
+
+Halt if negative entry created but balance not reduced (integrity violation).
+Halt on repeated application rejections (>5 in short period).
+
+Organ 4: Expiration & Rollover Manager
+
+Halt if expired credits included in balance (computation drift).
+Halt on repeated sweep failures.
+
+Organ 5: Audit & Integration Signaling
+
+Halt if ledger event logging fails persistently.
+Halt on signal emission failure to downstream (Notifications/Credits).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Idempotency & Retry on Append Failure
+Applies to: transient DB errors during issuance/consumption.
+Mechanism: Exponential backoff retry (max 5); dead-letter after max; log retries.
+Periodic Ledger Reconciliation & Orphan Sweep
+Applies to: orphaned credits, expired inclusion drift.
+Mechanism: Cron job scans ledger → validate sum vs computed balance → flag orphans → auto-archive expired; emit ReconciliationCompleted.
+Optimistic Concurrency Rejection
+Applies to: concurrent issuance/application.
+Mechanism: version column + WHERE version = expected → reject stale; emit ConflictDetected; force recompute balance.
+Manual Credit Reconciliation Queue
+Applies to: issuance failure, duplicate attempt, orphaned credits.
+Mechanism: Admin console view of flagged ledger events; one-click issuance/correction; all actions audited with justification.
+Critical Integrity Halt
+Applies to: negative balance without consumption, duplicate issuance persisted, expired credits applied.
+Mechanism: Emit CriticalHalt → pause new issuance/application; force ledger recompute; notify ops; rollback recent changes; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, user_id, entry_id, source_event_id, and error_details. No failure is allowed to cause negative balances, duplicate credits, unlogged consumption, or unhandled expirations.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of credit ledger integrity and balance correctness.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀7.4sFastPlease continue with step 6 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (user_id, entry_id, timestamp, source_event_id), and route only through defined channels to maintain append-only integrity, balance consistency, and separation of concerns.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+CreditIssued
+Schema: { entry_id: uuid, user_id: uuid, amount: number (>0), reason_code: string, source_event_id: string, expires_at?: timestamptz, timestamp: iso8601 }
+Invariant: Emitted once per positive ledger entry; amount positive.
+ConsumptionRecorded
+Schema: { entry_id: uuid, user_id: uuid, amount: number (>0), reference_id: string (invoice/order), timestamp: iso8601 }
+Invariant: Emitted once per negative ledger entry; amount positive.
+BalanceUpdated
+Schema: { user_id: uuid, available: number, pending: number, expired: number, timestamp: iso8601 }
+Invariant: Emitted after every ledger entry; available ≥ 0.
+CreditApplied
+Schema: { user_id: uuid, invoice_id: string, applied_amount: number, timestamp: iso8601 }
+Invariant: applied_amount ≤ previous available balance.
+ApplicationRejected
+Schema: { user_id: uuid, invoice_id: string, reason: string, timestamp: iso8601 }
+Invariant: Reason from predefined codes (e.g., 'insufficient_balance').
+CreditExpired
+Schema: { entry_id: uuid, user_id: uuid, amount: number, timestamp: iso8601 }
+Invariant: Emitted once per expired entry during sweep.
+LedgerEventLogged
+Schema: { entry_id: uuid, event_type: string ('issued'|'consumed'|'expired'), timestamp: iso8601 }
+Invariant: Emitted for every ledger event.
+NotificationQueued
+Schema: { user_id: uuid, event_type: string ('credit_received'|'credit_used'), timestamp: iso8601 }
+Invariant: Emitted on meaningful credit events.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Credit Issuance & Ledger Entry Creator) → Organ 2 (Balance Computation): CreditIssued / ConsumptionRecorded
+Organ 1 → Organ 5 (Audit & Integration): CreditIssued / ConsumptionRecorded
+Organ 1 → downstream (Notifications): CreditIssued
+Organ 2 (Balance Computation & Query Engine) → Organ 3 (Application & Offset): BalanceComputed (for application check)
+Organ 2 → Organ 5: BalanceUpdated
+Organ 2 → downstream (UI / Checkout): BalanceQueryResult
+Organ 3 (Credit Application & Offset Processor) → Organ 1: ConsumptionRecorded (negative entry)
+Organ 3 → Organ 2: ConsumptionRecorded (triggers balance recompute)
+Organ 3 → Organ 5: ConsumptionRecorded
+Organ 3 → downstream (Billing): CreditApplied
+Organ 4 (Expiration & Rollover Manager) → Organ 2: CreditExpired (triggers balance recompute)
+Organ 4 → Organ 5: CreditExpired
+Organ 5 (Audit & Integration Signaling) → downstream (Notifications): NotificationQueued
+Organ 5 → downstream (Analytics): LedgerEventLogged
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Upstream Triggers: Failure/Proration/Referral] ──► [Organ 1: Credit Issuance & Ledger Entry Creator]
+                                                     │
+                                                     ├─► CreditIssued / ConsumptionRecorded ──► [Organ 2: Balance Computation]
+                                                     │   └─► Organ 5 (Audit) + Notifications
+
+[Invoice / Checkout Attempt] ──► [Organ 3: Credit Application & Offset Processor]
+                                                     │
+                                                     ├─► BalanceComputed request ──► Organ 2
+                                                     │
+                                                     └─► ConsumptionRecorded ──► Organ 1 (negative entry)
+                                                         └─► Organ 2 (recompute) + Organ 5
+
+[Ledger Entry Events] ──► [Organ 5: Audit & Integration Signaling]
+                                                     │
+                                                     └─► LedgerEventLogged + NotificationQueued ──► Analytics / Notifications
+
+[Periodic Sweep] ──► [Organ 4: Expiration & Rollover Manager]
+                                                     │
+                                                     └─► CreditExpired ──► Organ 2 (recompute) + Organ 5
+Critical Paths (must never break):
+
+Issuance trigger → CreditIssued → ledger entry → BalanceUpdated → balance reflects new credit
+Invoice/checkout → balance query → CreditApplied → ConsumptionRecorded → negative entry → balance reduced
+Expiration sweep → CreditExpired → balance recomputed → expired credits excluded
+Duplicate issuance trigger → skipped → no double credit
+Application with insufficient balance → rejected → no negative entry
+
+Global Wiring Invariants:
+
+All ledger-mutating signals originate from valid upstream triggers or confirmed application only.
+BalanceUpdated acts as the heartbeat for UI/checkout visibility.
+No organ directly modifies another organ’s internal state — only through signals or shared ledger record (append-only; write guarded by validation/atomicity).
+Signals include user_id + entry_id + source_event_id for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with upstream (Delivery, Billing, Subscription, Referral) and downstream (Notifications, Analytics, UI/Checkout) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀7.3sFastPlease continue with step 7 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every credit issuance, ledger entry creation, balance computation, credit application/offset, expiration event, rollover action, audit logging, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full credit lifecycle replay, issuance/consumption traceability, balance consistency, expiration enforcement, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every ledger entry (issuance or consumption) must produce an audit_events entry containing:
+actor_id (user_id or system), action (issue_credit|consume_credit|expire_credit), target (entry_id + user_id), before_balance_snapshot (JSONB previous computed balance), after_balance_snapshot (JSONB new balance), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related entry_id / source_event_id.
+All failures / rejections (duplicate issuance, insufficient balance, invalid trigger) must include: error_code, input_hash, failure_details (duplicate event_id, balance shortfall, invalid reason), user_ip_hash.
+Ledger table must be immutable (append-only; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Credit Issuance & Ledger Entry Creator
+
+Credit issuance: audit_events + entry_id + amount + reason_code + source_event_id + expires_at + CreditIssued.
+Consumption recording: audit_events + entry_id + amount + reference_id + ConsumptionRecorded.
+Duplicate issuance attempt: audit_events + DuplicateIssuanceSkipped + original entry_id.
+
+Organ 2: Balance Computation & Query Engine
+
+Balance computation: audit_events + user_id + available/pending/expired amounts + BalanceComputed (on demand or after entry).
+Balance query: observability log (BalanceQueryResult) with user_id + returned values + execution_time_ms.
+Computation drift: audit_events + ExpirationDriftDetected + recompute action.
+
+Organ 3: Credit Application & Offset Processor
+
+Application success: audit_events + applied_amount + invoice_id + CreditApplied.
+Application rejection: audit_events + reason + ApplicationRejected.
+Over-application attempt: audit_events + attempted amount + current balance + rejection details.
+
+Organ 4: Expiration & Rollover Manager
+
+Expiration sweep: audit_events + sweep_run_id + list of expired entry_ids + CreditExpired (per entry).
+Rollover application: audit_events + preserved_amount + RolloverApplied.
+Sweep failure: audit_events + ExpirationSweepFailed + error details.
+
+Organ 5: Audit & Integration Signaling
+
+Ledger event logging: audit_events + entry_id + event_type + LedgerEventLogged.
+Notification queuing: audit_events + user_id + event_type + NotificationQueued.
+Signal delivery failure: audit_events + signal_name + delivery_failed details.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+Ledger table is strictly append-only — no updates or deletes to existing entries (trigger enforced).
+Computed available balance never negative without corresponding negative entries (computation integrity).
+Every positive entry has valid source_event_id and reason_code (no orphaned issuance).
+Every negative entry has valid reference_id (invoice/order) and corresponding CreditApplied signal.
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+Expired credits (expires_at < now) are never included in available balance.
+No duplicate ledger entries for same source_event_id (idempotency enforced).
+Every CreditIssued / ConsumptionRecorded has corresponding audit_events entry with before/after balance snapshot.
+Rollover credits (non-expiring) are preserved across sweeps; expiring credits are excluded.
+Every credit event (issue/consume/expire) has corresponding LedgerEventLogged signal.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Credit Lifecycle Replay
+
+Issuance trigger → CreditIssued → ledger entry → BalanceUpdated → application → ConsumptionRecorded → balance reduced.
+Evidence: Full audit_events trace + ledger snapshots + signals.
+Pass if: All events audited; balance reflects issuance/consumption; no duplicates.
+
+Gate 2: Issuance & Idempotency Integrity
+
+Duplicate issuance trigger → skipped → DuplicateIssuanceSkipped.
+Invalid issuance (negative amount) → rejected → IssuanceRejected.
+Evidence: audit_events issuance entries + idempotency check + rejection logs.
+Pass if: No duplicates processed; invalid attempts blocked.
+
+Gate 3: Application & Offset Enforcement
+
+Application with sufficient balance → CreditApplied + negative entry.
+Insufficient balance → rejected → ApplicationRejected.
+Evidence: CreditApplied + ConsumptionRecorded + balance before/after.
+Pass if: Offsets correct; no negative balance; rejections audited.
+
+Gate 4: Expiration & Sweep Integrity
+
+Expiration sweep → expired credits excluded → CreditExpired emitted.
+Rollover preserved → non-expiring credits remain in balance.
+Evidence: CreditExpired logs + balance recompute + sweep completion.
+Pass if: Expiration enforced; rollover correct; no drift.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM credits_ledger WHERE amount < 0 AND reference_id IS NULL → 0
+SELECT COUNT() FROM credits_ledger GROUP BY source_event_id HAVING COUNT() > 1 → 0 (duplicates)
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+Check no expired credits included in active balance queries.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid issuance + application + expiration sweep → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + balance consistency.
+Pass if: No duplicate issuance; balances correct under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify ledger immutability, balance correctness, issuance/consumption traceability, and expiration enforcement.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀4.1sFastPlease continue with step 8 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, append-only ledger integrity, issuance/consumption traceability, balance computation accuracy, application/offset atomicity, expiration enforcement, rollover correctness, failure resilience, concurrent event handling, and adversarial resilience for the Credits & Ledger Manager machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, duplicates, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Credit Issuance & Ledger Entry Creation
+
+Delivery failure trigger → CreditIssued → positive ledger entry appended with amount, reason, source_event_id, expires_at.
+Proration adjustment → positive credit entry + metadata correct.
+Referral credit → entry created, no expiration (or configured rollover).
+Duplicate issuance attempt (same source_event_id) → skipped → DuplicateIssuanceSkipped logged.
+Invalid issuance (amount ≤ 0 or missing reason) → rejected → IssuanceRejected logged.
+
+Category B: Balance Computation & Visibility
+
+After issuance → computeAvailableBalance → available includes new credit, pending/expired correctly separated.
+After consumption → balance reduced by applied amount; oldest-first consumption verified.
+Expired credit → excluded from available balance; still visible in history.
+Negative consumption attempt (over-application) → clamped at 0; no negative balance.
+Rapid ledger entries → balance recomputed correctly after each entry.
+
+Category C: Credit Application & Offset Processor
+
+InvoiceCreated → apply credit → CreditApplied emitted, amount_due reduced, negative entry created.
+Insufficient balance → application rejected → ApplicationRejected logged, no negative entry.
+Partial offset (balance < amount_due) → partial applied, remaining paid normally.
+Multiple applications in one checkout → oldest credits consumed first (or configured priority).
+Concurrent application attempts → one succeeds, other rejected if insufficient.
+
+Category D: Expiration & Rollover Management
+
+Expiration sweep → expired credits excluded from balance → CreditExpired emitted.
+Non-expiring credit (referral) → preserved across sweeps → RolloverApplied logged.
+Attempt to use expired credit → rejected → ApplicationRejected with expiration reason.
+Sweep on large ledger → performance acceptable, no missed expirations.
+Manual override of expiration (admin) → audited + balance recomputed.
+
+Category E: Audit & Integration Signaling
+
+Every issuance/consumption → LedgerEventLogged + audit entry with before/after balance snapshot.
+Credit event → NotificationQueued (credit received/used).
+Balance query → returns correct values + history paginated.
+Signal delivery failure → logged + retry attempted.
+Ledger reconciliation → sum matches computed balance.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass duplicate issuance triggers (same failure event retried) → all skipped after first, DuplicateIssuanceSkipped logged, no double credit.
+Concurrent issuance + application (failure credit + checkout) → atomicity preserved, balance correct, no race corruption.
+Negative consumption injection (malicious attempt) → rejected, InvalidConsumptionAttempted logged.
+Expiration drift (credits not expired correctly) → sweep validation detects → ExpirationDriftDetected + recompute.
+Orphaned credit flood (unreferenced credits accumulate) → sweep flags → OrphanCreditDetected + manual queue.
+Rapid balance queries during entries → returns consistent values, no stale reads.
+Application with forged balance (client tampering) → server-side recompute rejects, ApplicationRejected.
+Ledger append spam (rapid issuance attempts) → rate-limited or throttled, no DB overload, integrity preserved.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Credit Lifecycle Replay
+
+Issuance trigger → CreditIssued → ledger entry → BalanceUpdated → application → ConsumptionRecorded → balance reduced.
+Evidence: Full audit_events trace + ledger snapshots + signals.
+Pass if: All events audited; balance reflects issuance/consumption; no duplicates.
+
+Gate 2: Issuance & Idempotency Integrity
+
+Duplicate issuance → skipped; invalid issuance → rejected.
+Evidence: DuplicateIssuanceSkipped + IssuanceRejected logs.
+Pass if: No duplicates processed; invalid attempts blocked.
+
+Gate 3: Application & Offset Enforcement
+
+Sufficient balance → CreditApplied + negative entry.
+Insufficient → rejected → ApplicationRejected.
+Evidence: CreditApplied + ConsumptionRecorded + balance before/after.
+Pass if: Offsets correct; no negative balance; rejections audited.
+
+Gate 4: Expiration & Sweep Integrity
+
+Expiration sweep → expired excluded → CreditExpired emitted.
+Rollover preserved → balance correct.
+Evidence: CreditExpired logs + balance recompute + sweep completion.
+Pass if: Expiration enforced; rollover correct; no drift.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (append-only, no duplicates, no expired in balance).
+
+Gate 6: Load & Temporal Consistency
+
+Rapid issuance + application + sweep → verify atomicity, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + balance consistency.
+Pass if: No duplicate issuance; balances correct under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀8.3sFastPlease continue with step 9 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching ledger append-only nature, balance computation purity, issuance validation rules, application/offset atomicity, or expiration enforcement) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent issuance/application, correct balance computation edge cases (e.g., timezone-aware expiration), harden against malformed issuance triggers, add missing audit logging on duplicate attempts or expiration drift, add Prometheus metrics (credit issuance rate, consumption rate, balance query latency, expiration sweep success rate).
+Preconditions: Must not alter any mandate, prohibition, state transition, operation signature, signal schema, wiring, invariant, append-only rule, balance computation logic, or expiration enforcement from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional credit reason_code (e.g., “loyalty_bonus”), introduce optional credit type (“non-expiring” vs “expiring”) with corresponding expiration handling, add new balance visibility field (e.g., “pending_expiration_amount”), extend application priority with one new rule (e.g., “highest value first” toggle).
+Preconditions: New reason_codes/types must be optional, have zero impact on existing issuance validation, balance computation, application atomicity, or signal schemas. Must not relax any constraint (e.g., cannot allow negative issuance, cannot bypass expiration). Full re-run of Gates 1–6 required, including all invariant assertions. New types/rules must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, add new notification queue library patch, add new index on credits_ledger for faster balance queries.
+Preconditions: Must maintain identical behavior for all existing issuance, consumption, balance computation, expiration, and signaling flows (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_ip_hash on consumption, source_machine on issuance), add slow-balance-query alert threshold, increase expiration sweep frequency logging.
+Preconditions: Purely additive — no change to core logic, append-only enforcement, balance computation, application rules, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to append-only ledger enforcement, balance computation purity (dynamic sum), issuance validation rules, application/offset atomicity, or expiration enforcement.
+Relaxation of any constraint (e.g., allowing negative issuance, permitting duplicate entries, bypassing expiration in balance).
+Introduction of post-consumption modifications without audit trail.
+Any change that would require downstream machines (Billing & Payment Processor, Notifications, Checkout) to adapt their signal consumption or credit interpretation.
+Any change to expiration or rollover rules that could allow permanent stale credits or incorrect balances.
+Any in-place migration that could corrupt ledger history, orphan entries, or allow invalid balances.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing from append-only to mutable ledger, relaxing expiration enforcement).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track10-credits-ledger-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, credits_ledger history preserved forever (immutable).
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Billing & Payment Processor, Notifications, and Checkout (same CreditIssued, ConsumptionRecorded, CreditApplied, CreditExpired signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative application priority in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent invalid ledger entries / balance inconsistencies.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (negative balance without consumption, duplicate issuance, expired credits applied).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected ledger corruption or mass unhandled issuance/consumption.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass duplicate issuance, negative balances, or expired credits applied detected.
+Evidence of ledger tampering or orphaned entries accumulation.
+Action: Immediate pause of new issuance/application on affected users, rollback to last valid version, force ledger recompute + sweep, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving append-only integrity, balance computation purity, issuance/consumption traceability, application atomicity, and expiration enforcement while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 10. 🚀4.2sFastPlease continue with step 10 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Credits & Ledger Manager machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 10 — Credits & Ledger Manager (credits_ledger, refunds/credits issuance):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in append-only ledger integrity, deterministic balance computation, issuance validation, application atomicity, expiration enforcement, and separation from subscription recurrence, order fulfillment, delivery scheduling, and billing execution (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent negative balances, duplicate issuance, unlogged consumption, or unhandled expirations allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, races, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Credits & Ledger Manager machine for the Real Empanada subscription system.
+All implementations — whether in Supabase credits_ledger table logic, issuance validation guards, balance computation functions, application/offset processors, expiration sweep jobs, or audit/signaling flows — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new credit issuance and application on affected users,
+rollback to the last valid ratified version,
+full ledger recompute + expiration sweep,
+forensic audit of audit_events lineage,
+forced re-authentication of affected user/admin sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Billing & Payment Processor, Checkout, Notifications) may consume only the defined output signals (CreditIssued, ConsumptionRecorded, CreditApplied, CreditExpired, BalanceUpdated) and the published balance/ledger read interfaces; they must never reach into transient issuance/application state, bypass append-only rules, or assume mutable credit balances post-entry.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 10 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 11 (e.g., Notification & Reminder Engine, Support & Issue Resolution, Referral & Promotion Engine, Admin & Ops Console, Analytics & Metrics Collector, or another remaining machine)
+Switch to the parallel UX Harvest series (e.g., starting with the credits/wallet dashboard UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–10
+Move toward implementation planning: Supabase credits_ledger schema sketch, issuance/consumption transaction pseudocode, or balance computation function outline based on the ten ratified machines
+
+The credit ledger & adjustment organ is now fully locked and constitutionally secure. Ready for your next direction. 🚀4.2sFastPlease continue with step 11 of 11 for Track 10 Credits & Ledger Manager (credits_ledger, refunds/credits issuance)TITAN HARVEST TRACK 10: Credits & Ledger Manager (credits_ledger, refunds/credits issuance)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (append-only ledger append flows, issuance validation sequences, dynamic balance summation with expiration filter, offset/consumption atomicity, expiration sweep logic, audit event emission) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/medusa
+Superpowers used: Refund/credit note ledger patterns, balance tracking, issuance on triggers
+Metacode patterns (pseudo-functions):
+
+recordCreditEntry(userId, amount, reason, sourceEvent, expiresAt) → validate amount > 0 and reason valid → append ledger row → return entryId → emit issued
+consumeCredit(userId, amount, referenceId) → check available balance >= amount → append negative entry → return consumed_amount → emit consumed
+getCurrentBalance(userId) → sum ledger where expires_at > now and type='credit' minus sum type='debit' → clamp >= 0 → emit computed
+
+Donor 2: saleor/saleor
+Superpowers used: Gift card/credit ledger, expiration, issuance triggers, balance computation
+Metacode patterns:
+
+issueCreditOnTrigger(triggerType, amount, userId, metadata) → if trigger valid → create ledger entry with expires_at → emit issued
+applyCreditToPayment(paymentId, userId) → compute available → offset = min(available, due) → create negative entry → emit applied
+expireCredits(userId) → select entries where expires_at < now → mark inactive or archive → emit expired
+
+Donor 3: vendure-ecommerce/vendure
+Superpowers used: Promotion/credit adjustments, ledger for order offsets
+Metacode patterns:
+
+createAdjustmentEntry(orderId, amount, reason) → append ledger negative for offset → update order total → emit consumed
+calculateAvailableCredit(userId) → sum active entries (non-expired) minus consumed → return balance → emit updated
+
+Donor 4: supabase-community/supabase-commerce (credit forks)
+Superpowers used: Postgres credit ledger + refund flows, append-only
+Metacode patterns:
+
+trigger_on_credit_issuance() → AFTER insert positive → update balance view or emit updated
+validateAndIssueCredit(triggerData) → check trigger valid → insert ledger row → emit issued
+
+Donor 5: open-saas-sh/open-saas (or similar Supabase SaaS with credits)
+Superpowers used: Referral credits + goodwill ledger, expiration rules
+Metacode patterns:
+
+sweepExpiredCredits() → periodic → select expired → mark archived or delete soft → emit expired per entry
+applyCreditAtCheckout(cartTotal, userId) → compute offset → if offset > 0 → create negative entry → return new total → emit applied
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Credit Issuance Triggers & Ledger Entry Creation
+
+recordCreditEntry() validation + append (Donor 1)
+validateAndIssueCredit() trigger check + insert (Donor 4)
+
+Cluster B: Balance Computation & Visibility Rules
+
+getCurrentBalance() sum non-expired minus consumed (Donor 1, 3)
+calculateAvailableCredit() active sum (Donor 3)
+
+Cluster C: Credit Application & Offset Mechanics
+
+applyCreditToPayment() min(available, due) + negative entry (Donor 2)
+applyCreditAtCheckout() offset + new total (Donor 5)
+
+Cluster D: Expiration & Rollover Management
+
+expireCredits() sweep + mark/archive (Donor 2)
+sweepExpiredCredits() periodic cleanup + emit (Donor 5)
+
+Cluster E: Audit & Integration Signaling
+
+Emit on every append / computation / application (Donor 1, 3, 5)
+Audit trail via before/after snapshots implied
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Updating existing ledger entries instead of append-only (mutable history violation).
+Storing computed balance instead of dynamic sum (stale balance risk).
+Issuing credits without source_event_id validation (orphan/duplication risk).
+Allowing negative balance via over-consumption (no clamp).
+No expiration filter in balance queries (stale credits usable).
+Silent consumption without negative entry (untraceable usage).
+No audit logging on issuance/consumption (untraceable changes).
+Infinite expiration sweep loop or missed expirations (no cleanup).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 10 — Credits & Ledger Manager is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 10 ratified, the internal credit economy and adjustment layer is now constitutionally complete.
+Next possible directions:
+
+Begin TRACK 11 (e.g., Notification & Reminder Engine, Support & Issue Resolution, Referral & Promotion Engine, Admin & Ops Console, Analytics & Metrics Collector, or the final remaining machine from the original inventory)
+Switch to the parallel UX Harvest series (e.g., credits/wallet dashboard, balance display, transaction history UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–10
+Move toward implementation planning: Supabase credits_ledger schema outline, issuance/consumption transaction pseudocode, or balance computation view/function sketch based on the ten ratified machines
+
+Let me know how you would like to proceed — the goodwill & adjustment layer is now extremely robustly defined.

@@ -1,0 +1,1269 @@
+TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+System to Ratify: TRACK 8 — Delivery & Order Manager (Owns the per-delivery operational state for each subscription cycle. This machine creates and progresses order records tied to each subscription delivery (one order per delivery cycle), tracks delivery status through stages (pending → prepared → out_for_delivery → delivered → failed), handles skipped deliveries (user skip or auto-skip on hold), locked deliveries (post-cutoff), manages exceptions (failed delivery → credit issuance), coordinates with packaging/pickup loops, and emits signals to notifications, credits ledger, and analytics. It receives signals from Subscription Orchestrator (cycle advance, status change) and Slot Scheduler (reservation confirmation), but never owns subscription recurrence, box contents, or slot capacity — only the fulfillment outcome of each individual delivery.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only abstract patterns for order lifecycle, delivery status progression, skip/lock handling, exception workflows, credit trigger coordination, and fulfillment signaling from OSS donors — never copy schemas, status enums, or workflow code verbatim.
+Donor-First Superpower Extraction: Prioritize donors with strong order/delivery/fulfillment state machines, status progression, skip/hold logic, exception handling, and integration with billing/credits in commerce/subscription/delivery contexts.
+Organ Metaphor: This is the “fulfillment execution organ” — inputs: subscription cycle advance + box selection + slot confirmation; outputs: delivery status progression + exception signals + credit triggers.
+Mechanical Purity: Delivery status transitions are deterministic and auditable; skips are irreversible within cycle; locked orders are read-only; no silent status changes or unlogged exceptions.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to per-delivery order lifecycle, status progression (pending → shipped → delivered), skip/hold/lock mechanics, exception handling (failed delivery → credit), fulfillment signaling, and integration with subscription/billing in a Supabase/Postgres + Next.js commerce/delivery context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Order/delivery state machine with clear progression stages
+Skip/hold/lock handling for deliveries or orders
+Exception workflows (failed delivery, return, credit issuance)
+Fulfillment status signaling to notifications/billing
+Per-cycle order creation tied to subscription
+
+Explicitly Allowed Donor Families:
+
+Headless commerce platforms with fulfillment/order modules (Medusa, Saleor, Vendure)
+Open-source delivery/logistics/meal-kit backends
+Supabase/Postgres e-commerce/delivery starters with order status
+OSS subscription boxes with delivery tracking
+MIT/Apache Next.js commerce templates with fulfillment flows
+Stripe-integrated commerce systems with order lifecycle
+
+Explicitly Forbidden Donors:
+
+Proprietary delivery platforms (DoorDash, Uber Eats, SkipTheDishes internals)
+Pure subscription state without delivery/fulfillment
+Non-commerce order systems (CRM tickets, task managers)
+Repos without visible status progression or exception logic
+Any donor focused only on checkout without post-purchase fulfillment
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to delivery/order status progression.
+
+medusajs/medusa (MIT)
+Why it matters: Full fulfillment + order status lifecycle.
+Superpowers: Order status progression (pending → shipped → delivered), fulfillment holds, exception handling, credit issuance.
+vendure-ecommerce/vendure (MIT)
+Why it matters: Robust order + fulfillment state machine.
+Superpowers: Per-order status flow, cancellation/skip, fulfillment exceptions, credit/refund coordination.
+saleor/saleor (BSD-3-Clause)
+Why it matters: Order + fulfillment + return/credit workflows.
+Superpowers: Order status transitions, fulfillment tracking, exception → credit issuance.
+supabase-community/supabase-commerce (forks with fulfillment)
+Why it matters: Postgres order + delivery status patterns.
+Superpowers: Order lifecycle triggers, status progression, skip handling.
+medusajs/nextjs-starter-medusa (frontend + backend)
+Why it matters: Order tracking + fulfillment UI + backend.
+Superpowers: Status visualization, exception reporting, credit flow.
+open-saas-sh/open-saas (or similar Supabase SaaS with orders)
+Why it matters: Subscription order + fulfillment integration.
+Superpowers: Cycle-based order creation, status sync, skip/credit.
+blitz-js/blitz (examples with e-commerce fulfillment)
+Why it matters: Prisma + Next.js order lifecycle.
+Superpowers: Order status machine, exception handling.
+strapi/strapi (with e-commerce/fulfillment plugins)
+Why it matters: Headless order + delivery tracking.
+Superpowers: Custom status stages, exception workflows.
+directus/directus (with commerce extensions)
+Why it matters: Instant API on order/delivery data.
+Superpowers: Status relations, fulfillment queries.
+supabase/supabase/examples (e-commerce + order tracking forks)
+Why it matters: Postgres patterns for order status + fulfillment.
+Superpowers: Trigger-based status update, skip/credit signals.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Per-Delivery Order Creation & Lifecycle
+
+Order creation per subscription cycle
+Status progression (pending → prepared → out → delivered)
+Tie to box + slot confirmation
+
+Cluster B: Skip / Lock / Hold Mechanics
+
+User/admin skip of delivery
+Post-cutoff lock of order
+Hold on paused subscription
+
+Cluster C: Exception & Failure Handling
+
+Failed delivery (undeliverable, damaged)
+Credit issuance trigger
+Refund/proration coordination
+
+Cluster D: Fulfillment Status Signaling
+
+Real-time status to notifications/UI
+Delivered confirmation → cycle advance trigger
+Exception signals to credits ledger
+
+Cluster E: Integration & Cycle Alignment
+
+Sync with subscription cycle advance
+Lock alignment with menu cutoff
+Order closeout on delivery complete
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorOrder Creation & LifecycleSkip/Lock/HoldException & FailureFulfillment SignalingIntegration & Cycle Alignmentmedusajs/medusaXXXXXvendure-ecommerce/vendureXXXXXsaleor/saleorXXXXXsupabase-commerce forksXXXXmedusajs/nextjs-starterXXXopen-saas / similarXXXXblitz-js e-commerceXXstrapi e-commerce pluginsXXXdirectus commerceXXsupabase/examplesXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only — no proprietary fulfillment logic copied.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀6.4sFastPlease continue with step 2 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic status progression, no overlap, and clean separation of concerns. This machine is the “fulfillment execution” stage — it takes subscription cycle advance + box selection + slot confirmation and produces per-delivery order & status truth, but never owns subscription recurrence, box contents, slot capacity, or billing.
+1. SUPERPOWER CLUSTERS (consolidated into 5 clusters from Step 1)
+Cluster A: Per-Cycle Order Creation & Lifecycle
+
+One order per subscription delivery cycle
+Order creation tied to cycle advance + box + slot
+Order status progression (pending → prepared → out → delivered → failed)
+
+Cluster B: Skip / Lock / Hold Mechanics
+
+User-initiated skip of delivery cycle
+Post-cutoff / locked order status
+Hold on paused subscription or failed payment
+
+Cluster C: Exception & Failure Handling
+
+Failed delivery (undeliverable, damaged, missing)
+Return / credit issuance trigger
+Refund/proration coordination with billing
+
+Cluster D: Fulfillment Status Signaling
+
+Real-time status updates to notifications / UI / analytics
+Delivered confirmation → cycle closeout signal
+Exception signals to credits ledger / support
+
+Cluster E: Integration & Cycle Alignment
+
+Sync with subscription cycle advance
+Lock alignment with menu cutoff
+Order closeout on delivery complete or skip
+
+2. PROPOSED ORGANS (5 organs – one per cluster for clean boundaries)
+Organ 1: Order Creation & Lifecycle Manager
+
+Mandate (may / must do):
+Create one order record per subscription cycle advance (tied to delivery date, box snapshot, slot)
+Set initial status='pending'
+Progress order through stages: pending → prepared → out_for_delivery → delivered → failed
+Enforce progression rules (e.g., cannot mark delivered before out_for_delivery)
+Emit OrderStatusChanged on every transition
+
+Prohibitions (must not):
+Never create subscriptions or manage recurrence
+Never handle box selection or slot reservation
+Never compute cycle dates or next delivery
+Never issue credits directly (trigger only)
+
+Wiring:
+Input: CycleAdvanced + BoxFull + Slot confirmation
+Output: OrderCreated (order_id, subscription_id, delivery_date)
+Signals: OrderStatusChanged (order_id, old_status, new_status)
+
+
+Organ 2: Skip / Lock / Hold Handler
+
+Mandate (may / must do):
+Apply user-initiated skip (pre-cutoff) → status='skipped'
+Lock order post-cutoff (no changes to box/slot)
+Hold order on paused subscription or payment failure
+Release hold on resume / payment recovery
+Emit SkipApplied / LockApplied / HoldApplied
+
+Prohibitions (must not):
+Never allow skip after cutoff
+Never skip without user confirmation (pre-cutoff only)
+Never bypass lock for admin edits
+Never hold without subscription pause/failure signal
+
+Wiring:
+Input: Skip request + CycleAdvanced + SubscriptionPaused
+Output: SkipApplied / LockApplied / HoldApplied
+Signals: OrderSkipped (order_id, reason)
+
+
+Organ 3: Exception & Failure Processor
+
+Mandate (may / must do):
+Detect failed delivery (e.g., undeliverable, damaged)
+Trigger credit issuance or refund coordination
+Mark order status='failed' or 'returned'
+Log exception details (photo, reason, resolution)
+Emit ExceptionTriggered on failure
+
+Prohibitions (must not):
+Never issue credits directly (coordinate via Credits Ledger)
+Never change subscription status
+Never auto-resolve failures without audit
+Never bypass failure logging
+
+Wiring:
+Input: Delivery failure report (from ops/UI)
+Output: ExceptionTriggered (order_id, failure_type)
+Signals: CreditRequestIssued (order_id, amount)
+
+
+Organ 4: Fulfillment Status Broadcaster
+
+Mandate (may / must do):
+Broadcast real-time order status to notifications / UI / analytics
+Trigger subscriber notifications (out for delivery, delivered)
+Provide order status query API (for dashboard)
+Emit OrderStatusChanged to downstream
+
+Prohibitions (must not):
+Never modify order status or cycle
+Never create orders or handle skips
+Never cache status beyond short TTL
+Never expose internal ops notes to subscriber
+
+Wiring:
+Input: OrderStatusChanged from Organ 1
+Output: OrderStatusChanged (broadcast)
+Signals: DeliveryNotificationQueued (order_id, status)
+
+
+Organ 5: Cycle Closeout & Integration Coordinator
+
+Mandate (may / must do):
+Close out order on delivered / skipped / failed
+Trigger cycle closeout signal to subscription machine
+Align with subscription cycle advance
+Coordinate post-delivery actions (feedback prompt, credit if failed)
+Emit CycleCloseoutCompleted
+
+Prohibitions (must not):
+Never advance subscription cycle
+Never modify box or slot data
+Never handle billing or credits directly
+Never close out incomplete orders
+
+Wiring:
+Input: OrderStatusChanged (delivered/skipped/failed)
+Output: CycleCloseoutCompleted (order_id, subscription_id)
+Signals: PostDeliveryActionTriggered (order_id, action_type)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Order Creation & LifecycleOrgan 2: Skip/Lock/Hold HandlerOrgan 3: Exception & Failure ProcessorOrgan 4: Fulfillment Status BroadcasterOrgan 5: Cycle Closeout & IntegrationA: Per-Cycle Order CreationXXB: Skip / Lock / Hold MechanicsXC: Exception & Failure HandlingXXD: Fulfillment Status SignalingXE: Integration & Cycle AlignmentX
+This completes STEP 2. Organs are tightly scoped: Order Creation owns lifecycle, Skip/Lock owns preclusion, Exception owns failures, Broadcaster owns signaling, Closeout owns integration — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ constitutional rules). Chain continues. 🚀3.7sFastPlease continue with step 3 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Establish the precise, constitutionally binding rules for each organ defined in Step 2. For every organ: enumerate mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Delivery & Order Manager machine to enforce deterministic status progression, skip/lock irreversibility within cycle, exception auditability, signaling reliability, cycle closeout integrity, and clean-room separation from subscription recurrence, box contents, slot capacity, and billing.
+Per-Organ Mandates & Prohibitions
+Organ 1: Order Creation & Lifecycle Manager
+MANDATE (must / may do):
+
+Create exactly one order record per subscription cycle advance, linking to subscription_id, delivery_date, box snapshot (frozen selections), slot reservation.
+Set initial status='pending' on creation.
+Progress order through deterministic stages: pending → prepared (kitchen ready) → out_for_delivery (manifested) → delivered (confirmed) → failed (exception).
+Enforce progression rules (e.g., cannot mark out_for_delivery before prepared; cannot mark delivered without ops confirmation).
+Update order status atomically with timestamp and actor (ops/user/system).
+Emit OrderStatusChanged on every transition.
+Log all status changes with reason code and evidence (e.g., photo for failed).
+
+PROHIBITIONS (must not):
+
+Never create multiple orders for the same cycle or subscription.
+Never modify box contents or slot after order creation.
+Never progress status backward (e.g., delivered → out_for_delivery).
+Never skip status stages (must follow linear path).
+Never mark delivered without confirmation signal.
+Never close order without final status (delivered/failed/skipped).
+
+Organ 2: Skip / Lock / Hold Handler
+MANDATE (must / may do):
+
+Apply user-initiated skip request (pre-cutoff only) → set order status='skipped' + reason='user_skip'.
+Lock order post-cutoff → status='locked'; prevent any edits to box/slot.
+Place hold on order for paused subscription or payment failure → status='on_hold'.
+Release hold on resume / payment recovery → revert to previous status.
+Emit SkipApplied / LockApplied / HoldApplied / HoldReleased.
+Prevent skip after cutoff (reject request).
+
+PROHIBITIONS (must not):
+
+Never allow skip after cutoff or order lock.
+Never skip without user confirmation or audit trail.
+Never unlock post-cutoff orders.
+Never hold without subscription pause/failure signal.
+Never release hold without corresponding trigger.
+Never skip locked or already-skipped orders.
+
+Organ 3: Exception & Failure Processor
+MANDATE (must / may do):
+
+Detect and log delivery failures (undeliverable, damaged, missing, wrong address).
+Mark order status='failed' or 'returned' with reason code + evidence (photo, notes).
+Trigger credit issuance or refund coordination (signal to Credits Ledger).
+Support return pickup loop (if reusable packaging).
+Emit ExceptionTriggered with failure details.
+Log resolution (credit issued, replacement sent).
+
+PROHIBITIONS (must not):
+
+Never auto-resolve failures without ops/admin confirmation.
+Never change subscription status or cycle.
+Never issue credits directly (coordinate only).
+Never bypass exception logging or audit trail.
+Never mark failed without evidence attachment.
+Never allow failed order to progress to delivered.
+
+Organ 4: Fulfillment Status Broadcaster
+MANDATE (must / may do):
+
+Broadcast real-time order status changes to Notification Engine / subscriber UI / analytics.
+Trigger specific notifications (e.g., “Out for delivery”, “Delivered”, “Failed – credit issued”).
+Provide order status query interface (for dashboard, support).
+Emit OrderStatusChanged to downstream systems.
+Support status history read (for audit/UI).
+Log all broadcast events for observability.
+
+PROHIBITIONS (must not):
+
+Never modify order status or cycle data.
+Never create orders or handle skips/exceptions.
+Never cache status beyond short TTL (must reflect latest).
+Never expose internal ops notes or photos to subscriber.
+Never broadcast unconfirmed status changes.
+Never suppress notifications for critical statuses.
+
+Organ 5: Cycle Closeout & Integration Coordinator
+MANDATE (must / may do):
+
+Detect final order status (delivered / skipped / failed) → trigger cycle closeout.
+Emit CycleCloseoutCompleted to Subscription Orchestrator.
+Coordinate post-delivery actions (request feedback, trigger next cycle prep).
+Align closeout with subscription cycle end.
+Handle failed delivery credit issuance coordination.
+Log closeout reason and evidence.
+
+PROHIBITIONS (must not):
+
+Never advance subscription cycle or compute next dates.
+Never modify box contents, slot, or subscription state.
+Never handle billing or credits directly.
+Never close out incomplete/pending orders.
+Never bypass closeout logging.
+Never emit closeout without final status.
+
+GLOBAL MANDATES (entire machine):
+
+All order status changes, skips, exceptions, and closeouts must generate audit_events entry with actor_id, action, order_id, subscription_id, before/after status, payload_hash.
+Order status progression must be strictly linear and irreversible (no backward moves).
+Every exception must trigger a credit signal (no unhandled failures).
+Cycle closeout must occur exactly once per order (delivered/skipped/failed).
+All operations must respect current subscription cycle and menu window cutoff.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor schemas/code — only pattern-derived implementations.
+No runtime override of status progression or skip/lock rules.
+No silent failures — all rejections/errors/exceptions logged and signaled.
+No exposure of internal fulfillment details (packaging, driver notes) to subscribers.
+No mixing of order status with subscription recurrence or box contents.
+
+This completes STEP 3. Constitutional boundaries for the Delivery & Order Manager are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀5.5sFastPlease continue with step 4 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: status transitions are strictly linear and irreversible, skips/locks are cycle-bound, exceptions trigger defined actions, and all state changes are verifiable and produce signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Order Creation & Lifecycle Manager
+STATES:
+
+Pending
+Invariant: order created; status='pending'; no fulfillment actions started; pre-preparation.
+Prepared
+Invariant: kitchen/ops confirmed ready; status='prepared'; no delivery dispatch yet.
+OutForDelivery
+Invariant: manifested to driver; status='out_for_delivery'; tracking active.
+Delivered
+Invariant: delivery confirmed (ops/user); status='delivered'; cycle complete.
+Failed
+Invariant: delivery exception (undeliverable/damaged); status='failed'; credit trigger sent.
+Skipped
+Invariant: user/admin skip applied; status='skipped'; no fulfillment attempted.
+
+OPERATIONS:
+
+createOrder(subscription_id, cycle_number, delivery_date, box_snapshot, slot_id)
+Inputs: subscription_id, cycle_number, delivery_date, frozen box selections, slot reservation
+Pre: CycleAdvanced received; box complete; slot held
+Post: Inserts order row; status='pending'; emits OrderCreated.
+advanceToPrepared(order_id, ops_confirmation)
+Inputs: order_id, ops_confirmation (e.g., manifest ready)
+Pre: status='pending'
+Post: Sets status='prepared'; emits OrderStatusChanged.
+advanceToOutForDelivery(order_id, driver_id)
+Inputs: order_id, driver_id
+Pre: status='prepared'
+Post: Sets status='out_for_delivery'; emits OrderStatusChanged.
+confirmDelivered(order_id, confirmation_type, evidence)
+Inputs: order_id, confirmation_type (ops/user/photo), evidence
+Pre: status='out_for_delivery'
+Post: Sets status='delivered'; emits OrderStatusChanged + CycleCloseoutCompleted.
+markFailed(order_id, failure_reason, evidence)
+Inputs: order_id, failure_reason, evidence (photo/notes)
+Pre: status='out_for_delivery' or earlier
+Post: Sets status='failed'; emits OrderStatusChanged + ExceptionTriggered.
+
+SIGNALS:
+
+Output: OrderCreated (order_id, subscription_id, delivery_date, timestamp)
+Output: OrderStatusChanged (order_id, old_status, new_status, timestamp)
+Output: CycleCloseoutCompleted (order_id, subscription_id, final_status, timestamp)
+
+Organ 2: Skip / Lock / Hold Handler
+STATES:
+
+Open
+Invariant: order editable; pre-cutoff.
+Locked
+Invariant: post-cutoff; no edits to box/slot.
+Skipped
+Invariant: status='skipped'; irreversible within cycle.
+OnHold
+Invariant: paused subscription or payment issue; no fulfillment.
+
+OPERATIONS:
+
+applySkip(order_id, reason)
+Inputs: order_id, reason ('user_skip'/'admin')
+Pre: status='pending' or 'prepared'; pre-cutoff
+Post: Sets status='skipped'; releases slot hold; emits SkipApplied.
+applyLock(order_id)
+Inputs: order_id
+Pre: cutoff_timestamp passed
+Post: Locks box/slot edits; emits LockApplied.
+applyHold(order_id, reason)
+Inputs: order_id, reason ('paused'/'payment_failed')
+Pre: SubscriptionPaused or payment failed
+Post: Sets status='on_hold'; emits HoldApplied.
+releaseHold(order_id)
+Inputs: order_id
+Pre: status='on_hold'; resume/payment recovered
+Post: Reverts to previous status; emits HoldReleased.
+
+SIGNALS:
+
+Output: SkipApplied (order_id, reason, timestamp)
+Output: LockApplied (order_id, timestamp)
+Output: HoldApplied (order_id, reason, timestamp)
+Output: HoldReleased (order_id, reason, timestamp)
+
+Organ 3: Exception & Failure Processor
+STATES:
+
+Normal
+Invariant: No exception active.
+Failed
+Invariant: status='failed'; exception logged.
+Returned
+Invariant: reusable packaging return requested.
+
+OPERATIONS:
+
+reportFailure(order_id, failure_type, evidence)
+Inputs: order_id, failure_type ('undeliverable'/'damaged'/'missing'), evidence
+Pre: status='out_for_delivery' or earlier
+Post: Sets status='failed'; triggers credit signal; emits ExceptionTriggered.
+requestReturn(order_id, packaging_id)
+Inputs: order_id, packaging_id
+Pre: status='failed' or 'delivered'
+Post: Creates return task; emits ReturnRequested.
+
+SIGNALS:
+
+Output: ExceptionTriggered (order_id, failure_type, timestamp)
+Output: ReturnRequested (order_id, packaging_id, timestamp)
+Output: CreditRequestIssued (order_id, amount_estimate, timestamp)
+
+Organ 4: Fulfillment Status Broadcaster
+STATES:
+
+Idle
+Invariant: No pending broadcast.
+Broadcasting
+Invariant: Status change queued for notification.
+Delivered
+Invariant: Final status reached.
+
+OPERATIONS:
+
+broadcastStatus(order_id, status)
+Inputs: order_id, status
+Pre: Status changed
+Post: Queues notification (e.g., “Out for delivery”); emits OrderStatusChanged broadcast.
+queryOrderStatus(order_id)
+Inputs: order_id
+Outputs: current status + history
+Pre: Order exists
+Post: Returns latest state.
+
+SIGNALS:
+
+Output: OrderStatusChanged (order_id, status, timestamp)
+Output: DeliveryNotificationQueued (order_id, status, timestamp)
+
+Organ 5: Cycle Closeout & Integration Coordinator
+STATES:
+
+Open
+Invariant: order not finalized.
+CloseoutPending
+Invariant: final status reached; closeout in progress.
+Closed
+Invariant: cycle complete; signals emitted.
+
+OPERATIONS:
+
+closeoutOrder(order_id, final_status)
+Inputs: order_id, final_status ('delivered'/'skipped'/'failed')
+Pre: order in final status
+Post: Marks cycle complete; emits CycleCloseoutCompleted.
+triggerPostDeliveryActions(order_id)
+Inputs: order_id
+Pre: closeout complete
+Post: Queues feedback prompt, next cycle prep signal.
+
+SIGNALS:
+
+Output: CycleCloseoutCompleted (order_id, subscription_id, final_status, timestamp)
+Output: PostDeliveryActionTriggered (order_id, action_type, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain advances. 🚀6.1sFastPlease continue with step 5 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve order status linearity, skip/lock irreversibility, exception traceability, signaling reliability, and no silent progression or unlogged failures. All failures must be logged to audit_events with severity, never result in backward status moves, unhandled exceptions, or untriggered credits, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Invalid Status Transition Attempt
+Trigger: Attempt to move order backward (e.g., delivered → out_for_delivery) or skip stages.
+Effect: Transition blocked; status unchanged.
+Handling: Pre-condition validation → reject; emit InvalidTransitionAttempted; log current status + requested status + actor.
+Post-Lock Edit Attempt
+Trigger: Any change to box/slot after order locked (post-cutoff).
+Effect: Blocked at application or DB level.
+Handling: Immediate rejection; emit LockViolationAttempted; log actor + attempted change; critical severity.
+Orphaned Skip or Hold
+Trigger: Skip/hold applied but no corresponding release on cycle end or resume.
+Effect: Order stuck in skipped/on_hold state.
+Handling: Periodic sweep job detects orphans → auto-close + log; emit OrphanDetected; fallback to manual resolution.
+Failed Delivery Without Credit Trigger
+Trigger: Status='failed' but credit issuance signal not sent.
+Effect: User not compensated; trust violation.
+Handling: On status='failed' → enforce credit signal; if fails → dead-letter + alert ops; emit CreditTriggerFailed.
+Status Sync Lag / Drift
+Trigger: Ops marks delivered but notification/UI not updated (race or failure).
+Effect: Subscriber sees stale status.
+Handling: Retry broadcast up to 3×; if persistent → flag for reconciliation; emit StatusDriftDetected.
+Exception Evidence Missing
+Trigger: Mark failed without required evidence (photo/notes).
+Effect: Failure not auditable; credit disputed.
+Handling: Validate evidence pre-status change → reject if missing; emit EvidenceMissingViolation; block transition.
+Concurrent Status Change Conflict
+Trigger: Ops and user (e.g., skip) attempt simultaneous status updates.
+Effect: Race condition → potential overwrite.
+Handling: Optimistic lock (version) → reject stale; emit ConflictDetected; force reload latest status.
+Cycle Closeout Without Final Status
+Trigger: Attempt closeout on pending/prepared order.
+Effect: Premature cycle closeout → billing/credit inconsistency.
+Handling: Strict pre-condition → reject; emit CloseoutRejected; log reason.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Order Creation & Lifecycle Manager
+
+Halt if status transition succeeds but audit_events log fails (integrity violation).
+Halt on repeated backward transition attempts (>5 in 60s).
+
+Organ 2: Skip / Lock / Hold Handler
+
+Halt if skip applied post-cutoff detected (bypass).
+Halt on orphaned hold accumulation (> threshold in 24h).
+
+Organ 3: Exception & Failure Processor
+
+Halt if failed status set without evidence (audit failure).
+Halt on repeated credit trigger failures.
+
+Organ 4: Fulfillment Status Broadcaster
+
+Halt if broadcast fails persistently (>5 retries) after status change.
+Halt on status drift detected (local vs broadcast inconsistency).
+
+Organ 5: Cycle Closeout & Integration Coordinator
+
+Halt if closeout attempted without final status (pending/prepared).
+Halt on repeated closeout rejection failures.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Optimistic Lock Rejection & Reload
+Applies to: concurrent status changes, stale updates.
+Mechanism: version column + WHERE version = expected → reject stale → reload latest order state; emit ConflictDetected.
+Periodic Orphan & Stale Status Sweep
+Applies to: unreleased holds, skipped orders not closed, stale pending status.
+Mechanism: Cron job scans anomalies → auto-resolve (close skipped, release holds) + log; emit AutoResolved.
+Retry with Dead-Letter Queue
+Applies to: transient failures (credit trigger, broadcast).
+Mechanism: Exponential backoff retry (max 5); dead-letter after max; periodic reprocessing job.
+Manual Reconciliation Queue
+Applies to: status drift, missing evidence, repeated failures.
+Mechanism: Admin console view of flagged orders; one-click status sync / credit issuance; all actions audited with justification.
+Critical Integrity Halt
+Applies to: backward transition persisted, post-lock edit, unhandled failure.
+Mechanism: Emit CriticalHalt → pause status changes on affected order; force rollback to last valid state; notify ops; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, order_id, subscription_id, actor_id, and error_details. No failure is allowed to cause backward status moves, unlogged exceptions, or untriggered credits.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of fulfillment integrity and user trust.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀6.5sFastPlease continue with step 6 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (order_id, subscription_id, timestamp, actor_id), and route only through defined channels to maintain status linearity, exception traceability, and separation of concerns.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+OrderCreated
+Schema: { order_id: uuid, subscription_id: uuid, delivery_date: date, status: 'pending', timestamp: iso8601 }
+Invariant: Emitted exactly once per cycle; status='pending'.
+OrderStatusChanged
+Schema: { order_id: uuid, old_status: string, new_status: string, reason: string, timestamp: iso8601 }
+Invariant: old_status ≠ new_status; reason from predefined codes.
+SkipApplied
+Schema: { order_id: uuid, reason: string ('user_skip'|'admin'), timestamp: iso8601 }
+Invariant: status becomes 'skipped'; pre-cutoff only.
+LockApplied
+Schema: { order_id: uuid, cutoff_timestamp: timestamptz, timestamp: iso8601 }
+Invariant: Emitted when cutoff passed; edits blocked.
+HoldApplied / HoldReleased
+Schema: { order_id: uuid, reason: string ('paused'|'payment_failed'), timestamp: iso8601 }
+Invariant: status='on_hold' or reverted.
+ExceptionTriggered
+Schema: { order_id: uuid, failure_type: string, timestamp: iso8601 }
+Invariant: status='failed'; credit trigger follows.
+CycleCloseoutCompleted
+Schema: { order_id: uuid, subscription_id: uuid, final_status: string, timestamp: iso8601 }
+Invariant: Emitted only on final status (delivered/skipped/failed).
+CreditRequestIssued
+Schema: { order_id: uuid, amount_estimate: number, reason: string, timestamp: iso8601 }
+Invariant: Triggered on failure/return.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Order Creation & Lifecycle Manager) → all other organs: OrderCreated (initial broadcast)
+Organ 1 → downstream (Notifications, Analytics): OrderStatusChanged
+Organ 1 → Organ 5 (Cycle Closeout): OrderStatusChanged (delivered/skipped/failed)
+Organ 2 (Skip / Lock / Hold Handler) → Organ 1: SkipApplied / LockApplied / HoldApplied / HoldReleased (updates status)
+Organ 2 → downstream (Slot Scheduler): HoldReleased (capacity restore)
+Organ 2 → Organ 4 (Fulfillment Broadcaster): SkipApplied / LockApplied
+Organ 3 (Exception & Failure Processor) → Organ 1: ExceptionTriggered (sets failed status)
+Organ 3 → Organ 5: ExceptionTriggered (triggers closeout)
+Organ 3 → downstream (Credits Ledger): CreditRequestIssued
+Organ 4 (Fulfillment Status Broadcaster) → downstream (Notifications / UI / Analytics): OrderStatusChanged broadcast
+Organ 4 → Organ 5: OrderStatusChanged (final statuses)
+Organ 5 (Cycle Closeout & Integration Coordinator) → downstream (Subscription Orchestrator): CycleCloseoutCompleted
+Organ 5 → Organ 4: CycleCloseoutCompleted (final broadcast)
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Subscription Cycle Advance + Box + Slot] ──► [Organ 1: Order Creation & Lifecycle Manager]
+                                                │
+                                                ├─► OrderCreated ──► [Organ 2,3,4,5] (broadcast)
+                                                │
+                                                └─► OrderStatusChanged ──► Organ 4 + Downstream (Notifications/UI)
+
+[User Skip / Admin Action / Cutoff] ──► [Organ 2: Skip / Lock / Hold Handler]
+                                                │
+                                                ├─► SkipApplied / LockApplied / HoldApplied ──► Organ 1 (status update)
+                                                │
+                                                └─► HoldReleased ──► [Slot Scheduler] (capacity restore)
+
+[Ops Failure Report] ──► [Organ 3: Exception & Failure Processor]
+                                                │
+                                                ├─► ExceptionTriggered ──► Organ 1 (set failed)
+                                                │
+                                                └─► CreditRequestIssued ──► [Credits Ledger]
+
+[Organ 1 Status Changes] ──► [Organ 4: Fulfillment Status Broadcaster]
+                                                │
+                                                └─► OrderStatusChanged broadcast ──► Notifications / UI / Analytics
+
+[Final Status Reached] ──► [Organ 5: Cycle Closeout & Integration Coordinator]
+                                                │
+                                                └─► CycleCloseoutCompleted ──► [Subscription Orchestrator] + Organ 4
+Critical Paths (must never break):
+
+Cycle advance → OrderCreated → status='pending' → progression to delivered → CycleCloseoutCompleted
+Pre-cutoff skip request → SkipApplied → status='skipped' → closeout → slot release
+Delivery failure → ExceptionTriggered → status='failed' → CreditRequestIssued → closeout
+Post-cutoff edit attempt → LockApplied → blocked → LockViolationAttempted
+Hold on pause → HoldApplied → release on resume → HoldReleased
+
+Global Wiring Invariants:
+
+All status-mutating signals originate from authenticated ops/user actions or system triggers (cycle advance, skip, failure).
+OrderStatusChanged acts as the primary heartbeat for notifications, UI, and closeout.
+No organ directly modifies another organ’s internal state — only through signals or shared order record (write guarded by ownership/atomicity).
+Signals include order_id + subscription_id + status for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with Subscription Orchestrator (upstream), Slot Scheduler, Notifications, Credits Ledger, and Analytics (downstream) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀5.6sFastPlease continue with step 7 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every order creation, status transition, skip/lock/hold application, exception report, cycle closeout, broadcast event, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full order lifecycle replay, status linearity traceability, skip/lock auditability, exception credit linkage, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every order mutation (create, status change, skip/lock/hold, exception) must produce an audit_events entry containing:
+actor_id (user_id / ops_id / system), action (create|status_change|skip|lock|hold|exception), target (order_id + subscription_id), before_snapshot (JSONB previous state), after_snapshot (JSONB new state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related order_id / status / reason.
+All rejections / violations (invalid transition, post-lock edit, missing evidence) must include: error_code, input_hash, violation_details (current status, requested status, missing photo), user_ip_hash.
+Order status history table must be immutable (append-only; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Order Creation & Lifecycle Manager
+
+Order creation: audit_events + full initial row snapshot (subscription_id, delivery_date, box_snapshot_hash, slot_id).
+Every status transition: audit_events + before/after status + reason code + evidence reference (if applicable).
+Invalid transition attempt: audit_events + current status + requested status + InvalidTransitionAttempted.
+
+Organ 2: Skip / Lock / Hold Handler
+
+Skip application: audit_events + order_id + reason + pre/post status + SkipApplied.
+Lock application: audit_events + order_id + cutoff_timestamp + LockApplied.
+Hold/hold release: audit_events + order_id + reason + HoldApplied / HoldReleased.
+Post-lock edit attempt: audit_events + attempted change + LockViolationAttempted.
+
+Organ 3: Exception & Failure Processor
+
+Failure report: audit_events + order_id + failure_type + evidence_hash (photo/notes) + ExceptionTriggered.
+Credit request issuance: audit_events + order_id + amount_estimate + CreditRequestIssued.
+Missing evidence attempt: audit_events + rejection reason + EvidenceMissingViolation.
+
+Organ 4: Fulfillment Status Broadcaster
+
+Status broadcast: observability log (OrderStatusChanged broadcast) + queue_id + delivery_notification success/failure.
+Stale broadcast detection: audit_events + StatusDriftDetected + resolution action.
+
+Organ 5: Cycle Closeout & Integration Coordinator
+
+Cycle closeout: audit_events + order_id + final_status + CycleCloseoutCompleted.
+Post-delivery action trigger: audit_events + action_type (feedback/credit/next_prep) + PostDeliveryActionTriggered.
+Closeout rejection (incomplete order): audit_events + rejection reason + CloseoutRejected.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No order has status progression backward (e.g., delivered → prepared) — audit trail check.
+Every order with status='locked' has no changes after cutoff_timestamp (audit comparison).
+Every order with status='skipped' or 'failed' has a corresponding credit request signal (if applicable).
+All orders have exactly one final status (delivered/skipped/failed) per cycle.
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No incomplete/pending order has CycleCloseoutCompleted emitted.
+Every exception (failed) has evidence_hash present (photo/notes required).
+Every status change has corresponding audit_events entry with before/after snapshot.
+No order with status='on_hold' has active fulfillment progression.
+Every CycleCloseoutCompleted is preceded by a final OrderStatusChanged.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: End-to-End Order Lifecycle Replay
+
+Cycle advance → order create → pending → prepared → out → delivered → closeout.
+Verify: OrderCreated → OrderStatusChanged sequence → CycleCloseoutCompleted.
+Evidence: Full audit_events trace + status progression + snapshots.
+Pass if: All transitions audited; linear progression; closeout only on final status.
+
+Gate 2: Skip / Lock / Hold Enforcement
+
+Pre-cutoff skip → SkipApplied + status='skipped'.
+Post-cutoff edit → blocked + LockViolationAttempted.
+Pause hold → HoldApplied → resume → HoldReleased.
+Evidence: audit_events skip/lock/hold entries + status changes.
+Pass if: Skips pre-cutoff only; locks irreversible; holds released correctly.
+
+Gate 3: Exception & Credit Integrity
+
+Report failure → status='failed' + ExceptionTriggered + CreditRequestIssued.
+Attempt failure without evidence → rejected + EvidenceMissingViolation.
+Evidence: audit_events exception + credit request linkage.
+Pass if: All failures trigger credit; evidence required; no unlogged exceptions.
+
+Gate 4: Failure & Adversarial Coverage
+
+Trigger concurrent conflict, post-lock edit, missing evidence, orphaned skip.
+Verify: All failures logged, rejections enforced, auto-resolution on orphans.
+Evidence: ConflictDetected / LockViolationAttempted + sweep logs.
+Pass if: All failures handled; no silent progression or corruption.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM orders WHERE status='delivered' AND EXISTS (SELECT 1 FROM audit_events WHERE target=order_id AND action='status_change' AND created_at > delivery_date) → 0 (post-delivery changes)
+SELECT COUNT(*) FROM orders WHERE status='skipped' AND created_at > cutoff_timestamp → 0
+SELECT COUNT(*) FROM orders WHERE status='failed' AND evidence_hash IS NULL → 0
+Check payload_hash integrity on sample audit_events.
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Temporal & Load Consistency
+
+Simulate rapid status progression + concurrent skip/failure → verify atomicity, median latency <400ms, no deadlocks.
+Evidence: Timestamps + audit_events + status consistency.
+Pass if: No backward moves, no unhandled exceptions under load.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify order lifecycle linearity, skip/lock correctness, exception credit linkage, and fulfillment integrity.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀6.1sFastPlease continue with step 8 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, status progression linearity, skip/lock/halt enforcement, exception handling & credit linkage, fulfillment signaling reliability, cycle closeout integrity, failure resilience, concurrent update safety, and adversarial resilience for the Delivery & Order Manager machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, races, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Order Creation & Status Progression
+
+Cycle advance + box + slot → order created → status='pending' → OrderCreated emitted.
+Advance pending → prepared → out_for_delivery → delivered → verify linear progression, OrderStatusChanged sequence.
+Attempt backward transition (delivered → out) → rejected, InvalidTransitionAttempted logged.
+Mark out_for_delivery without prepared → blocked or skipped stage rejected.
+Rapid status progression (pending → delivered) → verify atomic updates, no intermediate drift.
+
+Category B: Skip / Lock / Hold Mechanics
+
+Pre-cutoff skip request → SkipApplied → status='skipped' → slot released.
+Post-cutoff edit attempt → blocked → LockViolationAttempted logged.
+Pause subscription → HoldApplied → status='on_hold' → resume → HoldReleased.
+Attempt skip on locked order → rejected.
+Orphaned hold (pause without resume) → sweep job detects → auto-release + log.
+
+Category C: Exception & Failure Handling
+
+Report failed delivery (damaged) → status='failed' → ExceptionTriggered → CreditRequestIssued.
+Attempt failure without evidence → rejected → EvidenceMissingViolation logged.
+Failed → return requested → ReturnRequested emitted.
+Multiple failures on same order → only one credit triggered, subsequent logged.
+Failed order closeout → CycleCloseoutCompleted with final_status='failed'.
+
+Category D: Fulfillment Status Broadcasting
+
+Status change to 'out_for_delivery' → notification queued → DeliveryNotificationQueued.
+Delivered → subscriber UI updated + feedback prompt triggered.
+Failed → credit notification + support ticket signal.
+Stale status attempt (UI vs DB) → reconciliation syncs → StatusDriftDetected resolved.
+High-volume status changes → broadcast reliable, no drop.
+
+Category E: Cycle Closeout & Integration
+
+Delivered order → CycleCloseoutCompleted → next cycle prep signal.
+Skipped order → closeout → slot release confirmed.
+Failed order → closeout + credit request logged.
+Attempt closeout on pending order → rejected → CloseoutRejected.
+Concurrent closeout + status change → atomicity preserved.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Concurrent status updates (ops marks delivered + user skips simultaneously) → one succeeds, other rejected, ConflictDetected logged.
+Post-lock edit injection (force box change after cutoff) → rejected, LockViolationAttempted + critical log.
+Orphaned skip/hold flood (100+ skipped orders not closed) → sweep job resolves, OrphanDetected + AutoResolved logged.
+Missing evidence failure report (status='failed' without photo) → blocked, EvidenceMissingViolation logged.
+Mass exception reports (simulate 200 failures in 10s) → rate-limited or queued, no duplicate credit triggers.
+Status drift attack (external change + missed broadcast) → reconciliation job syncs, StatusDriftDetected resolved.
+Invalid progression force (script sets delivered → pending) → server-side validation rejects, InvalidTransitionAttempted logged.
+Cycle closeout race (two closeout attempts on same order) → idempotent, only one succeeds, duplicate attempt logged.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Order Lifecycle
+
+Cycle advance → order create → pending → prepared → out → delivered → closeout.
+Evidence: Full audit_events trace + status progression + CycleCloseoutCompleted.
+Pass if: Linear status flow; closeout only on final status; signals correct.
+
+Gate 2: Skip / Lock / Hold Enforcement
+
+Pre/post-cutoff skip → only pre-cutoff succeeds; post-lock edit blocked.
+Pause hold → release on resume.
+Evidence: SkipApplied / LockViolationAttempted / HoldApplied / HoldReleased logs.
+Pass if: Skips pre-cutoff only; locks irreversible; holds released correctly.
+
+Gate 3: Exception & Credit Linkage
+
+Failure report → status='failed' + credit request + evidence present.
+Missing evidence → blocked.
+Evidence: ExceptionTriggered + CreditRequestIssued + audit linkage.
+Pass if: All failures trigger credit; evidence required; no unlogged exceptions.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–7 + concurrent race, orphaned hold.
+Evidence: ConflictDetected / LockViolationAttempted + sweep logs.
+Pass if: All failures handled; no silent progression or corruption.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no backward moves, no post-lock changes, no untriggered credits).
+
+Gate 6: Load & Temporal Performance
+
+200 concurrent status changes + skips/failures → verify atomicity, median latency <400ms, no deadlocks.
+Evidence: Timestamps + audit_events + status consistency.
+Pass if: No backward moves, no unhandled exceptions under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀3.3sFastPlease continue with step 9 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching order status progression linearity, skip/lock irreversibility, exception-to-credit linkage, fulfillment signaling reliability, or cycle closeout determinism) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in concurrent status updates, correct skip/lock edge cases (e.g., cutoff boundary), harden against missing evidence on failure reports, add missing audit logging on closeout rejections or orphaned skips, add Prometheus metrics (order completion rate, skip percentage, failure-to-credit conversion rate, status progression latency).
+Preconditions: Must not alter any mandate, prohibition, state transition rule, operation signature, signal schema, wiring, invariant, skip/lock enforcement, exception credit trigger, or closeout logic from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional order status ('in_transit_delayed' for tracking updates), introduce optional post-delivery feedback prompt variants (e.g., NPS score vs open text), add new exception type ('partial_delivery') with corresponding credit rule, extend closeout with one new action (e.g., “loyalty points award”).
+Preconditions: New statuses/actions must be optional, have zero impact on existing progression linearity, skip/lock rules, exception-to-credit linkage, or signal schemas. Must not relax any constraint (e.g., cannot allow backward transitions, cannot skip credit on failure). Full re-run of Gates 1–6 required, including all invariant assertions. New statuses/actions must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Supabase client patch/minor, add new notification queue library patch, add new index on orders for faster status queries.
+Preconditions: Must maintain identical behavior for all existing status progression, skip/lock, exception handling, signaling, and closeout flows (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., ops_user_id on status change, evidence_attachment_count on failure), add slow-closeout alert threshold, increase sweep job frequency logging for orphans.
+Preconditions: Purely additive — no change to core logic, status progression, skip/lock enforcement, exception handling, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to order status progression linearity, skip/lock irreversibility, exception-to-credit linkage, fulfillment signaling reliability, or cycle closeout determinism.
+Relaxation of any constraint (e.g., allowing backward status moves, permitting post-lock edits, skipping credit on failure).
+Introduction of post-closeout modifications without audit trail.
+Any change that would require downstream machines (Subscription Orchestrator, Notification Engine, Credits Ledger) to adapt their signal consumption or order interpretation.
+Any change to skip/lock timing rules or orphan sweep behavior that could allow permanent status lock or unhandled failures.
+Any in-place migration that could corrupt order history, orphan exceptions, or allow invalid closeouts.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., allowing non-linear status progression, relaxing skip irreversibility).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track8-delivery-order-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, order history and status audit trail preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Subscription Orchestrator, Notification Engine, and Credits Ledger (same OrderStatusChanged, CycleCloseoutCompleted, CreditRequestIssued signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative exception credit rule in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent invalid status progression / unhandled exceptions.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (backward status move, post-lock edit, untriggered credit on failure).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected order history corruption or mass unhandled exceptions.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass backward status moves, post-lock edits, or untriggered credits detected.
+Evidence of skip/lock bypass or cycle closeout corruption.
+Action: Immediate pause of new order progression on affected subscriptions, rollback to last valid version, force reconciliation run, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving order status linearity, skip/lock irreversibility, exception-to-credit linkage, fulfillment signaling reliability, and cycle closeout determinism while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 8. 🚀10.4sFastPlease continue with step 10 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Delivery & Order Manager machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 8 — Delivery & Order Manager (deliveries, orders, status progression, skipped/locked):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in strict status linearity, skip/lock irreversibility, exception traceability, and separation from subscription recurrence and box contents (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent backward moves, unhandled exceptions, or untriggered credits allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, races, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Delivery & Order Manager machine for the Real Empanada subscription system.
+All implementations — whether in Supabase order/delivery tables, status transition guards, skip/lock enforcement, exception processors, broadcast queues, or cycle closeout logic — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new order progression and status changes on affected subscriptions,
+rollback to the last valid ratified version,
+forensic audit of audit_events lineage,
+forced re-authentication of affected ops/user sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Subscription Orchestrator, Notification Engine, Credits & Ledger Manager, Analytics) may consume only the defined output signals (OrderCreated, OrderStatusChanged, CycleCloseoutCompleted, CreditRequestIssued) and the published order read interface; they must never reach into transient fulfillment state, bypass status linearity, or assume mutable order outcomes post-closeout.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 8 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 9 (e.g., Billing & Payment Processor, Credits & Ledger Manager, Notification & Reminder Engine, or another remaining machine)
+Start the corresponding UX Harvest track for order/delivery tracking UI (status timeline, skip button, failure report form)
+Request a consolidated summary / signal-flow overview across Tracks 1–8
+Move toward high-level implementation notes, Supabase orders/deliveries schema sketch, or status transition pseudocode based on the eight ratified machines
+
+The fulfillment execution organ is now fully locked and constitutionally secure. Ready for your next direction. 🚀6.2sFastPlease continue with step 11 of 11 for Track 8 Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)TITAN HARVEST TRACK 8: Delivery & Order Manager (deliveries, orders, status progression, skipped/locked)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (order creation flows, status progression guards, skip/lock enforcement checks, exception-to-credit trigger sequences, fulfillment broadcast queuing, cycle closeout coordination) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, enum values, or file structures from any donor. They serve only as reference idioms for original implementation in Supabase/Postgres + Next.js.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: medusajs/medusa
+Superpowers used: Order status progression, fulfillment holds, exception handling, credit issuance
+Metacode patterns (pseudo-functions):
+
+createOrderFromFulfillment(cycleId, deliveryDate, boxSnapshot) → insert order row → status='pending' → emit created
+transitionOrderStatus(orderId, newStatus, reason) → validate linear progression → update status → emit status_changed
+handleFulfillmentException(orderId, failureType, evidence) → set status='failed' → trigger credit request → emit exception_triggered
+
+Donor 2: vendure-ecommerce/vendure
+Superpowers used: Per-order status flow, cancellation/skip, fulfillment exceptions, credit/refund coordination
+Metacode patterns:
+
+applyOrderSkip(orderId, reason) → if pre-cutoff → set status='skipped' → release hold → emit skipped
+markOrderDelivered(orderId, confirmation) → validate previous status → set 'delivered' → trigger closeout → emit delivered
+processOrderFailure(orderId, type) → atomic update to 'failed' → coordinate credit → emit failure_processed
+
+Donor 3: saleor/saleor
+Superpowers used: Order + fulfillment + return/credit workflows
+Metacode patterns:
+
+lockOrderPostCutoff(orderId) → if cutoff passed → lock edits → emit locked
+closeOrderCycle(orderId, finalStatus) → if final_status valid → mark closed → emit closeout_completed
+requestCreditOnFailure(orderId, amount) → coordinate credit issuance → log linkage → emit credit_requested
+
+Donor 4: supabase-community/supabase-commerce (fulfillment forks)
+Superpowers used: Postgres order + delivery status patterns, trigger-based progression
+Metacode patterns:
+
+trigger_on_status_change() → AFTER status update → if 'delivered' or 'skipped' or 'failed' → trigger closeout → notify
+validateStatusTransition(oldStatus, newStatus) → check linear order → if invalid raise exception → log violation
+
+Donor 5: open-saas-sh/open-saas (or similar Supabase SaaS with orders)
+Superpowers used: Subscription order + fulfillment integration, skip/credit
+Metacode patterns:
+
+handleSkipRequest(orderId) → pre-cutoff check → set 'skipped' → emit skip_applied
+broadcastFulfillmentStatus(orderId, status) → queue notification → emit broadcasted
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Per-Cycle Order Creation & Lifecycle
+
+createOrderFromFulfillment() + status progression guard (Donor 1, 4)
+transitionOrderStatus() linear validation (Donor 1)
+
+Cluster B: Skip / Lock / Hold Mechanics
+
+applyOrderSkip() pre-cutoff enforcement (Donor 2)
+lockOrderPostCutoff() (Donor 3)
+
+Cluster C: Exception & Failure Handling
+
+handleFulfillmentException() → credit trigger (Donor 1)
+processOrderFailure() atomic + coordinate (Donor 2)
+
+Cluster D: Fulfillment Status Signaling
+
+broadcastFulfillmentStatus() queue + emit (Donor 5)
+Status change trigger → notify (Donor 4)
+
+Cluster E: Integration & Cycle Alignment
+
+closeOrderCycle() on final status → emit closeout (Donor 3)
+Post-delivery action trigger (Donor 1)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Allowing backward status transitions (e.g., delivered → pending) without guard.
+Permitting post-cutoff edits via missing lock enforcement.
+Skipping credit trigger on failure (unhandled exception).
+No audit trail on status changes (missing before/after snapshot).
+Silent closeout on incomplete orders (premature cycle end).
+Non-atomic status updates → race conditions → inconsistent state.
+No evidence requirement on failure → unauditable credits.
+Broadcasting stale status (no reconciliation on drift).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 8 — Delivery & Order Manager is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 8 ratified, the operational fulfillment layer is now constitutionally complete.
+Next possible directions:
+
+Begin TRACK 9 (e.g., Billing & Payment Processor, Credits & Ledger Manager, Notification & Reminder Engine, or another remaining machine from the original 18)
+Switch to the parallel UX Harvest series (e.g., starting with the order/delivery tracking dashboard UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–8
+Move toward implementation planning: Supabase orders/deliveries schema outline, status transition trigger pseudocode, or fulfillment broadcast queue sketch based on the eight ratified machines
+
+Let me know how you would like to proceed — the end-to-end subscription-to-delivery flywheel is now extremely robustly defined.

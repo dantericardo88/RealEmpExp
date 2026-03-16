@@ -1,0 +1,1256 @@
+TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+System to Ratify: TRACK 1 — Identity & Session Manager (Handles user authentication, session management, profile creation/sync, and role-based access control (RBAC) in a Next.js + Supabase + Stripe subscription system for Real Empanada. This machine enforces secure user identity, mirrors Supabase auth events to profiles table, applies basic roles (e.g., customer, admin, ops), and integrates with RLS for data protection. It must support email/password, OAuth providers, session persistence via cookies/JWT, and webhook-triggered profile updates without duplicating Supabase auth logic.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract architectural patterns, session sync idioms, RLS+claims patterns, and webhook handling from OSS donors only.
+Donor-First Superpower Extraction: Prioritize donors aligned with Next.js App Router, Supabase Auth + RLS, Stripe customer sync.
+Organ Metaphor: This is the "root organ" for identity—inputs: auth events/webhooks; outputs: authenticated session, user claims, profile record.
+Mechanical Purity: Deterministic session resolution, no runtime discretion on auth decisions.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to secure auth/session/RBAC in a Next.js + Supabase + Stripe stack. Focus on systems that handle Supabase Auth integration, session management in App Router, profile syncing on signup/login, custom claims/JWT augmentation for roles, Row Level Security (RLS) policy patterns, and Stripe customer ID linking on user creation.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Supabase Auth + Next.js SSR/App Router session handling
+Profile creation/sync via auth triggers/hooks
+RBAC via custom claims, roles table + RLS policies
+Stripe customer creation/sync on user signup
+Webhook ingestion for auth-related events (e.g., user update)
+
+Explicitly Allowed Donor Families:
+
+Vercel official samples (e.g., nextjs-subscription-payments and forks)
+Supabase official guides/repos/examples (auth hooks, RLS demos)
+Community Next.js + Supabase + Stripe SaaS starters/boilerplates
+Drizzle/Prisma-integrated Supabase auth + RBAC repos
+MIT/Apache-licensed Next.js SaaS templates with explicit RBAC
+
+Explicitly Forbidden Donors:
+
+Proprietary/closed-source UIs (e.g., direct from yumba.ca, Fresh Prep dashboards)
+Non-Next.js or non-Supabase stacks (e.g., Firebase, Clerk-only)
+Outdated (pre-App Router) templates without SSR support
+Repos without clear auth/RBAC documentation or code visibility
+Any repo that primarily copies Vercel sample without meaningful extension
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to the stack and superpowers for auth/session/RBAC.
+
+vercel/nextjs-subscription-payments (MIT)
+Why it matters: Canonical Vercel reference for Next.js + Supabase Auth + Stripe subscriptions.
+Superpowers: SSR session handling with Supabase SSR, profile table sync on auth events, Stripe customer linking on signup, basic user metadata.
+mustafacagri/next-stripe-supabase-tailwind-typescript (MIT)
+Why it matters: Production-ready SaaS starter with explicit Supabase Auth + RBAC section.
+Superpowers: Role-based access control integration, social login providers, session + profile management.
+nextjs/saas-starter (likely MIT/permissive)
+Why it matters: Focuses on basic RBAC (Owner/Member roles) with Supabase + Stripe.
+Superpowers: JWT cookie-based sessions, subscription-linked roles, dashboard gating.
+dijonmusters/build-a-saas-with-next-js-supabase-and-stripe (educational series repo)
+Why it matters: Step-by-step tutorial repo covering RLS policies and auth triggers.
+Superpowers: Postgres triggers for profile creation, RLS policy examples, third-party auth (GitHub).
+KolbySisk/next-supabase-stripe-starter (permissive)
+Why it matters: High-quality SaaS starter with deep Supabase integration.
+Superpowers: Supabase Auth SSR, Stripe webhook sync to user records, clean session utils.
+ShenSeanChen/yt-stripe-nextjs-supabase (open-source MVP boilerplate)
+Why it matters: Includes RLS policies, triggers for new users, Google OAuth.
+Superpowers: Auth hook/trigger patterns, role assignment on signup.
+dzlau/stripe-supabase-saas-template (permissive)
+Why it matters: Full SAAS kit with Supabase auth (OAuth, password reset), Postgres + Drizzle.
+Superpowers: Forget password flows, RLS setup, Stripe subscription tying to user.
+Supabase official docs/examples (e.g., custom-claims-and-role-based-access-control-rbac guide + Slack clone)
+Why it matters: Authoritative source for Supabase RBAC patterns.
+Superpowers: Custom claims via auth hook, RLS using user_role claim, roles table + policies.
+ojasskapre/nextjs-starter-template (with Supabase + Stripe branch)
+Why it matters: Includes Supabase auth + Stripe subscription branches.
+Superpowers: TypeScript session hooks, profile management.
+Supabase GitHub discussions/examples (e.g., #13903 RBAC + RLS, #34925 group-based RBAC)
+Why it matters: Community-validated patterns for advanced RBAC.
+Superpowers: Authorize function for per-group roles, dynamic claims consideration.
+
+2. SUPERPOWER CLUSTERS: Grouped into 4 primary clusters.
+Cluster 1: Session & Auth Integration (Next.js App Router + Supabase SSR)
+
+SSR-safe session fetching with createServerClient / cookies
+useSession / auth helpers for client/server
+Protected routes via middleware or layout guards
+OAuth/social login setup (Google/GitHub)
+
+Cluster 2: Profile Sync & User Lifecycle
+
+Postgres trigger on auth.users insert → profiles insert
+Stripe customer creation on signup (via edge function or trigger)
+Metadata/claims sync (e.g., stripe_customer_id in profiles)
+Profile update on auth events (email change, etc.)
+
+Cluster 3: RBAC & Authorization
+
+Roles table (e.g., profiles.role or separate memberships)
+Custom claims via auth hook (user_role appended to JWT)
+RLS policies using (auth.uid() = user_id) AND (role = 'admin')
+Authorize() PL/pgSQL function for complex checks
+
+Cluster 4: Stripe Identity Linking
+
+Webhook handler for customer.created → attach to profile
+Customer portal session creation tied to authenticated user
+Subscription status reflected in profile/claims for gating
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorSession & Auth IntegrationProfile Sync & LifecycleRBAC & AuthorizationStripe Identity Linkingvercel/nextjs-subscription-paymentsXXXmustafacagri/next-stripe-supabase...XXXXnextjs/saas-starterXXXdijonmusters/build-a-saas...XXXKolbySisk/next-supabase-stripe-starterXXXShenSeanChen/yt-stripe-nextjs-supabaseXXXXdzlau/stripe-supabase-saas-templateXXXXSupabase custom-claims guide/Slack cloneXXojasskapre/nextjs-starter-templateXXXSupabase discussions (#13903, #34925)X
+This completes STEP 1. All superpowers are extracted from public OSS patterns only—no code copied.
+Paste this full Step 1 output back to me (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for ratification chain. 🚀3.1sFastPlease continue with step 2 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups, then propose bounded UX organs (in this backend context: logical authority domains / "organs") that encapsulate those clusters. Each organ has clear mandates (what it may do), prohibitions (what it must not do), and wirings (inputs/outputs/signals) to ensure no overlap, deterministic behavior, and clean separation of concerns. This machine is foundational ("root organ") so wirings emphasize upstream auth events → downstream profile/claims availability.
+1. SUPERPOWER CLUSTERS: Refined and consolidated into 5 primary clusters (from Step 1's 4, with tighter grouping for this machine).
+Cluster A: Session & Authentication Flow (Next.js App Router + Supabase SSR)
+
+SSR-safe session fetching (createServerClient, cookies)
+Client/server auth helpers (useSession, getSession)
+Protected route/middleware guards
+OAuth/social login provider setup
+Session persistence via cookies/JWT
+
+Cluster B: Profile Lifecycle & Sync
+
+Trigger-based profile creation on auth.users insert
+Stripe customer ID linking on signup (via function/edge)
+Metadata/claims sync (e.g., stripe_customer_id, email updates)
+Profile upsert on auth events (signup, email change)
+Basic user metadata management
+
+Cluster C: RBAC via Custom Claims & Roles
+
+Custom access token hook to inject user_role claim into JWT
+Roles table (user_roles or profiles.role) + lookup in hook
+RLS policies leveraging auth.jwt() ->> 'user_role'
+Role assignment on signup (default 'customer')
+Claim decoding in app (jwt-decode or supabase helpers)
+
+Cluster D: Authorization Enforcement
+
+RLS policy patterns (auth.uid() = id AND role checks)
+Security definer functions for controlled writes (e.g., update own profile)
+Middleware/route protection based on claims/session
+Service role overrides (for admin ops, carefully bounded)
+
+Cluster E: Stripe Identity & Billing Linking
+
+Webhook handler for customer.created → profile update
+Customer portal session creation (authenticated user only)
+Subscription status reflection in profile (for gating, minimal here)
+
+2. PROPOSED ORGANS: 5 organs proposed (one per cluster for tight boundaries; this machine stays focused—no sprawl into subscriptions or deliveries).
+Organ 1: Auth Session Handler
+
+Mandate (may do):
+Create and manage Supabase clients (server/client)
+Fetch/refresh sessions via cookies
+Protect routes/layouts with auth checks
+Handle OAuth sign-ins/logouts
+Expose session to app context
+
+Prohibitions (must not):
+Modify user data or claims
+Access or write to profiles table
+Handle billing/webhooks
+Make authorization decisions beyond "logged in"
+
+Wiring (inputs/outputs/signals):
+Input: HTTP request (cookies, headers)
+Output: Session object/signal (authenticated/unauthenticated)
+Signals: onAuthStateChange → app-wide listener
+
+
+Organ 2: Profile Sync Engine
+
+Mandate (may do):
+Listen to auth triggers (on auth.users insert/update)
+Create/upsert profiles record
+Attach stripe_customer_id on creation
+Sync basic fields (email, confirmed_at)
+Expose profile read for authenticated user
+
+Prohibitions (must not):
+Assign or check roles/claims
+Modify JWT or auth metadata
+Handle payments or subscriptions
+Expose admin-level profile views
+
+Wiring:
+Input: Auth event (insert/update on auth.users)
+Output: Profile record created/updated signal
+Signals: ProfileCreated → downstream (e.g., credits init)
+
+
+Organ 3: RBAC Claim Injector
+
+Mandate (may do):
+Implement custom_access_token_hook PL/pgSQL
+Lookup role from user_roles/profiles
+Inject 'user_role' claim into JWT
+Support default role assignment on signup
+Allow future extension for app_metadata if needed
+
+Prohibitions (must not):
+Store or manage session state
+Perform RLS enforcement (that's policy layer)
+Modify profile data
+Expose claims outside JWT
+
+Wiring:
+Input: Auth token issuance event
+Output: Modified JWT with claims
+Signals: ClaimsInjected → session refresh trigger
+
+
+Organ 4: Authorization Enforcer
+
+Mandate (may do):
+Define and apply RLS policies (uid + role checks)
+Create security definer functions for writes
+Enforce role-based middleware (e.g., admin-only routes)
+Validate claims in server components/actions
+
+Prohibitions (must not):
+Inject claims or sync profiles
+Handle auth flow or sessions
+Bypass RLS with service role abuse
+Make decisions outside policy definitions
+
+Wiring:
+Input: Query/operation + JWT/session
+Output: Allowed/Denied + data (if allowed)
+Signals: AccessDenied → error handling / log
+
+
+Organ 5: Stripe Identity Linker
+
+Mandate (may do):
+Handle customer.created webhook → profile update
+Create customer portal sessions (authenticated)
+Read stripe_customer_id from profile
+
+Prohibitions (must not):
+Manage full subscriptions (defer to Billing machine)
+Assign roles based on subscription
+Modify auth or claims
+Expose billing details beyond ID
+
+Wiring:
+Input: Stripe webhook event
+Output: Profile updated with customer_id
+Signals: IdentityLinked → subscription gating readiness
+
+
+3. ORGAN MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Auth Session HandlerOrgan 2: Profile Sync EngineOrgan 3: RBAC Claim InjectorOrgan 4: Authorization EnforcerOrgan 5: Stripe Identity LinkerA: Session & Auth FlowXXB: Profile LifecycleXXC: RBAC via ClaimsXXD: AuthorizationXE: Stripe LinkingXX
+This completes STEP 2. Organs are tightly bounded to prevent overlap (e.g., Claim Injector never touches sessions; Enforcer never injects claims). All patterns remain clean-room abstractions from donors.
+Paste this full Step 2 output back (or confirm) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ detail). Ready for the chain. 🚀1.9sFastPlease continue with step 3 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Define precise, enforceable mandates (what each organ is explicitly permitted / required to do) and prohibitions (what each organ is strictly forbidden from doing) for every proposed organ from Step 2. This step locks in constitutional boundaries with no ambiguity. Global mandates and prohibitions apply across the entire machine to reinforce mechanical purity, clean-room integrity, and deterministic behavior.
+Per-Organ Mandates & Prohibitions
+Organ 1: Auth Session Handler
+
+MANDATE (must / may do):
+Initialize Supabase client instances correctly for server-side (cookies) and client-side (anonymous) usage.
+Retrieve current session from cookies or refresh token when requested.
+Provide authenticated session object (with user.id, email, etc.) to consuming components/actions.
+Redirect unauthenticated users to login/signup page on protected route access.
+Handle signInWithPassword, signInWithOAuth (Google/GitHub), signOut, and password reset flows.
+Listen for auth state changes and propagate session updates via context/provider.
+Support SSR-safe session hydration in Next.js App Router layouts/pages.
+Log authentication events (login, logout, failed attempts) to audit_events table (via signal only).
+
+PROHIBITIONS (must not):
+Never read from or write to the profiles table.
+Never inject, modify, or read custom claims beyond what Supabase provides natively.
+Never handle Stripe webhooks, customer creation, or billing metadata.
+Never bypass or override RLS policies.
+Never store session state outside Supabase cookies/JWT.
+Never make authorization decisions based on role/subscription status.
+Never expose raw access tokens or refresh tokens to client-side code.
+Never implement passwordless/magic link flows unless explicitly extended in a future Track.
+
+
+Organ 2: Profile Sync Engine
+
+MANDATE (must / may do):
+Create a profiles record automatically on auth.users insert via Postgres trigger or edge function.
+Populate profiles with auth.users fields: id, email, confirmed_at, created_at.
+Attach stripe_customer_id to profile on successful customer creation (via webhook signal).
+Upsert profile on email change or other auth metadata updates.
+Allow authenticated user to read their own profile (subject to RLS).
+Allow limited self-update of non-sensitive fields (e.g., display_name, phone) via security definer function.
+Emit ProfileCreated / ProfileUpdated signals for downstream machines (e.g., credits init, preferences).
+
+PROHIBITIONS (must not):
+Never assign, read, or modify roles/claims.
+Never interact with Stripe directly (only receive signals from webhook handler).
+Never expose or allow update of sensitive fields (e.g., stripe_customer_id) by user.
+Never duplicate auth.users data unnecessarily.
+Never handle session creation or auth flows.
+Never bypass RLS when reading/writing profiles.
+Never store billing/subscription status in profiles (defer to subscription machine).
+Never trigger notifications directly (emit signal only).
+
+
+Organ 3: RBAC Claim Injector
+
+MANDATE (must / may do):
+Implement and maintain custom_access_token_hook PL/pgSQL function.
+Query user_roles or profiles.role to determine current role for user.
+Inject 'user_role' claim into JWT access token during issuance/refresh.
+Assign default role 'customer' on new profile creation (via trigger or hook).
+Support future extension for additional claims (e.g., subscription_tier) via same hook pattern.
+Ensure hook executes atomically and returns valid JWT modifications.
+
+PROHIBITIONS (must not):
+Never store session state or auth tokens.
+Never read or write profiles data outside role lookup.
+Never enforce access (defer to Authorization Enforcer).
+Never allow dynamic role changes without audit trail.
+Never expose hook logic or role data to client-side.
+Never handle OAuth, signup, or password flows.
+Never override Supabase auth defaults unless via documented hook.
+Never assign admin/ops roles automatically.
+
+
+Organ 4: Authorization Enforcer
+
+MANDATE (must / may do):
+Define and apply RLS policies on all relevant tables (profiles, subscriptions, etc.).
+Use (auth.uid() = id) AND (auth.jwt() ->> 'user_role' = 'admin') patterns.
+Create security definer functions for controlled writes (e.g., admin can update any profile).
+Implement middleware or server-action guards for role-protected routes (admin/ops).
+Validate claims in server components before rendering sensitive data.
+Log denied access attempts to audit_events.
+
+PROHIBITIONS (must not):
+Never inject claims or modify JWT.
+Never create or sync profiles.
+Never use service_role key for routine operations (only for admin tools).
+Never allow client-side bypass of RLS.
+Never make decisions based on subscription status (defer to other machines).
+Never expose policy definitions or role data unnecessarily.
+Never handle auth events or webhooks.
+Never relax RLS for convenience.
+
+
+Organ 5: Stripe Identity Linker
+
+MANDATE (must / may do):
+Consume customer.created webhook event from Stripe.
+Update profiles table with stripe_customer_id where email matches.
+Create authenticated customer portal sessions via Stripe API.
+Read stripe_customer_id from profile for portal generation.
+Emit IdentityLinked signal on successful attachment.
+
+PROHIBITIONS (must not):
+Never create customers directly (defer to signup flow).
+Never manage subscriptions, invoices, or payments.
+Never assign roles or claims based on customer status.
+Never expose full Stripe objects to client.
+Never handle non-identity Stripe events (e.g., invoice.paid).
+Never bypass RLS when updating profiles.
+Never store payment methods or sensitive billing data.
+Never trigger user notifications directly.
+
+
+GLOBAL MANDATES (apply to entire machine):
+
+All operations must be deterministic and hash-verifiable where possible.
+Every auth/profile change must generate an audit_events entry.
+All exposed APIs must respect RLS and never use service_role for user-context operations.
+Support only email/password + OAuth (Google/GitHub) for MVP.
+Maintain WCAG 2.2 AA compatibility in any auth-related UI flows (login/signup).
+
+GLOBAL PROHIBITIONS (apply to entire machine):
+
+No direct copying of donor code; only pattern-derived implementations.
+No runtime discretion or operator overrides for auth decisions.
+No storage of plaintext passwords or tokens outside Supabase.
+No silent failures; all errors must be logged and signaled.
+No exposure of Supabase anon/service keys in client bundles.
+
+This completes STEP 3. Boundaries are now constitutionally frozen at the mandate/prohibition level.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀1.8sFastPlease continue with step 4 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can be in (with invariants that must always hold in that state), and catalog the deterministic operations (functions/methods/actions) each organ exposes or performs internally. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: no side effects outside defined wirings, no implicit decisions, everything hash-verifiable where applicable.
+Per-Organ States, Operations, Signals
+Organ 1: Auth Session Handler
+STATES:
+
+Unauthenticated
+Invariant: No valid session cookie or JWT present; user.id is null; no claims available.
+Authenticated
+Invariant: Valid session exists; user.id matches auth.uid(); email is confirmed (if required by policy); session not expired.
+Loading / Refreshing
+Invariant: Session fetch in progress; no stale data exposed; timeout < 5s enforced.
+Error
+Invariant: Auth failure captured (e.g., invalid token, network); error code logged; user redirected or prompted.
+
+OPERATIONS:
+
+getCurrentSession()
+Inputs: Request cookies / headers
+Outputs: Session object | null
+Pre: None
+Post: Returns fresh session if valid; refreshes token if near expiry; emits SessionRefreshed or SessionInvalid signal.
+signInWithCredentials(email, password)
+Inputs: email, password
+Outputs: Session | Error
+Pre: Credentials valid format
+Post: Sets auth cookie; emits AuthSuccess or AuthFailed; redirects on success.
+signInWithOAuth(provider)
+Inputs: provider ('google' | 'github')
+Outputs: Redirect URL or Error
+Pre: Provider configured
+Post: Initiates OAuth flow; callback handled by Supabase.
+signOut()
+Inputs: None
+Outputs: Success | Error
+Pre: Session exists
+Post: Clears cookies; emits SignOutSuccess; redirects to home.
+protectRoute() (middleware / layout guard)
+Inputs: Current route
+Outputs: Redirect | Proceed
+Pre: Route requires auth
+Post: Redirects to /login if unauthenticated; proceeds if Authenticated.
+
+SIGNALS (input/output):
+
+Input: onAuthStateChange (from Supabase listener)
+Output: SessionChanged (authenticated → unauthenticated or vice versa)
+Output: AuthError (code, message)
+
+Organ 2: Profile Sync Engine
+STATES:
+
+PendingCreation
+Invariant: auth.users insert occurred; profile not yet created.
+Synced
+Invariant: profiles.id = auth.uid(); email matches; stripe_customer_id present if linked.
+OutOfSync
+Invariant: auth.users updated but profile not yet reflected (transient < 1s).
+Error
+Invariant: Sync failed; retry scheduled or manual intervention flagged.
+
+OPERATIONS:
+
+onUserCreated(trigger)
+Inputs: New auth.users row (event payload)
+Outputs: Profile record inserted
+Pre: Trigger fired on insert
+Post: Inserts profiles with id, email; emits ProfileCreated.
+onUserUpdated(trigger)
+Inputs: Updated auth.users row
+Outputs: Profile upserted
+Pre: Change in email/confirmed_at
+Post: Syncs changed fields; emits ProfileUpdated.
+attachStripeCustomer(customerId, email)
+Inputs: customerId, matching email
+Outputs: Profile updated
+Pre: Profile exists with matching email
+Post: Sets stripe_customer_id; emits IdentityLinked.
+getOwnProfile(userId)
+Inputs: auth.uid()
+Outputs: Profile row | null
+Pre: User authenticated
+Post: Returns own profile (RLS enforced).
+
+SIGNALS:
+
+Output: ProfileCreated (userId, timestamp)
+Output: ProfileUpdated (userId, changedFields)
+Output: SyncFailed (error, userId)
+
+Organ 3: RBAC Claim Injector
+STATES:
+
+HookIdle
+Invariant: No token issuance in progress.
+HookExecuting
+Invariant: Hook running; role lookup in flight.
+ClaimsInjected
+Invariant: JWT modified with 'user_role'; hook returned successfully.
+HookFailed
+Invariant: Role lookup or injection failed; defaults to no claim or error.
+
+OPERATIONS:
+
+custom_access_token_hook(event)
+Inputs: Auth event (user_id, etc.)
+Outputs: Modified JWT claims object
+Pre: Hook invoked by Supabase
+Post: Appends { user_role: role } or empty; logs invocation.
+assignDefaultRole(userId)
+Inputs: New userId
+Outputs: Role inserted
+Pre: Called from trigger on profile creation
+Post: Inserts 'customer' into user_roles or profiles.role.
+
+SIGNALS:
+
+Output: ClaimsInjected (userId, role)
+Output: HookError (userId, reason)
+
+Organ 4: Authorization Enforcer
+STATES:
+
+PolicyEnforced
+Invariant: All queries filtered by RLS.
+AccessGranted
+Invariant: Query returned data; uid + role matched.
+AccessDenied
+Invariant: No rows returned due to policy; error logged.
+AdminOverride
+Invariant: Service role used (admin console only); audit logged.
+
+OPERATIONS:
+
+applyRLSPolicies(table)
+Inputs: Table name
+Outputs: Policy definitions applied (setup only)
+Pre: Migration/run once
+Post: Enables RLS with uid + role checks.
+checkAdminAccess(session)
+Inputs: Session / claims
+Outputs: Boolean
+Pre: Route requires admin
+Post: True if user_role = 'admin'; emits AccessDenied otherwise.
+secureWrite(functionName, data)
+Inputs: Security definer function name, payload
+Outputs: Write result
+Pre: Caller authenticated
+Post: Executes write only if policy allows.
+
+SIGNALS:
+
+Output: AccessGranted (userId, resource)
+Output: AccessDenied (userId, resource, reason)
+
+Organ 5: Stripe Identity Linker
+STATES:
+
+WaitingForWebhook
+Invariant: No customer linked yet.
+Linked
+Invariant: stripe_customer_id present in profile.
+LinkingFailed
+Invariant: Webhook received but update failed.
+PortalRequested
+Invariant: Portal session created.
+
+OPERATIONS:
+
+handleCustomerCreatedWebhook(payload)
+Inputs: Stripe event (customer.created)
+Outputs: Profile update success/fail
+Pre: Valid signature
+Post: Matches email → sets stripe_customer_id; emits IdentityLinked.
+createPortalSession(userId)
+Inputs: Authenticated userId
+Outputs: Portal URL
+Pre: Profile has stripe_customer_id
+Post: Returns billing portal link.
+
+SIGNALS:
+
+Output: IdentityLinked (userId, customerId)
+Output: WebhookError (eventId, reason)
+
+This completes STEP 4. All states have invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. Chain advancing. 🚀1.4sFastPlease continue with step 5 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 5: FAILURES & HALTS
+Objective: Catalog the primary failure modes this machine must detect, handle, and recover from (or halt on). Define explicit halt conditions per organ (states where the organ must cease operations and signal upstream for intervention). List global recovery paths that maintain deterministic behavior and auditability. All failures must be logged to audit_events, never silently ignored, and never result in partial/inconsistent state.
+1. FAILURE MODES (5–10 key modes across the machine, with triggers, effects, and handling strategy)
+
+Invalid Credentials / Authentication Failure
+Trigger: Wrong password, expired OAuth token, or rate-limited provider.
+Effect: Session remains unauthenticated; user sees error message on login form.
+Handling: Emit AuthFailed signal; log attempt to audit_events; allow retry (with exponential backoff client-side).
+Session Token Expired or Revoked
+Trigger: JWT expired, user signed out elsewhere, or token invalidated.
+Effect: Session fetch returns null; protected routes redirect to login.
+Handling: Attempt silent refresh (if refresh token valid); if fails → force sign-out + emit SessionInvalid.
+Profile Sync Failure (Trigger/Function Error)
+Trigger: Postgres trigger fails (constraint violation, timeout, network), or edge function errors.
+Effect: auth.users record exists but profiles missing → downstream machines (credits, subscriptions) cannot proceed.
+Handling: Retry via Supabase retry queue or dead-letter; log to audit_events; emit SyncFailed; admin alert if persistent.
+Webhook Signature Verification Failure (Stripe)
+Trigger: Invalid Stripe-Signature header or mismatched secret.
+Effect: customer.created event discarded → stripe_customer_id never attached.
+Handling: Log raw event + error; emit WebhookError; do not process payload; retry not applicable (webhook redelivery by Stripe).
+Role Lookup Failure in Hook
+Trigger: custom_access_token_hook cannot query user_roles (e.g., DB timeout, missing row).
+Effect: JWT issued without 'user_role' claim (defaults to no role).
+Handling: Fall back to no claim; log HookError; emit signal; prevent escalation to admin by default.
+RLS Policy Violation / Access Denied
+Trigger: Query filtered to zero rows due to uid/role mismatch.
+Effect: User sees empty result or 403-like error in UI.
+Handling: Log AccessDenied to audit_events; emit signal; no retry (deterministic denial).
+Duplicate Profile Attempt
+Trigger: Trigger fires twice or race condition on signup.
+Effect: Constraint violation (unique id).
+Handling: Use ON CONFLICT DO NOTHING in trigger; log event; proceed with existing profile.
+OAuth Provider Downtime / Misconfiguration
+Trigger: Google/GitHub returns error or redirect fails.
+Effect: signInWithOAuth fails; user stays unauthenticated.
+Handling: Catch provider error; show friendly message; log; fallback to email/password.
+Rate Limiting or Supabase Quota Exceeded
+Trigger: Too many auth requests or DB operations in short window.
+Effect: Temporary unavailability of auth/profile ops.
+Handling: Propagate 429/5xx; client-side retry with backoff; log quota warning.
+Critical Integrity Violation (e.g., Mismatched uid)
+Trigger: profiles.id ≠ auth.uid() after sync (should never happen).
+Effect: Potential impersonation vector.
+Handling: Immediate halt on detection; log severity HIGH; block user session; require admin intervention.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal error)
+Organ 1: Auth Session Handler
+
+Halt if session refresh loop detected (>5 retries in 60s).
+Halt if cookies tampered (Supabase invalid signature).
+Halt on repeated AuthFailed from same IP (potential brute force → temporary lock).
+
+Organ 2: Profile Sync Engine
+
+Halt if trigger execution fails 3 consecutive times (dead-letter queue full).
+Halt if profile.id created but auth.users deleted (orphan detected).
+
+Organ 3: RBAC Claim Injector
+
+Halt if hook returns invalid JWT structure (Supabase rejects).
+Halt on repeated role lookup failures (>5 in 1 min).
+
+Organ 4: Authorization Enforcer
+
+Halt if RLS disabled unexpectedly (check schema migration integrity).
+Halt on service_role abuse detected in user context.
+
+Organ 5: Stripe Identity Linker
+
+Halt if webhook secret mismatch persists after retry.
+Halt if >10 unlinked customers in 24h (email mismatch pattern).
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Retry with Exponential Backoff
+Applies to: transient DB errors, webhook redeliveries, session refresh.
+Mechanism: Supabase/Postgres retry queues or app-level retry (max 5 attempts); log each.
+Manual Reconciliation (Admin)
+Applies to: persistent sync failures, orphan profiles, webhook drops.
+Mechanism: Admin console view of audit_events + unlinked records; one-click retry/upsert.
+Force Sign-Out & Re-Auth
+Applies to: session tampering, repeated failures.
+Mechanism: Clear cookies + revoke tokens via Supabase API; emit global SessionInvalid.
+Dead-Letter & Alert
+Applies to: unrecoverable webhook or trigger errors.
+Mechanism: Store failed events in dead-letter table; notify ops via notification_jobs (email/SMS); no auto-recovery.
+
+All failure modes, halts, and recoveries are logged to audit_events with actor, timestamp, payload_hash, and severity. No silent recovery allowed.
+This completes STEP 5. Failure surface is now explicitly bounded and constitutional.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The chain is progressing steadily. 🚀6.1sFastPlease continue with step 6 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 6: WIRING DIAGRAM
+Objective: Define the inter-organ signal contracts (schemas, invariants, directionality), the explicit wiring map (which organ sends/receives which signals), and a dependency graph showing directional flow and critical paths. This step enforces strict unidirectional or event-driven communication — no circular dependencies, no direct function calls between organs, only named signals. All signals are deterministic, immutable once emitted, and auditable via audit_events.
+1. SIGNAL CONTRACTS (5–10 core signals used across the machine)
+
+SessionChanged
+Schema: { userId: uuid | null, status: 'authenticated' | 'unauthenticated' | 'error', timestamp: iso8601, session?: { id: string, email: string } }
+Invariant: Emitted only on state transition; null userId only when unauthenticated.
+Direction: Organ 1 → all consumers (via context/provider or event bus).
+AuthSuccess
+Schema: { userId: uuid, method: 'password' | 'oauth:google' | 'oauth:github', timestamp: iso8601 }
+Invariant: Emitted only after successful sign-in; logged to audit_events.
+Direction: Organ 1 → Organ 2 (triggers profile check/sync).
+ProfileCreated
+Schema: { userId: uuid, email: string, createdAt: iso8601, defaultRole: 'customer' }
+Invariant: Emitted exactly once per user lifecycle.
+Direction: Organ 2 → downstream machines (credits init, preferences, subscription gating).
+ProfileUpdated
+Schema: { userId: uuid, changedFields: string[], timestamp: iso8601 }
+Invariant: changedFields is non-empty array of field names only.
+Direction: Organ 2 → downstream (e.g., if email changed → potential webhook re-match).
+IdentityLinked
+Schema: { userId: uuid, stripeCustomerId: string, timestamp: iso8601 }
+Invariant: stripeCustomerId is valid Stripe ID format.
+Direction: Organ 5 → downstream (subscription machine can now gate features).
+ClaimsInjected
+Schema: { userId: uuid, role: 'customer' | 'admin' | 'ops', timestamp: iso8601 }
+Invariant: Emitted only after successful hook execution.
+Direction: Organ 3 → Organ 1 (triggers session refresh if needed) and Organ 4 (for immediate policy re-evaluation).
+AccessDenied
+Schema: { userId: uuid, resource: string, reason: string, timestamp: iso8601 }
+Invariant: reason is one of predefined codes (e.g., 'role_insufficient', 'uid_mismatch').
+Direction: Organ 4 → audit_events logger + UI error handler.
+SyncFailed
+Schema: { userId: uuid | null, operation: 'create' | 'update' | 'attach', errorCode: string, timestamp: iso8601 }
+Invariant: Emitted on persistent failure after retries.
+Direction: Organ 2 → admin alert + dead-letter queue.
+WebhookError
+Schema: { eventType: 'customer.created', eventId: string, error: string, timestamp: iso8601 }
+Invariant: Only for verification/signature failures.
+Direction: Organ 5 → audit_events + ops notification.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Auth Session Handler) → Organ 2 (Profile Sync Engine): AuthSuccess
+Organ 1 → Organ 4 (Authorization Enforcer): SessionChanged (for claim-aware route protection)
+Organ 2 (Profile Sync Engine) → downstream machines (Credits, Preferences, Subscription): ProfileCreated
+Organ 2 → downstream: ProfileUpdated
+Organ 3 (RBAC Claim Injector) → Organ 1: ClaimsInjected (triggers refresh to propagate new claims)
+Organ 3 → Organ 4: ClaimsInjected (for immediate policy awareness)
+Organ 5 (Stripe Identity Linker) → downstream (Subscription machine): IdentityLinked
+Organ 5 → audit_events: WebhookError
+Organ 4 → audit_events + UI: AccessDenied
+Organ 2 → admin alert + dead-letter: SyncFailed
+Organ 1 → audit_events: AuthSuccess / AuthFailed / SignOutSuccess
+All organs → audit_events logger: Any halt condition or critical error signal
+
+3. DEPENDENCY GRAPH (text-based, directional)
+text[External: Supabase Auth] ──► [Organ 1: Auth Session Handler]
+                                 │
+                                 ├─► SessionChanged → App Context / Routes
+                                 │
+                                 └─► AuthSuccess ──► [Organ 2: Profile Sync Engine]
+                                                      │
+                                                      ├─► ProfileCreated ──► [Downstream: Credits / Preferences]
+                                                      │
+                                                      └─► ProfileUpdated ──► [Downstream: Email change handlers]
+                                 
+[External: Stripe Webhook] ──► [Organ 5: Stripe Identity Linker]
+                                 │
+                                 └─► IdentityLinked ──► [Downstream: Subscription Orchestrator]
+                                 │
+                                 └─► WebhookError ──► audit_events
+
+[Supabase Token Hook] ──► [Organ 3: RBAC Claim Injector]
+                           │
+                           ├─► ClaimsInjected ──► [Organ 1] (refresh session)
+                           │
+                           └─► ClaimsInjected ──► [Organ 4] (policy awareness)
+
+[All Queries / Routes] ──► [Organ 4: Authorization Enforcer]
+                                 │
+                                 └─► AccessDenied ──► audit_events + UI
+Critical Paths (must never break):
+
+Signup → AuthSuccess → ProfileCreated → downstream init (credits, preferences)
+Login → SessionChanged (authenticated) → ClaimsInjected (via hook) → protected route access
+Stripe customer.created → IdentityLinked → subscription gating
+Any AccessDenied → logged + no data leak
+
+Invariants across all wirings:
+
+Signals are fire-and-forget (no acknowledgements required within this machine).
+No synchronous blocking calls between organs.
+All signals include userId (when applicable) and timestamp.
+Failed signal delivery → logged to audit_events, but does not halt emitting organ unless halt condition met.
+
+This completes STEP 6. Wiring is now explicitly defined, unidirectional where possible, and dependency-free within the machine's boundary.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional chain continues. 🚀1.5sFastPlease continue with step 7 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory evidence artifacts that must be generated, collected, and preserved for every operation, state transition, signal emission, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times. Establish explicit sufficiency gates — binary pass/fail checkpoints — that must all be satisfied before this machine can be considered certified and deployable. Evidence must support full replayability, auditability, and hash-verifiability where computationally feasible. No operation is complete without its corresponding evidence bundle.
+1. ARTIFACT REQUIREMENTS (per organ / per major operation type)
+General (applies to all organs):
+
+Every emitted signal must be logged to audit_events table with:
+actor_id (userId or system), action (signal name), target (affected userId or resource), payload_hash (SHA-256 of JSON payload), created_at, severity ('info' | 'warn' | 'error' | 'critical').
+Every failure/halt must include: error_code, stack_trace (server-side only), request_id (if HTTP-triggered), raw_input_hash.
+All evidence entries must be immutable (append-only via triggers or row-level security preventing updates/deletes).
+
+Organ 1: Auth Session Handler
+
+Successful sign-in: audit_events entry + session object snapshot (redacted: no tokens) + method + IP hash.
+Sign-out: audit_events + cleared cookie confirmation (header log).
+Route protection: middleware log entry (allowed/denied) + session claims snapshot (redacted).
+Refresh attempt: log success/failure + retry count.
+
+Organ 2: Profile Sync Engine
+
+Profile creation (trigger): trigger execution log (Supabase logs) + inserted row snapshot (before/after if applicable) + ProfileCreated signal payload.
+Stripe customer attach: webhook payload (redacted sensitive fields) + updated profile row + IdentityLinked signal.
+Sync failure: dead-letter entry + retry attempts log + SyncFailed signal.
+
+Organ 3: RBAC Claim Injector
+
+Hook invocation: Supabase auth hook log entry + input event payload + output claims object (redacted) + ClaimsInjected signal.
+Default role assignment: trigger log + inserted role row snapshot.
+
+Organ 4: Authorization Enforcer
+
+RLS-applied query: query plan log (EXPLAIN ANALYZE if debug) + returned row count + AccessGranted / AccessDenied signal.
+Security definer function call: function invocation log + input/output snapshots (redacted).
+
+Organ 5: Stripe Identity Linker
+
+Webhook received: full raw event (redacted card data) + signature verification result + processing outcome.
+Portal session created: portal URL generation log + returned URL (redacted params) + IdentityLinked signal.
+
+2. INVARIANTS (global – must be 100% true at all times; violation = critical halt)
+
+Every user with an auth.users record has exactly one matching profiles record (profiles.id = auth.uid()).
+No profiles record exists without corresponding auth.users entry (orphan check on read).
+stripe_customer_id in profiles is either null or a valid Stripe customer ID format (cus_ prefix + alphanumeric).
+user_role claim in JWT (when present) exactly matches the value in profiles.role or user_roles table for that user.
+All RLS policies on profiles table include (auth.uid() = id) clause for non-admin access.
+No plaintext tokens, passwords, or full Stripe objects are ever logged or stored outside their native systems.
+Every audit_events entry has payload_hash matching SHA-256 of the actual payload JSON (verifiable replay).
+No operation writes to auth.users directly (all changes via Supabase Auth API or triggers).
+SessionChanged signal is emitted before any downstream Profile* signal in signup flow.
+AccessDenied is never silent — always logged and surfaced to user as appropriate error.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail certification checkpoints – all must pass)
+Gate 1: Signup Flow Replay
+
+Simulate new user signup (email/password + OAuth path).
+Verify: AuthSuccess → ProfileCreated → default role assigned → ClaimsInjected → session has user_role.
+Evidence: Full audit_events trace + redacted session/profile snapshots.
+Pass if: All signals emitted in correct order; no orphans; role matches.
+
+Gate 2: Access Control Verification
+
+Test cases: unauthenticated → protected route → redirect.
+Authenticated customer → admin route → AccessDenied.
+Admin user → admin route → AccessGranted.
+Evidence: middleware logs + Access* signals + row counts under RLS.
+Pass if: No unauthorized data leak; all denials logged.
+
+Gate 3: Webhook & Linking Integrity
+
+Simulate Stripe customer.created webhook.
+Verify: Signature valid → profile updated → IdentityLinked emitted.
+Evidence: webhook log + profile before/after + signal payload.
+Pass if: stripe_customer_id correctly attached; no duplicate updates.
+
+Gate 4: Failure & Halt Coverage
+
+Trigger 3 failure modes (e.g., invalid webhook sig, role lookup timeout, RLS violation).
+Verify: Errors logged, signals emitted, no silent proceed, halts enforced where defined.
+Evidence: audit_events entries + dead-letter if applicable.
+Pass if: All failures auditable; no state corruption.
+
+Gate 5: Invariant Audit
+
+Run SQL assertions against DB:
+SELECT COUNT(*) FROM profiles WHERE NOT EXISTS (SELECT 1 FROM auth.users WHERE id = profiles.id) → must be 0
+SELECT COUNT(*) FROM profiles WHERE stripe_customer_id IS NOT NULL AND stripe_customer_id NOT LIKE 'cus_%' → must be 0
+Check random sample JWTs decode to matching role.
+
+Evidence: Query results + hash of result set.
+Pass if: All counts zero or matching expected.
+
+This completes STEP 7. Evidence model is now rigorous, replayable, and sufficient for certification. All gates are binary — no partial passes.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The constitutional ratification is advancing solidly. 🚀1.7sFastPlease continue with step 8 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 8: TEST CHARTERS
+Objective: Define structured test charters that cover functional correctness, security posture, failure resilience, performance boundaries, and adversarial scenarios. Each charter includes categories with specific, repeatable tests (3–5 per category). List 5–10 adversarial scenarios designed to probe edge cases, attack vectors, and halt conditions. Establish binary certification gates that must all pass (100% coverage, no partials) before ratification can proceed to final steps. Tests must be executable in CI/CD or manual replay, producing verifiable evidence (logs, snapshots, assertions) that match expected hashes/outcomes where possible.
+1. TEST CATEGORIES (with 3–5 concrete tests each)
+Category A: Core Authentication Flows
+
+Email/password signup + immediate login → verify session active, ProfileCreated emitted, default role 'customer' assigned.
+Google OAuth signup + callback → verify session hydrated, no duplicate profile, ClaimsInjected with 'customer'.
+Password reset flow (request + confirm) → verify email sent (mock), token valid, password updated, session invalidated on old devices.
+Concurrent login from two devices → verify both sessions valid, session refresh works independently.
+Sign-out from one device → verify other sessions remain active (Supabase default behavior), audit log shows sign-out event.
+
+Category B: Session & Route Protection
+
+Access protected route (/dashboard) unauthenticated → redirect to /login, no data leak.
+Access admin-only route (/admin) as 'customer' → AccessDenied signal, 403-like UI, audit log entry.
+Access same admin route as 'admin' → proceed, data returned under RLS.
+Session expiry mid-request → silent refresh succeeds, request completes; refresh fails → redirect to login.
+Tampered cookie (invalid signature) → session null, redirect, audit log with tamper detection.
+
+Category C: Profile Sync & Integrity
+
+New user created via API (not trigger) → manual trigger invocation → profile appears, no orphan.
+Email change in auth.users → trigger fires → profile.email updated, ProfileUpdated emitted.
+Stripe customer.created webhook (valid) → profile.stripe_customer_id set, IdentityLinked emitted.
+Webhook with mismatched email → no update, WebhookError logged, no crash.
+Race condition: two triggers on same insert → ON CONFLICT DO NOTHING → single profile.
+
+Category D: RBAC & Claims Enforcement
+
+New user login → JWT decoded → 'user_role' = 'customer' present.
+Manual role change to 'admin' (via admin console) → next token refresh → claim updated to 'admin'.
+Query profiles table as 'customer' → only own row returned (RLS).
+Query as 'admin' → all rows returned (policy allows).
+Invalid claim injection attempt (malformed hook return) → hook fails safely, no claim added.
+
+Category E: Failure & Recovery
+
+Invalid webhook signature → verification fails, event discarded, WebhookError logged.
+DB timeout during profile creation → retry succeeds within 3 attempts, or dead-letter if persistent.
+Role lookup failure in hook → JWT without claim, HookError logged, no escalation.
+Rate-limited OAuth provider → friendly error, no infinite loop.
+Orphan profile detected (SQL assertion) → halt on read, admin alert triggered.
+
+2. ADVERSARIAL SCENARIOS (5–10 high-signal attacks / stresses, with expected halts/outcomes)
+
+Brute-force login attempt (100 wrong passwords from same IP) → rate-limit enforced by Supabase, temporary lock, audit logs every 5 attempts, no account compromise.
+JWT token forgery (altered claims client-side) → signature invalid → session null, tamper logged, no access granted.
+Replay attack (reuse old valid JWT) → Supabase rejects expired/nonce-mismatched token, AccessDenied.
+Profile table injection attempt (SQL via user input) → prevented by Supabase RLS + prepared statements, no rows affected.
+Webhook replay (same customer.created sent twice) → idempotent handler → no duplicate stripe_customer_id, audit logs both.
+Role escalation attempt (user tries to set own role via API) → RLS blocks write, security definer not bypassed, AccessDenied logged.
+Mass signup flood (1000 signups/min) → Supabase quota hit → 429 responses, no data corruption, dead-letter for failed syncs.
+Session fixation (pre-login cookie tampering) → Supabase invalidates on auth, new session issued.
+Claim poisoning via metadata (malicious app_metadata) → hook ignores non-role fields, only trusted role lookup used.
+Orphan cleanup stress (delete 100 auth.users rows) → nightly job detects orphans → logs, no automatic delete (manual admin), halt if >10 orphans.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: Happy Path Coverage
+All Category A + B tests pass end-to-end; full trace in audit_events; no orphans created.
+Gate 2: Security Posture
+All adversarial scenarios 1–6 pass with expected halts/denials; no unauthorized access or data leak in any test.
+Gate 3: Resilience & Recovery
+All Category E tests + adversarial 7–10 pass; failures logged, retries succeed or dead-letter correctly, no silent proceed or state corruption.
+Gate 4: Evidence Completeness
+Replay of signup + webhook + admin access flows using audit_events only → reconstructs exact sequence; all payload_hashes match original inputs.
+Gate 5: Invariant Enforcement
+Run global invariant assertions (from Step 7) post-tests → all return zero violations; any violation = immediate fail.
+Gate 6: Performance Boundary
+Simulate 100 concurrent logins → <500ms median response, no DB deadlocks, quota not catastrophically exceeded.
+This completes STEP 8. Test surface is comprehensive, adversarial-hardened, and tied directly to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is nearing final lock-in. 🚀3.4sFastPlease continue with step 9 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly what kinds of changes are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / security hardening
+Allowed changes: Fix race conditions, correct trigger logic bugs, adjust retry counts/backoff, harden webhook verification, add missing audit logging.
+Preconditions: Must not alter any mandate, prohibition, state, operation signature, signal schema, wiring, or invariant from Steps 3–6. Must pass all certification gates from Step 8 with 100% coverage. Must include new adversarial test covering the fix. Version: PATCH only (e.g., 1.0.1 → 1.0.2).
+
+Minor non-breaking extensions (additive only)
+Allowed changes: Add support for one new OAuth provider (e.g., Apple) without removing existing ones; add optional non-sensitive profile fields (e.g., timezone) with self-update allowed via security definer; add new predefined role ('wholesale') with default assignment logic.
+Preconditions: New functionality must not modify existing signal schemas or operation pre/post-conditions. Must not relax any RLS policy or global prohibition. New fields/roles must be optional and backward-compatible. Full re-run of Gates 1–6 required. Must emit new optional signals if downstream impact (e.g., RoleExtended). Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency version upgrades (controlled)
+Allowed changes: Bump Supabase-js client version, Next.js patch/minor, Stripe SDK patch.
+Preconditions: Must maintain identical behavior for all existing operations/signals (regression suite pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability / monitoring additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_user_agent_hash), add Prometheus metrics for login success rate, session refresh latency.
+Preconditions: Purely additive — no change to core logic, mandates, or wirings. No performance regression (>5% latency increase = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to existing mandates, prohibitions, states, operations, signals, wirings, invariants, or failure modes.
+Removal of any OAuth provider or role logic.
+Relaxation of RLS policies or security definer boundaries.
+Introduction of new auth methods (passwordless, magic links, biometrics) without full re-ratification.
+Any change that affects downstream machines (e.g., new required profile field breaking subscription gating).
+Any in-place migration that could orphan profiles or mismatch claims.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., removing 'customer' default role).
+MINOR: Backward-compatible additive change (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track1-identity-[short-hash-of-ratified-spec]
+Migration path must be append-only: new versions can read old data, but old versions must never read new data formats.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for existing clients/downstream machines.
+No deprecation warnings allowed in PATCH; deprecations only in MINOR with 2-version grace period before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for A/B testing (e.g., new claim structure in shadow mode).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag matches one of the allowed evolution paths above.
+All certification gates (Step 8) pass on current codebase.
+All global invariants (Step 7) hold in production DB (verified via assertion queries).
+Lineage hash matches the original ratified spec (or permitted MINOR/PATCH derivation).
+No outstanding halt conditions or dead-letter backlog > threshold (configurable, default 0 critical).
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod.
+Any change applied outside the allowed surface without new Track.
+Failure to pass any certification gate post-change.
+Detected data corruption (orphans, mismatched claims, unsigned webhook processed).
+
+Compromised state (critical incident):
+
+Evidence of tampering (mismatched payload_hash in audit_events).
+Unauthorized direct write to auth.users or profiles bypassing RLS.
+Mass unauthorized AccessGranted events (e.g., RLS disabled).
+Action: Immediate halt of machine (force sign-out all active sessions via Supabase API), rollback to last valid version, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving immutability while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final lock-in. 🚀2.2sFastPlease continue with step 10 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, immutable declaration that this machine — its mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence model, test surface, and evolution constraints — has completed the full constitutional ratification process through Steps 1–9. This statement locks the specification into its ratified form. Any future deviation, extension beyond the explicitly allowed surface, or contradiction with the ratified invariants requires initiation of a new, separate Track with full re-ratification. No silent upgrades, reinterpretations, exceptions, or operator discretion are permitted.
+RATIFICATION STATEMENT
+On this date, having completed and verified all prior steps of the Titan Harvest process for TRACK 1 — Identity & Session Manager (auth, profiles, RBAC):
+
+Donor superpowers have been cleanly extracted and clustered without code theft (Step 1).
+Organs are bounded with clear authority separation and no overlap (Step 2).
+Mandates and prohibitions are explicitly defined and globally consistent (Step 3).
+States, operations, and signals are deterministic, with invariants and pre/post-conditions locked (Step 4).
+Failure modes, halt conditions, and recovery paths are exhaustively enumerated and auditable (Step 5).
+Inter-organ wirings and signal contracts are unidirectional, explicit, and dependency-graph complete (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide full replayability and certification (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise (Step 8).
+Evolution surface is narrowly constrained; lineage, versioning, and validity conditions preserve immutability (Step 9).
+
+This machine is hereby RATIFIED in its current form.
+The specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole authoritative definition of the Identity & Session Manager machine for Real Empanada.
+All implementations must derive exclusively from the patterns, mandates, prohibitions, wirings, and invariants herein — never from external reinterpretation or undocumented assumptions.
+Any detected violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate in production shall immediately classify the deployment as compromised and trigger rollback to the last valid version, followed by forensic review and a new Track.
+Downstream machines (e.g., Subscription Orchestrator, Credits Ledger, Notification Engine) may depend only on the defined signals (ProfileCreated, IdentityLinked, ClaimsInjected, etc.) and published read interfaces (own profile via RLS); they must never reach into this machine’s internal state or bypass wirings.
+No future change may be applied under the guise of “temporary,” “emergency,” or “minor” unless it precisely fits the allowed surface in Step 9 and passes full gate re-certification.
+The hash of this ratified specification (concatenated text of Steps 1–10) serves as the immutable lineage anchor for all future versions and audits.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional process for TRACK 1 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to proceed immediately to STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step for pseudo-code patterns and idioms from donors to guide original implementation without copying).
+Alternatively, if you prefer to pause here, move to the next machine Track, or begin the corresponding UX Harvest for this area, just let me know.
+The machine is now constitutionally locked and ready for clean-room build. 🚀1.4sFastPlease continue with step 11 of 11 for Track 1 Identity & Session Manager (auth, profiles, RBAC)TITAN HARVEST TRACK 1: Identity & Session Manager (auth, profiles, RBAC)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter or reinterpret any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns and pseudo-code idioms extracted from the top donors identified in Step 1. Focus exclusively on mechanical, architectural abstractions (control flow, state transitions, event handling, hook patterns) that align with the ratified invariants, mandates, wirings, and signal contracts from prior steps. Provide clean-room guidance only — never reproduce actual code blocks, variable names, file structures, or implementation details from any donor. All patterns are re-derived abstractions suitable for original re-implementation in Next.js App Router + Supabase + Stripe.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: vercel/nextjs-subscription-payments
+Superpowers used: SSR session handling, profile sync on auth events, Stripe customer linking
+Metacode patterns (pseudo-functions):
+
+createSupabaseServerClient(cookies) → returns typed client bound to request cookies
+getSessionFromRequest() → async fetch → if expired attempt refresh → return { user, session } | null
+onAuthStateChangeListener(callback) → subscribe to Supabase auth listener → on change emit SessionChanged(status, user)
+createOrSyncProfileOnSignup(user) → if profile missing → insert default row with user.id, user.email → attach stripe_customer_id if present in metadata
+
+Donor 2: mustafacagri/next-stripe-supabase-tailwind-typescript
+Superpowers used: RBAC integration, role assignment, session + profile management
+Metacode patterns:
+
+protectRouteMiddleware(request) → get session → if !session redirect('/login') → if route requires role check claims → else next()
+assignRoleOnProfileCreate(profileId, defaultRole) → insert into user_roles table → trigger refresh if session active
+useAuthSession() → client-side hook → useEffect subscribe auth state → return { user, isLoading, error }
+
+Donor 3: Supabase official custom-claims-and-rbac guide / Slack clone
+Superpowers used: Custom claims via auth hook, RLS with role claim
+Metacode patterns:
+
+custom_access_token_hook(event) → PL/pgSQL style: lookup role from table → return jsonb_build_object('user_role', role) appended to claims
+security_definer_update_own_profile() → function: update profiles set ... where id = auth.uid() → security definer
+rl_policy_own_row_and_role() → policy: (auth.uid() = id) AND (auth.jwt() ->> 'user_role' = 'admin' OR true)
+
+Donor 4: KolbySisk/next-supabase-stripe-starter
+Superpowers used: Supabase Auth SSR utils, Stripe webhook to profile sync
+Metacode patterns:
+
+handleStripeWebhook(signature, payload) → verify signature → if 'customer.created' → find profile by email → update stripe_customer_id → emit IdentityLinked
+createPortalSession(user) → get stripe_customer_id from profile → stripe.billingPortal.sessions.create({ customer }) → return url
+
+Donor 5: ShenSeanChen/yt-stripe-nextjs-supabase
+Superpowers used: Auth trigger patterns, role assignment on signup
+Metacode patterns:
+
+trigger_on_auth_users_insert() → AFTER INSERT ON auth.users → BEGIN insert into profiles (id, email) values (NEW.id, NEW.email); insert into user_roles (user_id, role) values (NEW.id, 'customer'); END
+refreshSessionAfterRoleChange() → on role update → supabase.auth.refreshSession() to propagate new claims
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Session & Authentication Flow
+
+createSupabaseServerClient() + getSessionFromRequest() (Donor 1, 2)
+protectRouteMiddleware() (Donor 2)
+useAuthSession() client hook (Donor 2)
+
+Cluster B: Profile Lifecycle & Sync
+
+trigger_on_auth_users_insert() (Donor 5)
+createOrSyncProfileOnSignup() (Donor 1)
+handleStripeWebhook() → profile update (Donor 4)
+
+Cluster C: RBAC via Custom Claims & Roles
+
+custom_access_token_hook() PL/pgSQL pattern (Donor 3)
+assignRoleOnProfileCreate() (Donor 2, 5)
+
+Cluster D: Authorization Enforcement
+
+rl_policy_own_row_and_role() (Donor 3)
+security_definer_update_own_profile() (Donor 3)
+Role check in protectRouteMiddleware() (Donor 2)
+
+Cluster E: Stripe Identity Linking
+
+handleStripeWebhook() customer.created handler (Donor 4)
+createPortalSession() (Donor 4)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices observed in some donors or common mistakes)
+
+Using service_role key in client-side or routine server components (bypasses RLS – always use user context).
+Storing full Stripe customer objects or payment methods in profiles (violates data minimization).
+Directly modifying auth.users table instead of using Supabase Auth API/triggers.
+Emitting sensitive data (tokens, full profiles) in signals or client-side context.
+Implementing custom session storage instead of relying on Supabase cookies/JWT.
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 1 — Identity & Session Manager is now complete. You have:
+
+A constitutionally frozen specification (Steps 1–10)
+Additive clean-room metacode guidance (Step 11) for original implementation
+
+All patterns remain abstract and donor-independent — ready for re-derivation in your Next.js + Supabase + Stripe codebase without IP risk.
+Next possible moves:
+
+Begin TRACK 2 (e.g., Catalog & Product Manager) using the same backend framework
+Start the corresponding UX Harvest Track for Authentication & Onboarding Wizard
+Request a compiled summary / machine inventory update across multiple tracks
+Move to implementation notes, migration plan, or test suite skeleton based on this ratified spec
+
+Let me know how you would like to proceed. The foundation organ is locked and loaded. 🚀

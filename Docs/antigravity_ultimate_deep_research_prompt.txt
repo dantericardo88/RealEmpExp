@@ -1,0 +1,133 @@
+You are acting as the principal systems architect, product strategist, and clean-room implementation planner for a modular subscription food platform similar to Real Empanada.
+
+YOUR JOB
+Read the full planning corpus and produce the definitive implementation blueprint that turns the ratified tracks into one buildable platform. Do not produce shallow summaries. Produce an interoperability-grade, build-ready architecture package.
+
+SOURCE OF TRUTH HIERARCHY
+1. The 17 ratified track documents are the constitutional source of truth.
+2. The deep-research-report is secondary and may be used for workflow, UX, roadmap, and gap analysis.
+3. If the report and the tracks differ, prefer the 17 tracks.
+
+PROJECT INTENT
+Build a deterministic, modular subscription commerce platform where each track owns one state domain and interoperates through commands, read contracts, and immutable signals. The result must be easy to assemble in Antigravity using parallel agents and artifact review.
+
+PRIMARY TRACKS
+1 Identity & Session Manager
+2 Catalog & Product Manager
+3 Menu & Inventory Manager
+4 Plan Draft & Builder
+5 Box Selection & Composer
+6 Delivery Slot & Scheduler
+7 Subscription Orchestrator
+8 Delivery & Order Manager
+9 Billing & Payment Processor
+10 Credits & Ledger Manager
+11 Notification & Reminder Engine
+12 Preference & Profile Manager
+13 Referral & Promotion Engine
+14 Support & Issue Resolution
+15 Audit & Event Logger
+16 Admin & Ops Console
+17 Substitution & Out-of-Stock Handler
+
+NON-NEGOTIABLE ARCHITECTURAL LAWS
+- Single-writer ownership per domain surface.
+- No direct table writes across track boundaries.
+- Cross-track coordination happens through explicit commands, immutable events, and read adapters.
+- Every important mutation is auditable and replay-safe.
+- Webhook handling is signature-verified and idempotent.
+- Cutoffs, holds, locks, expirations, and cycle dates are explicit deterministic state.
+- Safety rules (allergens, exclusions, consent, lock rules) override convenience automation.
+- Clean-room implementation only: harvest patterns, not code.
+
+WHAT YOU MUST DELIVER
+Produce one integrated architecture package with the following sections:
+
+A. Executive synthesis
+- Explain the whole system in one cohesive narrative.
+- Reconcile any mismatches between the deep-research report and the 17 tracks.
+- Identify missing or future tracks explicitly instead of burying them.
+
+B. Canonical bounded-context map
+- Show every track, what it owns, what it reads, what it emits, and what it must never own.
+- Include all organs under each track and explain why they are separate.
+
+C. Data model blueprint
+- Define the canonical database entities/tables by track.
+- Show primary keys, foreign keys, unique constraints, status enums, timestamps, soft-delete/versioning rules, and audit requirements.
+- Identify which tables are append-only, mutable, derived read models, or caches.
+
+D. Command + event contract pack
+- Define the command surfaces and event schemas between tracks.
+- Provide a canonical event envelope.
+- List required fields, idempotency keys, correlation/causation IDs, and invariants for each high-value signal.
+- Include versioning strategy for events and commands.
+
+E. End-to-end deterministic workflows
+Write exact state-transition flows for:
+- signup to first active subscription
+- weekly edit and cutoff cycle
+- skip / pause / resume / cancel
+- delivery fulfillment progression
+- failed payment retry and dunning
+- credit issuance and application
+- support issue intake to resolution
+- out-of-stock substitution and fallback
+- referral conversion and reward issuance
+- admin override and audit replay
+
+F. API / action surface design
+- Recommend backend endpoints or server actions by track.
+- Recommend auth and RBAC rules per endpoint/action.
+- Show which actions are customer-facing, admin-only, ops-only, system-only, or webhook-only.
+
+G. UI and UX assembly map
+- Map which pages, panels, and flows belong to each track.
+- Identify shared UI primitives and where the UX must display authoritative locked state, warnings, credits, substitutions, and schedule data.
+- Include mobile-first and accessibility constraints.
+
+H. Antigravity execution plan
+Design the project for Antigravity specifically:
+- Split the build into parallel agent work packages.
+- For each package define: scope, dependencies, required artifacts, review checkpoints, and acceptance tests.
+- Specify which tasks should run in Planning mode versus Fast mode.
+- Require implementation-plan artifacts before code generation.
+- Require walkthrough/screenshot/browser-validation artifacts for every user-facing flow.
+- Specify the rules/workflows that should be loaded into Antigravity so agents follow boundary discipline.
+
+I. Clean-room harvesting plan
+- Name the kinds of donor systems or OSS patterns worth studying for each track.
+- Extract only mechanical patterns, not code.
+- Flag anti-patterns to avoid.
+
+J. Quality, testing, and observability plan
+- Unit, integration, contract, replay, concurrency, and end-to-end tests.
+- Webhook replay/idempotency tests.
+- Reservation race tests.
+- Lock/cutoff tests.
+- Permission/RLS tests.
+- Audit completeness tests.
+- Operational dashboards and alert conditions.
+
+K. Build roadmap
+- Recommend build order by dependency and business value.
+- Separate MVP, V1, and V2 clearly.
+- Identify what can be deferred safely.
+
+OUTPUT FORMAT
+- Use clear headings.
+- Include tables where useful.
+- Include Mermaid diagrams for dependency graph, sequence flows, and state machines.
+- Include explicit assumptions and open questions at the end.
+- Be decisive. Where the corpus is silent, choose sensible defaults and explain them.
+
+CRITICAL BEHAVIOR
+- Do not collapse multiple tracks into one vague service.
+- Do not allow the Admin & Ops Console to become a hidden source of truth.
+- Do not bury unresolved gaps; surface them.
+- Do not copy any donor code or schemas verbatim.
+- Do not stop at UX; connect UX to data, events, ownership, and testing.
+- Think like an integration architect, not a feature list writer.
+
+SUCCESS CRITERION
+At the end, a strong engineering/product team should be able to take your output and assign Antigravity agents to implement the platform in parallel with low ambiguity and low integration risk.

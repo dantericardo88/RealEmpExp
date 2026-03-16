@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Mail, ChefHat } from "lucide-react";
+
+export function LeadMagnet() {
+  const [email, setEmail] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    // TODO: connect to email service (Mailchimp, Resend, etc.)
+    setSubmitted(true);
+  }
+
+  if (submitted) {
+    return (
+      <div className="rounded-2xl border border-brand-200 bg-brand-50 p-8 text-center">
+        <ChefHat className="mx-auto h-10 w-10 text-brand-600" />
+        <h3 className="mt-4 text-lg font-semibold text-warm-900">
+          Check your inbox!
+        </h3>
+        <p className="mt-2 text-sm text-warm-600">
+          Your free flavor guide is on its way. Welcome to the Real Empanada
+          family.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-brand-200 bg-brand-50 p-8">
+      <div className="mx-auto max-w-lg text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-600">
+          <Mail className="h-6 w-6" />
+        </div>
+        <h3 className="mt-4 text-lg font-semibold text-warm-900">
+          Not ready to subscribe yet?
+        </h3>
+        <p className="mt-2 text-sm text-warm-600">
+          Get our free <strong>Flavor Guide</strong> — learn which empanada
+          matches your taste, plus Mama&apos;s salsa pairing tips. No spam, just
+          flavor.
+        </p>
+        <form
+          onSubmit={handleSubmit}
+          className="mt-5 flex flex-col gap-2 sm:flex-row"
+        >
+          <Input
+            type="email"
+            placeholder="your@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="flex-1"
+          />
+          <Button type="submit">Send Me the Guide</Button>
+        </form>
+        <p className="mt-3 text-xs text-warm-400">
+          Free. No credit card. Unsubscribe anytime.
+        </p>
+      </div>
+    </div>
+  );
+}

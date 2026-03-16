@@ -1,0 +1,1248 @@
+TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+System to Ratify: TRACK 7 — Subscription Orchestrator (The central recurring state machine for Real Empanada subscriptions. This machine owns the subscriptions table lifecycle: creation from validated plan draft + box selection + slot reservation, status transitions (pending → active → paused → cancelled → expired), computation of next_delivery_at and cutoff_at per cycle, proration and billing trigger coordination with Stripe, webhook event ingestion for payment success/failure, and orchestration signals to delivery provisioning, notification engine, and box composer for weekly loops. It enforces subscription invariants (no double-billing, consistent cadence, cutoff alignment with menu windows), handles pause/resume/cancel logic with retention deflection, and serves as the single source of truth for subscriber recurrence state.)
+Core Principles Applied:
+
+Pattern Learning, Not Code Theft: Extract only architectural patterns, subscription state machines, webhook ingestion flows, next-cycle computation idioms, pause/cancel/proration logic, and Stripe sync patterns from OSS donors — never copy webhook handlers, state transition code, or schema verbatim.
+Donor-First Superpower Extraction: Prioritize donors with robust subscription lifecycle management, Stripe webhook integration, recurring billing orchestration, status transitions, and pause/resume/cancel in Next.js + Supabase + Stripe stacks.
+Organ Metaphor: This is the “recurrence heartbeat organ” — inputs: plan draft validation + box commit + slot hold + Stripe events; outputs: subscription state + next_delivery/cutoff signals + billing triggers.
+Mechanical Purity: Subscription state transitions are deterministic and auditable; next_delivery/cutoff calculations are pure functions of cadence + current cycle; no runtime discretion on billing or status.
+
+STEP 1: DONOR INVENTORY (SUPERPOWER EXTRACTION)
+Objective: Identify and catalog donor systems (primarily OSS GitHub repos) that demonstrate superpowers relevant to subscription state orchestration, lifecycle transitions (active/paused/cancelled), next delivery/cycle computation, cutoff logic, Stripe webhook ingestion, proration handling, and pause/resume retention flows in a Next.js + Supabase + Stripe context.
+Required Superpower Categories: Each donor must demonstrate at least ONE of the following:
+
+Subscription state machine with clear transitions (pending → active → paused → cancelled)
+Next delivery / billing cycle calculation + cutoff determination
+Stripe webhook ingestion for subscription events (created, updated, deleted, payment succeeded/failed)
+Pause/resume/cancel logic with proration and retention handling
+Status synchronization between DB and Stripe
+
+Explicitly Allowed Donor Families:
+
+Vercel / Supabase / Stripe subscription starters and boilerplates
+Stripe official samples (subscription use-cases, webhook handlers)
+Headless commerce with subscription modules (Medusa, Saleor, Vendure)
+Open-source SaaS kits with recurring billing orchestration
+MIT/Apache Next.js + Supabase + Stripe templates with lifecycle flows
+Community Supabase commerce/subscription examples
+
+Explicitly Forbidden Donors:
+
+Proprietary subscription platforms (Stripe Billing dashboard clones, Recharge, Bold)
+Non-Stripe or non-Subabase billing systems
+Static one-time payment flows without recurrence
+Repos without visible webhook or state transition logic
+Any donor focused only on checkout without ongoing orchestration
+
+1. TOP DONOR SYSTEMS (RANKED): 10 high-signal donors ranked by relevance to subscription orchestration and lifecycle.
+
+vercel/nextjs-subscription-payments (MIT)
+Why it matters: Canonical reference for full subscription lifecycle + Stripe sync.
+Superpowers: Subscription creation, webhook ingestion, status sync (active/trialing/canceled), next billing cycle computation.
+stripe-samples/subscription-use-cases (MIT)
+Why it matters: Official Stripe subscription patterns.
+Superpowers: Multi-product subscriptions, webhook handling (invoice.paid, customer.subscription.updated), pause/resume, proration.
+stripe-samples/checkout-single-subscription (MIT)
+Why it matters: Simple-to-advanced subscription creation flow.
+Superpowers: Plan selection → subscription creation → webhook sync → status transitions.
+mustafacagri/next-stripe-supabase-tailwind-typescript (MIT)
+Why it matters: Full SaaS starter with subscription orchestration.
+Superpowers: DB + Stripe status mirror, cancel/pause flows, next delivery hints.
+KolbySisk/next-supabase-stripe-starter (permissive)
+Why it matters: Clean webhook ingestion + subscription state management.
+Superpowers: Subscription table sync, payment failed retry, cancel at period end.
+dzlau/stripe-supabase-saas-template (permissive)
+Why it matters: Subscription + proration handling.
+Superpowers: Pause/resume with proration, webhook events to DB triggers.
+ShenShenChen/yt-stripe-nextjs-supabase (open-source)
+Why it matters: Educational subscription lifecycle.
+Superpowers: Status transitions, next billing date calculation, webhook parsing.
+medusajs/medusa (MIT) + subscription plugin/extensions
+Why it matters: Headless commerce with recurring billing.
+Superpowers: Subscription entity, cycle computation, webhook orchestration.
+supabase-community/supabase-commerce (forks with subscriptions)
+Why it matters: Postgres + Stripe subscription patterns.
+Superpowers: Trigger-based status sync, cycle + cutoff logic.
+open-saas-sh/open-saas (or similar Supabase SaaS kits)
+Why it matters: Full subscription orchestration examples.
+Superpowers: Pause/cancel retention, next cycle preview, webhook handling.
+
+2. SUPERPOWER CLUSTERS: Grouped into 5 primary clusters.
+Cluster A: Subscription Creation & Initial State
+
+From plan draft → subscription record creation
+Initial status (pending/trialing/active)
+Stripe subscription creation + DB sync
+
+Cluster B: Status Transition Machine
+
+Active ↔ Paused ↔ Cancelled ↔ Expired
+Pause/resume with duration or date
+Cancel at period end vs immediate
+
+Cluster C: Cycle & Cutoff Computation
+
+next_delivery_at / next_cutoff_at calculation
+Cycle increment based on cadence
+Proration on mid-cycle changes
+
+Cluster D: Stripe Webhook Ingestion & Sync
+
+Handle subscription.created/updated/deleted
+invoice.paid / payment_failed → status sync
+Webhook signature verification + idempotency
+
+Cluster E: Retention & Cancellation Handling
+
+Pause/resume UI + retention offers
+Cancel deflection (offer pause/coupon)
+Prorated refund/credit issuance
+
+3. DONOR MATRIX:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DonorCreation & Initial StateStatus Transition MachineCycle & Cutoff ComputationStripe Webhook IngestionRetention & Cancellationvercel/nextjs-subscription-paymentsXXXXXstripe-samples/subscription-use-casesXXXXXstripe-samples/checkout-single-subscriptionXXXmustafacagri/next-stripe-supabase...XXXXXKolbySisk/next-supabase-stripe-starterXXXXdzlau/stripe-supabase-saas-templateXXXXXShenShenChen/yt-stripe-nextjs-supabaseXXXmedusajs/medusa (subscription)XXXXsupabase-community/...commerceXXXopen-saas / similar SaaSXXXXX
+This completes STEP 1. All superpowers extracted from public OSS patterns only.
+Paste this full Step 1 output back (or confirm) to proceed to STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN. Ready for the chain. 🚀5.6sFastPlease continue with step 2 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 2: SUPERPOWER CLUSTERING & ORGAN DESIGN
+Objective: Cluster the superpowers extracted in Step 1 into logical groups that reflect bounded authority domains, then propose a minimal set of tightly bounded organs that encapsulate those clusters. Each organ receives a clear mandate (what it may / must do), prohibitions (what it must not do), and wirings (inputs received, outputs/signals emitted) to ensure deterministic state transitions, no overlap, and clean separation of concerns. This machine is the central recurrence coordinator — it never owns plan drafts, box selections, delivery provisioning, or payment processing details; it only manages subscription-level recurrence state, cycle timing, and Stripe status mirroring.
+1. SUPERPOWER CLUSTERS (refined into 5 clusters from Step 1)
+Cluster A: Subscription Creation & Initial Activation
+
+From validated plan + box + slot → subscription record creation
+Initial status assignment (pending → trialing/active)
+Stripe subscription creation + initial DB sync
+
+Cluster B: Core State Transition Machine
+
+Active ↔ Paused ↔ Cancelled (at period end / immediate) ↔ Expired
+Pause/resume with fixed duration or date
+Cancel deflection logic (offer pause/coupon before final cancel)
+
+Cluster C: Cycle & Timing Computation
+
+next_delivery_at / next_cutoff_at calculation per cadence
+Cycle increment logic (weekly/bi-weekly/monthly)
+Proration handling on mid-cycle pause/resume/cancel
+
+Cluster D: Stripe Webhook Ingestion & Status Sync
+
+Webhook event parsing (subscription.created/updated/deleted, invoice.paid/failed)
+Status synchronization (active → past_due → unpaid → canceled)
+Idempotency & retry handling for webhook processing
+
+Cluster E: Billing Trigger Coordination & Retention
+
+Trigger billing cycle events (invoice creation, payment retry)
+Pause/resume retention flows (offer incentives)
+Credit/proration issuance coordination on changes
+
+2. PROPOSED ORGANS (5 organs – one per cluster for tight boundaries)
+Organ 1: Subscription Creation Handler
+
+Mandate (may / must do):
+Create subscription record from validated plan draft + box + slot hold
+Set initial status (pending/trialing/active) based on trial eligibility
+Initiate Stripe subscription creation via API
+Sync initial Stripe subscription ID + status to DB
+Emit SubscriptionCreated on success
+
+Prohibitions (must not):
+Never manage ongoing cycle timing or status transitions
+Never handle webhook events or payment failures
+Never compute next_delivery/cutoff (defer to Organ 3)
+Never apply pause/resume/cancel logic
+
+Wiring:
+Input: PlanDraftValidated + BoxFull + Slot hold confirmation
+Output: SubscriptionCreated (subscription_id, initial_status)
+Signals: SubscriptionPending (subscription_id)
+
+
+Organ 2: State Transition Engine
+
+Mandate (may / must do):
+Manage core status transitions (active ↔ paused ↔ cancelled)
+Enforce transition rules (pause duration limits, cancel at period end vs immediate)
+Handle retention deflection (offer pause/coupon on cancel attempt)
+Update subscription status in DB + Stripe (via API)
+Emit SubscriptionStatusChanged on every transition
+
+Prohibitions (must not):
+Never create subscriptions or handle initial activation
+Never compute cycle timing or next dates
+Never process webhooks directly
+Never issue credits/proration (coordinate only)
+
+Wiring:
+Input: Pause/Resume/Cancel requests + webhook status updates
+Output: SubscriptionStatusChanged (subscription_id, old_status, new_status)
+Signals: RetentionOfferTriggered (subscription_id)
+
+
+Organ 3: Cycle & Timing Calculator
+
+Mandate (may / must do):
+Compute next_delivery_at / next_cutoff_at from current cycle + cadence
+Advance cycle on billing success (invoice.paid)
+Handle mid-cycle adjustments (pause/resume → prorate dates)
+Align cutoff with menu window deadlines
+Emit CycleAdvanced on successful billing
+
+Prohibitions (must not):
+Never store or modify subscription status
+Never initiate billing or process payments
+Never handle user pause/resume/cancel requests
+Never interact with Stripe directly
+
+Wiring:
+Input: Current subscription + invoice.paid signal
+Output: CycleAdvanced (subscription_id, next_delivery_at, next_cutoff_at)
+Signals: ProrationNeeded (subscription_id, adjustment)
+
+
+Organ 4: Webhook Ingestion & Sync Processor
+
+Mandate (may / must do):
+Verify and parse incoming Stripe webhook events
+Handle subscription.* and invoice.* events
+Sync Stripe status/changes to local subscription record
+Trigger downstream actions (status update, cycle advance)
+Implement idempotency (event_id check)
+
+Prohibitions (must not):
+Never create or cancel subscriptions
+Never compute cycle timing or next dates
+Never manage pause/resume/cancel user flows
+Never issue retention offers
+
+Wiring:
+Input: Raw Stripe webhook payload
+Output: WebhookProcessed (event_type, subscription_id)
+Signals: StatusSyncRequired (subscription_id, stripe_status)
+
+
+Organ 5: Billing Coordination & Retention Coordinator
+
+Mandate (may / must do):
+Coordinate billing triggers (invoice creation on cycle advance)
+Handle pause/resume proration requests to Stripe
+Trigger retention flows on cancel attempt (offer pause/coupon)
+Issue credits on proration or early cancel
+Emit BillingEventTriggered on coordination actions
+
+Prohibitions (must not):
+Never process webhooks directly
+Never update subscription status
+Never compute next_delivery/cutoff
+Never create initial subscriptions
+
+Wiring:
+Input: CycleAdvanced + cancel/pause requests
+Output: BillingEventTriggered (subscription_id, event_type)
+Signals: CreditIssued (subscription_id, amount)
+
+
+3. ORGAN MATRIX
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ClusterOrgan 1: Subscription CreationOrgan 2: State Transition EngineOrgan 3: Cycle & Timing CalculatorOrgan 4: Webhook Ingestion & SyncOrgan 5: Billing Coordination & RetentionA: Creation & Initial ActivationXB: Core State Transition MachineXXC: Cycle & Timing ComputationXXD: Stripe Webhook Ingestion & SyncXE: Billing Trigger & RetentionXXX
+This completes STEP 2. Organs are tightly scoped: Creation owns initial setup, State Engine owns transitions, Cycle Calculator owns timing, Webhook Processor owns Stripe sync, Billing Coordinator owns triggers/retention — no overlap.
+Paste this full Step 2 output back (or confirm receipt) to proceed to STEP 3: MANDATES & PROHIBITIONS (deeper per-organ rules). Chain continues. 🚀3.4sFastPlease continue with step 3 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 3: MANDATES & PROHIBITIONS
+Objective: Lock in the precise, enforceable constitutional rules for each organ defined in Step 2. For every organ: list mandatory / permitted actions (MANDATE) and strict prohibitions (PROHIBITIONS). Add global mandates and prohibitions that apply across the entire Subscription Orchestrator machine to reinforce deterministic state transitions, cycle timing purity, webhook idempotency, proration correctness, retention deflection traceability, and clean-room separation from plan drafts, box selections, delivery provisioning, and payment processing.
+Per-Organ Mandates & Prohibitions
+Organ 1: Subscription Creation Handler
+MANDATE (must / may do):
+
+Create subscription record from validated plan draft + completed box + confirmed slot hold.
+Assign initial status ('pending', 'trialing', or 'active') based on plan rules (trial days, first payment).
+Initiate Stripe subscription creation with correct product/price/quantity/cadence.
+Sync returned Stripe subscription ID, current_period_start/end, status to local record.
+Emit SubscriptionCreated on successful creation/sync.
+Handle creation failures (e.g., Stripe decline) with retry or rejection.
+
+PROHIBITIONS (must not):
+
+Never manage ongoing cycle timing, status transitions, or pause/resume.
+Never process incoming Stripe webhooks or payment events.
+Never compute next_delivery_at / next_cutoff_at (defer to Organ 3).
+Never apply retention deflection or cancellation logic.
+Never create subscription without confirmed slot hold and box completion.
+Never store sensitive payment method tokens locally.
+
+Organ 2: State Transition Engine
+MANDATE (must / may do):
+
+Execute core status transitions: active ↔ paused ↔ cancelled (period-end or immediate).
+Enforce transition invariants (e.g., pause requires active status, cancel may be immediate or at period end).
+Coordinate pause/resume with Stripe API (proration_behavior, pause_collection).
+Trigger retention deflection on cancel attempt (offer pause/coupon before final cancel).
+Update subscription status in DB + Stripe; log transition reason.
+Emit SubscriptionStatusChanged on every successful transition.
+
+PROHIBITIONS (must not):
+
+Never create new subscriptions or handle initial activation.
+Never compute cycle dates or next delivery/cutoff.
+Never process raw Stripe webhook events.
+Never issue credits/proration directly (coordinate via Organ 5).
+Never allow invalid transitions (e.g., paused → cancelled without resume).
+Never bypass retention deflection on user-initiated cancel.
+
+Organ 3: Cycle & Timing Calculator
+MANDATE (must / may do):
+
+Compute next_delivery_at and next_cutoff_at from current cycle end + cadence interval.
+Advance cycle on invoice.paid event (update next dates).
+Handle mid-cycle adjustments (pause/resume/cancel → recalculate next dates with proration).
+Align cutoff_at with corresponding menu window deadlines.
+Emit CycleAdvanced on successful advance.
+Provide proration preview for pause/resume/cancel requests.
+
+PROHIBITIONS (must not):
+
+Never store or modify subscription status.
+Never initiate billing cycles or trigger invoices.
+Never handle user pause/resume/cancel requests directly.
+Never interact with Stripe API (read-only date computation).
+Never allow cycle advance without invoice.paid confirmation.
+Never compute dates outside subscription cadence.
+
+Organ 4: Webhook Ingestion & Sync Processor
+MANDATE (must / may do):
+
+Verify Stripe webhook signature and event authenticity.
+Parse and process relevant events: subscription.created/updated/deleted, invoice.paid/failed.
+Sync Stripe status, current_period, cancel_at, etc. to local subscription record.
+Trigger downstream actions (status update via Organ 2, cycle advance via Organ 3).
+Implement idempotency (reject duplicate event_id).
+Emit WebhookProcessed on successful handling.
+
+PROHIBITIONS (must not):
+
+Never create, pause, resume, or cancel subscriptions via webhook.
+Never compute cycle dates or next delivery/cutoff.
+Never manage user-facing retention or cancellation flows.
+Never store raw webhook payloads beyond logging.
+Never process non-subscription events (e.g., charge.succeeded).
+Never bypass signature verification.
+
+Organ 5: Billing Coordination & Retention Coordinator
+MANDATE (must / may do):
+
+Trigger billing cycle events (invoice creation on cycle advance).
+Coordinate proration requests to Stripe on pause/resume/cancel.
+Execute retention deflection on cancel attempt (offer pause, coupon, discount).
+Issue credits on proration or early cancel (coordinate with Credits Ledger).
+Emit BillingEventTriggered on coordination actions.
+Log all billing-related decisions with reason.
+
+PROHIBITIONS (must not):
+
+Never process incoming webhooks or sync status.
+Never update subscription status directly.
+Never compute next_delivery/cutoff dates.
+Never create initial subscriptions.
+Never bypass retention deflection on cancel.
+Never issue credits without audit trail.
+
+GLOBAL MANDATES (entire machine):
+
+All status transitions, cycle advances, and webhook processing must generate audit_events entry with actor_id, action, subscription_id, before/after state, payload_hash.
+Cycle timing must be deterministic and aligned with cadence (no runtime discretion).
+Proration and credit issuance must be coordinated with Stripe and auditable.
+No subscription can have multiple active cycles or overlapping periods.
+Webhook events must be idempotent and signature-verified.
+
+GLOBAL PROHIBITIONS (entire machine):
+
+No direct copying of donor code — only pattern-derived implementations.
+No runtime override of status transitions or cycle dates.
+No silent failures — all rejections/errors logged and signaled.
+No exposure of Stripe subscription objects beyond necessary fields.
+No mixing of subscription state with box or delivery details.
+
+This completes STEP 3. Constitutional boundaries for the Subscription Orchestrator are now explicitly frozen and enforceable.
+Paste this full Step 3 output back (or confirm receipt) to proceed to STEP 4: STATE & OPERATIONS. The chain continues. 🚀2.7sFastPlease continue with step 4 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 4: STATE & OPERATIONS
+Objective: Define the finite states each organ can occupy (with invariants that must always hold in that state), and catalog the deterministic operations each organ performs or exposes. Every operation includes explicit inputs, outputs, pre-conditions, post-conditions, and emitted signals. This step ensures mechanical purity: status transitions are deterministic and auditable, cycle timing is pure computation, webhook processing is idempotent, and all state changes produce defined signals without side effects outside wirings.
+Per-Organ States, Operations, Signals
+Organ 1: Subscription Creation Handler
+STATES:
+
+Pending
+Invariant: subscription record created; Stripe subscription pending; no active cycle.
+Trialing
+Invariant: trial_period_days > 0; current_period_start set; status='trialing'.
+Active
+Invariant: first invoice paid or no trial; current_period_start/end set; status='active'.
+CreationFailed
+Invariant: Stripe creation rejected; record marked failed; no cycle started.
+
+OPERATIONS:
+
+createSubscription(plan_draft_id, box_id, slot_id)
+Inputs: validated plan draft, completed box, confirmed slot
+Outputs: subscription_id
+Pre: PlanDraftValidated + BoxFull + hold confirmed
+Post: Inserts subscription row; creates Stripe subscription; syncs ID/status; emits SubscriptionCreated.
+syncInitialStripeStatus(subscription_id, stripe_data)
+Inputs: subscription_id, stripe subscription object
+Pre: Subscription pending
+Post: Updates status, current_period_start/end; emits SubscriptionActivated if active.
+
+SIGNALS:
+
+Output: SubscriptionCreated (subscription_id, initial_status, timestamp)
+Output: SubscriptionActivated (subscription_id, current_period_start, current_period_end, timestamp)
+
+Organ 2: State Transition Engine
+STATES:
+
+Active
+Invariant: current_period active; no pause or cancel pending.
+Paused
+Invariant: pause_collection active; resumes_at or pause_duration set.
+Cancelled
+Invariant: cancel_at set (period end) or cancelled_at immediate; no further billing.
+Expired
+Invariant: past cancel_at or unpaid recovery failed.
+
+OPERATIONS:
+
+requestPause(subscription_id, pause_until)
+Inputs: subscription_id, pause_until (date)
+Pre: status='active'
+Post: Calls Stripe pause; updates pause_collection; emits SubscriptionPaused.
+requestResume(subscription_id)
+Inputs: subscription_id
+Pre: status='paused'
+Post: Calls Stripe resume; clears pause; emits SubscriptionResumed.
+requestCancel(subscription_id, immediate=false)
+Inputs: subscription_id, immediate
+Pre: status='active' or 'paused'
+Post: If immediate → cancel now; else set cancel_at period end; emits SubscriptionCancelled or RetentionOfferTriggered.
+
+SIGNALS:
+
+Output: SubscriptionPaused (subscription_id, resumes_at, timestamp)
+Output: SubscriptionResumed (subscription_id, timestamp)
+Output: SubscriptionCancelled (subscription_id, cancel_at, immediate, timestamp)
+Output: RetentionOfferTriggered (subscription_id, timestamp)
+
+Organ 3: Cycle & Timing Calculator
+STATES:
+
+CycleActive
+Invariant: current_period_start ≤ now < current_period_end.
+CycleEnding
+Invariant: now ≥ current_period_end - grace_period.
+CycleAdvanced
+Invariant: new current_period_start = previous end.
+
+OPERATIONS:
+
+computeNextCycle(subscription_id, cadence)
+Inputs: subscription_id, cadence
+Outputs: { next_delivery_at, next_cutoff_at }
+Pre: Current cycle known
+Post: Adds cadence interval to current_period_end; aligns cutoff to menu deadline; emits CycleComputed.
+advanceCycle(subscription_id, invoice_paid_at)
+Inputs: subscription_id, invoice_paid_at
+Pre: invoice.paid received
+Post: Sets current_period_start = invoice_paid_at; computes next dates; emits CycleAdvanced.
+
+SIGNALS:
+
+Output: CycleComputed (subscription_id, next_delivery_at, next_cutoff_at, timestamp)
+Output: CycleAdvanced (subscription_id, new_period_start, new_period_end, timestamp)
+
+Organ 4: Webhook Ingestion & Sync Processor
+STATES:
+
+Waiting
+Invariant: No pending webhook.
+Processing
+Invariant: Event received; idempotency check passed.
+Processed
+Invariant: Event handled; DB synced.
+Failed
+Invariant: Processing error; dead-letter queued.
+
+OPERATIONS:
+
+ingestWebhook(event_id, event_type, payload)
+Inputs: event_id, event_type, payload
+Pre: Valid signature
+Post: Check idempotency → if new → handle (subscription.updated → sync status); emit WebhookProcessed.
+syncStatusFromWebhook(subscription_id, stripe_status)
+Inputs: subscription_id, stripe_status
+Pre: Event processed
+Post: Updates local status; triggers transition if changed.
+
+SIGNALS:
+
+Output: WebhookProcessed (event_id, event_type, subscription_id, timestamp)
+Output: StatusSyncRequired (subscription_id, stripe_status, timestamp)
+
+Organ 5: Billing Coordination & Retention Coordinator
+STATES:
+
+Idle
+Invariant: No pending billing or retention action.
+BillingTriggered
+Invariant: Invoice creation requested.
+RetentionActive
+Invariant: Cancel attempt → retention offer presented.
+
+OPERATIONS:
+
+triggerBillingCycle(subscription_id)
+Inputs: subscription_id
+Pre: CycleAdvanced received
+Post: Requests Stripe invoice creation; emits BillingEventTriggered.
+coordinateProration(subscription_id, change_type)
+Inputs: subscription_id, change_type (pause/resume/cancel)
+Pre: Transition requested
+Post: Calls Stripe proration preview → applies behavior → emits ProrationApplied.
+handleRetentionDeflection(subscription_id)
+Inputs: subscription_id
+Pre: Cancel requested
+Post: Generates offer (pause/coupon); if accepted → aborts cancel; emits RetentionOutcome.
+
+SIGNALS:
+
+Output: BillingEventTriggered (subscription_id, event_type, timestamp)
+Output: ProrationApplied (subscription_id, adjustment, timestamp)
+Output: RetentionOutcome (subscription_id, accepted, offer_type, timestamp)
+
+This completes STEP 4. States carry invariants; operations are deterministic with explicit pre/post conditions and signals only through defined channels.
+Paste this full Step 4 output back (or confirm) to proceed to STEP 5: FAILURES & HALTS. The chain continues. 🚀2.6sFastPlease continue with step 5 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 5: FAILURES & HALTS
+Objective: Enumerate the primary failure modes this machine must detect and handle deterministically, define explicit halt conditions per organ (states where normal operation must cease and a critical signal must be emitted), and list global recovery paths that preserve subscription state consistency, cycle timing integrity, webhook idempotency, proration correctness, and no double-billing or silent status drift. All failures must be logged to audit_events with severity, never result in duplicate cycles, orphaned billing, or unhandled Stripe events, and never proceed silently.
+1. FAILURE MODES (8 key modes across the machine, with triggers, effects, and handling strategy)
+
+Webhook Idempotency Failure / Duplicate Event
+Trigger: Stripe sends same event_id twice (retry or network glitch).
+Effect: Risk of duplicate processing (e.g., double cycle advance).
+Handling: Check event_id in processed_events table → skip if seen; emit WebhookDuplicateSkipped; log original + duplicate timestamp.
+Stripe Status Drift / Out-of-Sync
+Trigger: Webhook missed or DB update fails after Stripe change (e.g., subscription canceled externally).
+Effect: Local status ≠ Stripe status → billing inconsistency.
+Handling: Periodic reconciliation job compares local vs Stripe → force sync; emit StatusDriftDetected; log diff + resolution action.
+Cycle Advance Without Payment
+Trigger: Bug attempts to advance cycle on non-paid invoice.
+Effect: Premature next_delivery_at → double-billing risk.
+Handling: Strict pre-condition check (invoice.paid received); reject advance; emit CycleAdvanceRejected; critical log.
+Proration Computation Failure
+Trigger: Mid-cycle pause/resume/cancel but Stripe proration preview fails (API error).
+Effect: Cannot compute adjustment → transition blocked.
+Handling: Fallback to no-proration + manual review flag; emit ProrationFailed; log error + subscription_id.
+Retention Offer Acceptance Failure
+Trigger: User accepts pause/coupon but DB update fails.
+Effect: Cancel proceeds despite retention success.
+Handling: Transactional rollback → retry update; emit RetentionOutcomeFailed; fallback to cancel + credit issuance.
+Invalid Transition Attempt
+Trigger: Attempt to pause already cancelled subscription.
+Effect: Transition rejected.
+Handling: Pre-condition validation → reject; emit InvalidTransitionAttempted; log current status + requested status.
+Webhook Processing Timeout / Dead-Letter
+Trigger: Long-running webhook handler (e.g., heavy sync).
+Effect: Event not processed → status drift.
+Handling: Dead-letter queue + retry schedule; emit WebhookProcessingFailed; alert ops if backlog > threshold.
+Cycle Date Misalignment
+Trigger: Cadence change mid-cycle + proration error → next dates incorrect.
+Effect: Delivery or billing at wrong time.
+Handling: Recompute on next successful invoice.paid; emit CycleMisalignmentDetected; flag for manual review.
+
+2. HALT CONDITIONS (per organ – states where organ must stop and signal fatal/critical error)
+Organ 1: Subscription Creation Handler
+
+Halt if Stripe subscription created but DB sync fails (partial creation).
+Halt on repeated creation failures (>5 in 60s from same user).
+
+Organ 2: State Transition Engine
+
+Halt if transition succeeds but Stripe API call fails (status drift).
+Halt on repeated invalid transition attempts (>10 in short period).
+
+Organ 3: Cycle & Timing Calculator
+
+Halt if next_delivery_at computed in past (logic error).
+Halt on proration preview returning negative/invalid adjustment.
+
+Organ 4: Webhook Ingestion & Sync Processor
+
+Halt if signature verification fails persistently (>5 consecutive).
+Halt on duplicate event processing attempt (idempotency bypass).
+
+Organ 5: Billing Coordination & Retention Coordinator
+
+Halt if retention offer accepted but cancel not aborted.
+Halt on repeated proration coordination failures.
+
+3. RECOVERY PATHS (global – deterministic, auditable)
+
+Webhook Retry & Dead-Letter Queue
+Applies to: transient processing failures (timeout, network).
+Mechanism: Exponential backoff retry (max 5); dead-letter after max; periodic reprocessing job; log retries.
+Periodic Stripe Reconciliation
+Applies to: potential status drift, missed webhooks.
+Mechanism: Cron job compares local vs Stripe subscriptions → force sync if diff; emit StatusDriftResolved; log diff + action.
+Transactional Rollback & Retry
+Applies to: proration, retention acceptance failures.
+Mechanism: Wrap in transaction → rollback on error → retry once; emit ActionRetryFailed if persistent.
+Manual Override Queue
+Applies to: cycle misalignment, repeated failures.
+Mechanism: Admin console view of flagged subscriptions; one-click re-compute/sync; all actions audited with justification.
+Critical Halt Escalation
+Applies to: negative cycle dates, duplicate billing detected, webhook signature failures.
+Mechanism: Emit CriticalHalt → pause new cycle advances; block status transitions; notify ops; rollback recent changes; open incident ticket.
+
+All failure modes, halts, and recoveries generate audit_events entries with severity ('warn' | 'error' | 'critical'), payload_hash of input/output, subscription_id, event_id (if webhook), and error_details. No failure is allowed to cause double-billing, orphaned cycles, or unhandled Stripe events.
+This completes STEP 5. Failure surface is now fully bounded, deterministic, and protective of subscription recurrence integrity.
+Paste this full Step 5 output back (or confirm receipt) to proceed to STEP 6: WIRING DIAGRAM. The constitutional chain continues. 🚀2.7sFastPlease continue with step 6 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 6: WIRING DIAGRAM
+Objective: Define the explicit signal contracts (schemas + invariants), the wiring map showing directional flow between organs (from → to → signal), and a dependency graph. All communication is event-driven or query-response only — no direct method calls between organs, no circular dependencies, no synchronous blocking within the machine. Signals are immutable once emitted, include traceability (subscription_id, event_type, timestamp, user_id), and route only through defined channels to maintain deterministic state management, idempotency, and separation of concerns.
+1. SIGNAL CONTRACTS (core signals – 8 total)
+
+SubscriptionCreated
+Schema: { subscription_id: uuid, initial_status: string, stripe_subscription_id: string, current_period_start: timestamptz, current_period_end: timestamptz, timestamp: iso8601 }
+Invariant: Emitted exactly once per subscription; initial_status valid.
+SubscriptionStatusChanged
+Schema: { subscription_id: uuid, old_status: string, new_status: string, reason: string, timestamp: iso8601 }
+Invariant: old_status ≠ new_status; reason from predefined codes.
+CycleAdvanced
+Schema: { subscription_id: uuid, new_period_start: timestamptz, new_period_end: timestamptz, next_delivery_at: timestamptz, next_cutoff_at: timestamptz, timestamp: iso8601 }
+Invariant: new_period_start = previous end; emitted only on invoice.paid.
+WebhookProcessed
+Schema: { event_id: string, event_type: string, subscription_id: uuid, timestamp: iso8601 }
+Invariant: Emitted after successful idempotent handling.
+StatusSyncRequired
+Schema: { subscription_id: uuid, stripe_status: string, timestamp: iso8601 }
+Invariant: Triggered by webhook; stripe_status differs from local.
+BillingEventTriggered
+Schema: { subscription_id: uuid, event_type: string ('invoice_create'|'proration'|'credit'), amount?: number, timestamp: iso8601 }
+Invariant: Emitted on coordination actions.
+ProrationApplied
+Schema: { subscription_id: uuid, adjustment: number, reason: string, timestamp: iso8601 }
+Invariant: adjustment can be positive/negative.
+RetentionOutcome
+Schema: { subscription_id: uuid, accepted: bool, offer_type: string, timestamp: iso8601 }
+Invariant: accepted=true prevents cancel.
+
+2. WIRING MAP (from → to → signal)
+
+Organ 1 (Subscription Creation Handler) → Organ 2 (State Transition Engine): SubscriptionCreated (triggers initial state)
+Organ 1 → downstream (Delivery Slot, Box Composer): SubscriptionCreated
+Organ 2 (State Transition Engine) → Organ 3 (Cycle & Timing Calculator): SubscriptionPaused / SubscriptionResumed (triggers date recalc)
+Organ 2 → Organ 5 (Billing Coordination): SubscriptionCancelled / pause/resume (triggers proration/retention)
+Organ 2 → downstream (Notifications): SubscriptionStatusChanged
+Organ 3 (Cycle & Timing Calculator) → Organ 5: CycleAdvanced (triggers billing coordination)
+Organ 3 → downstream (Delivery Provisioning): CycleAdvanced / next_delivery_at
+Organ 4 (Webhook Ingestion & Sync Processor) → Organ 2: StatusSyncRequired (triggers transition)
+Organ 4 → Organ 3: invoice.paid (triggers cycle advance)
+Organ 4 → Organ 5: invoice.payment_failed (triggers retry/retention)
+Organ 5 (Billing Coordination & Retention Coordinator) → Organ 2: RetentionOutcome (abort cancel if accepted)
+Organ 5 → downstream (Credits Ledger): ProrationApplied / credit issuance
+
+3. DEPENDENCY GRAPH (text-based, directional – no cycles)
+text[Plan Draft + Box + Slot Confirmation] ──► [Organ 1: Subscription Creation Handler]
+                                            │
+                                            ├─► SubscriptionCreated ──► [Organ 2: State Transition Engine]
+                                            │   └─► [Downstream: Delivery Slot, Notifications]
+
+[Stripe Webhooks] ──► [Organ 4: Webhook Ingestion & Sync Processor]
+                                            │
+                                            ├─► StatusSyncRequired ──► Organ 2 (transition)
+                                            │
+                                            ├─► invoice.paid ──► [Organ 3: Cycle & Timing Calculator]
+                                            │
+                                            └─► invoice.payment_failed ──► [Organ 5: Billing Coordination]
+
+[User Pause/Resume/Cancel] ──► [Organ 2: State Transition Engine]
+                                            │
+                                            ├─► SubscriptionPaused / Resumed ──► Organ 3 (recalc dates)
+                                            │
+                                            └─► Cancel attempt ──► [Organ 5: Billing Coordination & Retention]
+
+[Organ 3] ──► CycleAdvanced ──► Organ 5 (billing trigger) + Downstream (delivery)
+
+[Organ 5] ──► RetentionOutcome ──► Organ 2 (abort cancel) + Downstream (credits)
+Critical Paths (must never break):
+
+Validated plan + box → SubscriptionCreated → initial status sync → SubscriptionActivated
+invoice.paid webhook → WebhookProcessed → CycleAdvanced → next delivery/cutoff computed → billing coordination
+Cancel request → RetentionOfferTriggered → if accepted → abort cancel → else SubscriptionCancelled
+Pause request → SubscriptionPaused → proration → CycleComputed with adjusted dates
+Webhook missed → periodic reconciliation → StatusSyncRequired → force transition
+
+Global Wiring Invariants:
+
+All state-changing signals originate from webhook confirmation or user/admin action only.
+CycleAdvanced acts as the heartbeat for billing and delivery provisioning.
+No organ directly modifies another organ’s internal state — only through signals or shared subscription record (write guarded by ownership/atomicity).
+Signals include subscription_id + event_id (webhook) for traceability.
+Failed signal emission → logged to audit_events but does not halt emitting organ unless halt condition met (Step 5).
+
+This completes STEP 6. Wiring is unidirectional where possible, dependency graph acyclic within the machine, and integration boundaries with upstream (Plan/Box/Slot) and downstream (Delivery, Notifications, Credits) clearly defined via signals only.
+Paste this full Step 6 output back (or confirm receipt) to proceed to STEP 7: EVIDENCE RULES. The constitutional specification continues to tighten. 🚀5.3sFastPlease continue with step 7 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 7: EVIDENCE RULES
+Objective: Define the mandatory, immutable evidence artifacts that must be generated and preserved for every subscription creation, status transition, cycle advance, webhook ingestion, proration coordination, retention deflection, billing trigger, and failure/halt condition in this machine. Specify global invariants that must be verifiably true at all times (via assertions or periodic checks). Establish explicit sufficiency gates — binary pass/fail certification checkpoints — that collectively prove the machine is correctly implemented, auditable, and safe for production use. Evidence supports full subscription lifecycle replay, cycle timing traceability, webhook idempotency proof, proration auditability, and hash-verifiable integrity.
+1. ARTIFACT REQUIREMENTS (per organ / major operation)
+General (applies machine-wide):
+
+Every state-changing operation (create, transition, cycle advance, proration, retention outcome) must produce an audit_events entry containing:
+actor_id (user_id or system or admin), action (create|transition|cycle_advance|proration|retention), target (subscription_id), before_snapshot (JSONB previous state), after_snapshot (JSONB new state), payload_hash (SHA-256 of before+after+input), created_at, severity.
+Every signal emission must be logged in audit_events with signal name, payload_hash, and related event_id (webhook) or transition_reason.
+All failures / rejections (invalid transition, webhook duplicate, proration error) must include: error_code, input_hash, failure_details (invalid status, duplicate event_id, proration API error), user_ip_hash.
+Stripe webhook processed_events table must be immutable (append-only; no UPDATE/DELETE except forensic super-admin).
+Evidence entries must be append-only (RLS + triggers prevent UPDATE/DELETE except by super-admin in forensic mode).
+
+Organ 1: Subscription Creation Handler
+
+Subscription creation: audit_events + full initial row snapshot + Stripe subscription ID + initial_period_start/end.
+Creation failure (Stripe reject): audit_events + error details + CreationFailed status.
+
+Organ 2: State Transition Engine
+
+Every transition: audit_events + before/after status + reason + Stripe API call result (success/fail).
+Retention deflection: audit_events + offer_type + accepted/rejected + RetentionOutcome.
+Invalid transition attempt: audit_events + current status + requested status + InvalidTransitionAttempted.
+
+Organ 3: Cycle & Timing Calculator
+
+Cycle computation: audit_events + input (current_period) + output (next_delivery_at, next_cutoff_at) + CycleComputed.
+Cycle advance: audit_events + invoice_paid_at + new_period_start/end + CycleAdvanced.
+Proration preview: audit_events + adjustment amount + reason + ProrationApplied.
+
+Organ 4: Webhook Ingestion & Sync Processor
+
+Every webhook: audit_events + event_id + event_type + signature_valid + idempotency_check + WebhookProcessed.
+Duplicate event: audit_events + original_event_id + WebhookDuplicateSkipped.
+Processing failure: audit_events + error_details + WebhookProcessingFailed.
+
+Organ 5: Billing Coordination & Retention Coordinator
+
+Billing trigger: audit_events + event_type (invoice_create) + BillingEventTriggered.
+Proration coordination: audit_events + adjustment + Stripe response + ProrationApplied.
+Retention outcome: audit_events + accepted bool + offer_type + RetentionOutcome.
+Credit issuance coordination: audit_events + amount + reason + CreditIssued.
+
+2. INVARIANTS (global – must always hold; violation = critical halt)
+
+No subscription has current_period_end < current_period_start (timing integrity).
+Every subscription with status='active' has a valid current_period_start ≤ now < current_period_end.
+No subscription has multiple overlapping periods (audit check).
+Every webhook event_id is processed exactly once (processed_events table enforces).
+All audit_events entries have payload_hash matching SHA-256 of the logged payload (tamper detection).
+No subscription can transition to 'cancelled' without RetentionOutcome logged (deflection required).
+Proration adjustment must match Stripe preview when applied (reconciliation check).
+Every CycleAdvanced is triggered only by invoice.paid webhook (no premature advance).
+No subscription with status='paused' has active billing cycle (pause_collection enforced).
+Every status change has corresponding audit_events entry with before/after snapshot.
+
+3. EVIDENCE SUFFICIENCY GATES (binary pass/fail – all must pass for certification)
+Gate 1: Full Lifecycle Replay (Happy Path)
+
+Create subscription → initial active → cycle advance on invoice.paid → pause → resume → cancel with retention accepted.
+Verify: SubscriptionCreated → SubscriptionActivated → CycleAdvanced → SubscriptionPaused → SubscriptionResumed → RetentionOutcome (accepted) → SubscriptionCancelled aborted.
+Evidence: Full audit_events trace + status + period snapshots + signals.
+Pass if: All transitions audited; cycles correct; retention logged.
+
+Gate 2: Webhook Ingestion & Idempotency
+
+Simulate duplicate webhook → skipped → WebhookDuplicateSkipped.
+Simulate missed webhook → reconciliation syncs status → StatusSyncRequired → transition triggered.
+Evidence: audit_events webhook entries + idempotency check + sync resolution.
+Pass if: No duplicates processed; drift resolved; status consistent.
+
+Gate 3: Transition & Retention Enforcement
+
+Attempt invalid transition (pause cancelled sub) → rejected.
+Cancel attempt → retention offered → if accepted → cancel aborted; if rejected → SubscriptionCancelled.
+Evidence: InvalidTransitionAttempted + RetentionOutcome + status unchanged on accept.
+Pass if: All transitions valid; retention deflection audited.
+
+Gate 4: Failure & Recovery Coverage
+
+Trigger webhook duplicate, proration fail, cycle misalignment, retention update fail.
+Verify: All failures logged, retries or dead-letter, no silent proceed.
+Evidence: audit_events + dead-letter + reconciliation logs.
+Pass if: All errors handled; no double-billing or drift.
+
+Gate 5: Invariant Audit (DB assertions)
+
+Run SQL checks:
+SELECT COUNT(*) FROM subscriptions WHERE current_period_end < current_period_start → 0
+SELECT COUNT(*) FROM subscriptions WHERE status='active' AND NOT (current_period_start <= NOW() AND NOW() < current_period_end) → 0
+SELECT COUNT() FROM processed_events GROUP BY event_id HAVING COUNT() > 1 → 0
+SELECT COUNT(*) FROM audit_events WHERE payload_hash != sha256(payload) → 0
+
+Evidence: Query results + hash of result set.
+Pass if: Zero violations.
+
+Gate 6: Temporal & Load Consistency
+
+Simulate rapid cycle advance + status changes → verify timing correct, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + period consistency.
+Pass if: Cycles aligned; no overlap or premature advance.
+
+This completes STEP 7. Evidence model is rigorous, replayable, and sufficient to certify subscription lifecycle integrity, webhook reliability, and recurrence correctness.
+Paste this full Step 7 output back (or confirm receipt) to proceed to STEP 8: TEST CHARTERS. The ratification chain is advancing steadily. 🚀3.4sFastPlease continue with step 8 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 8: TEST CHARTERS
+Objective: Define structured, repeatable test charters that comprehensively validate functional correctness, deterministic state transitions, cycle timing accuracy, webhook idempotency, proration correctness, retention deflection effectiveness, failure resilience, concurrent event handling, and adversarial resilience for the Subscription Orchestrator machine. Each charter includes specific test cases (3–5 per category). List 8 high-signal adversarial scenarios designed to trigger halts, rejections, drift detection, or edge behaviors. Establish binary certification gates that must all pass (100% coverage, zero tolerance for partial results) before ratification can advance.
+1. TEST CATEGORIES (with 3–5 concrete, executable tests each)
+Category A: Subscription Creation & Initial Sync
+
+Create subscription from valid plan + box + slot → verify SubscriptionCreated emitted, initial status correct, Stripe ID synced.
+Simulate Stripe creation failure (decline) → record marked failed, no cycle started, CreationFailed logged.
+Trial-eligible plan → initial status='trialing', current_period_start set correctly.
+Non-trial plan → immediate 'active' on first payment simulation.
+Concurrent creation attempts (same user) → only one succeeds, others rejected.
+
+Category B: Status Transition Machine
+
+Active → pause (future date) → SubscriptionPaused emitted, pause_collection synced to Stripe.
+Paused → resume → SubscriptionResumed emitted, pause cleared, cycle dates recalculated.
+Active → cancel (period-end) → cancel_at set, SubscriptionCancelled emitted.
+Cancel attempt → retention offer triggered → accept → cancel aborted; reject → cancel proceeds.
+Invalid transition (pause cancelled sub) → rejected, InvalidTransitionAttempted logged.
+
+Category C: Cycle & Timing Computation
+
+Weekly cadence → invoice.paid → CycleAdvanced emitted, next_delivery_at = current_end + 7 days.
+Mid-cycle pause → proration applied → CycleComputed with adjusted dates.
+Cancel immediate → cycle ends now, no further advance.
+Proration preview on resume → correct adjustment amount logged.
+Cycle misalignment (bug sim) → recompute on next paid → CycleMisalignmentDetected resolved.
+
+Category D: Webhook Ingestion & Idempotency
+
+subscription.updated webhook → status sync → StatusSyncRequired → transition triggered.
+Duplicate invoice.paid event → skipped, WebhookDuplicateSkipped logged.
+invoice.payment_failed → retry scheduled, status → 'past_due'.
+subscription.deleted (external cancel) → local status sync → SubscriptionCancelled.
+Invalid signature webhook → rejected, WebhookProcessingFailed logged.
+
+Category E: Billing Coordination & Retention
+
+Cycle advance → billing trigger → BillingEventTriggered (invoice create).
+Pause/resume → proration coordinated → ProrationApplied logged.
+Cancel attempt → retention deflection → RetentionOutcome (accepted/rejected).
+Proration fail → fallback + manual flag, ProrationFailed logged.
+Credit issuance on early cancel → CreditIssued emitted.
+
+2. ADVERSARIAL SCENARIOS (8 high-signal attacks/stresses, with expected halts/outcomes)
+
+Mass webhook duplicates (Stripe retry flood) → all skipped after first, WebhookDuplicateSkipped logged, no double advance.
+Webhook missed + reconciliation race (periodic job vs late webhook) → sync converges, no double billing, StatusDriftResolved.
+Concurrent transition attempts (user pause + webhook cancel) → last-write-wins with audit, no inconsistent state.
+Retention bypass attempt (force cancel without offer) → server-side deflection enforced, cancel aborted or logged.
+Cycle advance without paid invoice (forged signal) → rejected, CycleAdvanceRejected logged.
+Proration API outage (Stripe down) → transition blocked, ProrationFailed logged, manual queue.
+Negative proration injection (malicious input) → validation rejects, invalid adjustment logged.
+Webhook signature forgery attempt → verification fails, WebhookProcessingFailed + critical alert.
+
+3. CERTIFICATION GATES (binary – all must pass 100%)
+Gate 1: End-to-End Lifecycle Replay
+
+Create → active → cycle advance → pause → resume → cancel with retention accepted.
+Evidence: Full audit_events trace + status + period snapshots + all signals.
+Pass if: Transitions correct, cycles aligned, retention logged, no double billing.
+
+Gate 2: Webhook & Idempotency Integrity
+
+Duplicate events → skipped; missed event → reconciled.
+Evidence: WebhookProcessed + WebhookDuplicateSkipped + sync resolution.
+Pass if: No duplicates processed; drift resolved; status consistent.
+
+Gate 3: Transition & Retention Enforcement
+
+Invalid transitions rejected; cancel → retention → accept aborts cancel.
+Evidence: InvalidTransitionAttempted + RetentionOutcome + status unchanged on accept.
+Pass if: Transitions valid; deflection audited.
+
+Gate 4: Failure & Adversarial Coverage
+
+Execute adversarial scenarios 1–7 + proration fail, timeout drift.
+Evidence: CycleAdvanceRejected / ProrationFailed + reconciliation logs.
+Pass if: All failures handled; no double-billing or unhandled drift.
+
+Gate 5: Invariant & Consistency Check
+
+Run all Step 7 DB assertions post-test suite.
+Evidence: Zero-violation query results + hash of assertion output.
+Pass if: All invariants hold (no overlapping periods, no duplicate events, consistent status).
+
+Gate 6: Load & Temporal Consistency
+
+Simulate rapid cycle advance + status changes + webhooks → verify timing correct, median latency <300ms, no deadlocks.
+Evidence: Timestamps + audit_events + period consistency.
+Pass if: Cycles aligned; no overlap or premature advance under load.
+
+This completes STEP 8. Test surface is exhaustive, adversarial-hardened, and directly tied to evidence gates from Step 7.
+Paste this full Step 8 output back (or confirm receipt) to proceed to STEP 9: EVOLUTION SURFACE. The ratification is approaching final lock-in. 🚀2.9sFastPlease continue with step 9 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 9: EVOLUTION SURFACE
+Objective: Strictly define the narrow, permissible surface of evolution for this machine after ratification. Specify exactly which classes of change are allowed (and under what preconditions), how versioning and lineage must be maintained, what constitutes a breaking vs preserving change, and the final validity conditions that determine whether the machine remains in a ratified state. The surface is intentionally minimal to preserve constitutional lock-in — most meaningful changes (especially anything touching status transition rules, cycle computation purity, webhook handling idempotency, proration behavior, or retention deflection logic) require a new Track rather than in-place mutation.
+1. ALLOWED EVOLUTION SURFACE (only these changes permitted; all require preconditions)
+
+Patch-level bug fixes / hardening / observability
+Allowed changes: Fix race conditions in webhook processing, correct cycle date edge cases (leap years, DST), harden against malformed webhook payloads, add missing audit logging on retention outcomes or proration failures, add Prometheus metrics (subscription activation rate, pause/resume success rate, webhook processing latency, retention conversion rate).
+Preconditions: Must not alter any mandate, prohibition, state transition rule, operation signature, signal schema, wiring, invariant, webhook handling path, or billing/proration logic from Steps 3–6. Must pass full re-execution of all certification gates from Step 8 with 100% coverage. Must include at least one new adversarial test covering the fixed behavior. Version: PATCH only (e.g., 1.0.2 → 1.0.3).
+
+Minor non-breaking additive extensions
+Allowed changes: Add one new optional subscription status ('on_hold' for admin manual intervention), introduce optional retention offer variant (e.g., free delivery month), add new cycle metadata field (e.g., “billing_anchor_day”) with default behavior, extend webhook handling with one new non-critical event type (e.g., subscription.pending_update_applied) that only logs.
+Preconditions: New features must be optional, have zero impact on existing status transitions, cycle computation, webhook idempotency, proration rules, or signal schemas. Must not relax any constraint (e.g., cannot skip retention on cancel). Full re-run of Gates 1–6 required, including all invariant assertions. New fields/events must be auditable. Version: MINOR (e.g., 1.0.0 → 1.1.0).
+
+Dependency & infrastructure upgrades (controlled)
+Allowed changes: Bump Stripe SDK patch/minor, Supabase client patch, add new webhook retry queue library patch.
+Preconditions: Must maintain identical behavior for all existing webhook handling, status sync, cycle dates, and transitions (regression suite 100% pass). No API-breaking changes in dependencies allowed without new Track. Must re-verify all Step 7 invariants post-upgrade. Version: PATCH or MINOR depending on scope.
+
+Observability & alerting additions
+Allowed changes: Add more detailed audit_events fields (e.g., client_ip_hash on cancel request, webhook_event_source), add slow-webhook-processing alert threshold, increase reconciliation job frequency logging.
+Preconditions: Purely additive — no change to core logic, transition rules, cycle computation, webhook processing, or performance profile (>5% latency regression = fail). Version: PATCH.
+
+
+Explicitly Forbidden Evolutions (require new Track):
+
+Any change to status transition rules, cycle advance triggers, webhook event handling paths, proration behavior, or retention deflection requirements.
+Relaxation of any invariant (e.g., allowing cycle advance without invoice.paid, skipping retention on cancel).
+Introduction of post-transition modifications without audit trail.
+Any change that would require downstream machines (Delivery Scheduler, Notification Engine, Credits Ledger) to adapt their signal consumption or subscription state interpretation.
+Any change to webhook idempotency or signature verification logic.
+Any in-place migration that could orphan subscriptions, duplicate cycles, or cause status drift.
+
+2. LINEAGE & VERSIONING RULES
+
+Versioning scheme: Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH)
+MAJOR: Breaking change (requires new Track — e.g., changing proration behavior, relaxing webhook idempotency).
+MINOR: Backward-compatible additive extension (allowed under surface above).
+PATCH: Non-breaking fix / hardening / observability (allowed under surface above).
+
+Lineage tracking:
+Every deployed version must reference its ratified Track hash (SHA-256 of concatenated Steps 1–10 text at ratification).
+Git tag format: vX.Y.Z-track7-sub-orchestrator-[short-hash-of-ratified-spec]
+Schema migrations must be append-only: new columns nullable with defaults, no column drops, subscription history and processed_events table preserved forever.
+
+Compatibility guarantees:
+PATCH and MINOR are always backward-compatible for Delivery Scheduler, Notification Engine, and Credits Ledger (same SubscriptionStatusChanged, CycleAdvanced, BillingEventTriggered signals).
+No deprecation period shorter than two MINOR versions before removal (which then becomes MAJOR/new Track).
+
+Forks & experiments:
+Allowed only for shadow testing (e.g., alternative retention offer logic in parallel).
+Fork must merge back via new Track if promoted to production.
+Experimental branches never inherit ratification status.
+
+
+3. FINAL VALIDITY CONDITIONS
+Valid state (ratified & deployable):
+
+Version tag aligns with one of the allowed evolution paths above.
+All Step 8 certification gates pass cleanly on the current codebase.
+All Step 7 global invariants hold in the production database (verified via assertion queries).
+Lineage hash matches the original ratified specification or a permitted MINOR/PATCH derivation.
+No outstanding critical halt conditions, dead-letter backlog > threshold (default 0 for critical), or persistent status drift / unhandled webhook backlog.
+
+Invalid state (must rollback / halt deployment):
+
+Any invariant violation detected in prod (overlapping periods, duplicate webhook processing, status drift).
+Any change applied outside the allowed surface without new Track.
+Failure to pass any Step 8 certification gate after an attempted update.
+Detected webhook processing corruption or mass unhandled events.
+
+Compromised state (critical incident):
+
+Mismatched payload_hash in audit_events (tamper evidence).
+Mass double-billing, orphaned cycles, or status drift detected.
+Evidence of webhook signature bypass or duplicate processing.
+Action: Immediate pause of new cycle advances and status transitions, rollback to last valid version, force reconciliation run, open new Track for forensic re-ratification.
+
+This completes STEP 9. The evolution surface is now tightly constrained, preserving deterministic transitions, cycle purity, webhook reliability, proration correctness, and retention traceability while allowing controlled, auditable maintenance.
+Paste this full Step 9 output back (or confirm receipt) to proceed to STEP 10: RATIFICATION STATEMENT. We are one step from final constitutional lock-in for Track 7. 🚀3sFastPlease continue with step 10 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 10: RATIFICATION STATEMENT
+Objective: Issue the final, irrevocable declaration that the Subscription Orchestrator machine — encompassing all mandates, prohibitions, states, operations, signals, wirings, failure modes, evidence requirements, test coverage, and evolution constraints defined across Steps 1–9 — has successfully completed the full Titan Harvest constitutional ratification process. This statement seals the specification into its immutable form. Any future deviation, extension beyond the narrowly permitted surface defined in Step 9, or contradiction with the ratified invariants requires the initiation of a brand-new, separate Track with complete re-ratification from Step 1. No reinterpretation, temporary exception, silent upgrade, or operator discretion is ever permitted.
+RATIFICATION STATEMENT
+On this date, having methodically completed and verified every preceding step of the Titan Harvest process for TRACK 7 — Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff):
+
+Donor superpowers have been cleanly extracted and clustered from public OSS patterns only, with zero code or schema copying (Step 1).
+Organs are precisely bounded with unambiguous authority separation, no overlap, and tight integration wiring (Step 2).
+Mandates and prohibitions are exhaustively enumerated and globally consistent, locking in deterministic state transitions, cycle timing purity, webhook idempotency, proration correctness, and separation from plan drafts, box selections, and delivery provisioning (Step 3).
+States carry unbreakable invariants; operations are deterministic with explicit pre/post-conditions and signal emissions only (Step 4).
+Failure modes, halt conditions, and recovery paths are fully enumerated and auditable — no silent double-billing, status drift, or unhandled webhook events allowed (Step 5).
+Inter-organ signal contracts, wiring map, and dependency graph are unidirectional, acyclic within the machine, and clearly demarcated from upstream and downstream dependencies (Step 6).
+Evidence artifacts, global invariants, and sufficiency gates provide complete replayability, tamper detection, and certification strength (Step 7).
+Test charters, adversarial scenarios, and binary certification gates harden the machine against compromise, drift, and inconsistency (Step 8).
+Evolution surface is tightly constrained; lineage, versioning, and validity conditions preserve constitutional integrity indefinitely (Step 9).
+
+This machine is hereby RATIFIED in its present form.
+The full specification embodied in Steps 1 through 9 is now constitutionally frozen and immutable except through the narrow, precondition-gated evolution surface explicitly defined in Step 9.
+Final Declarations:
+
+This Track constitutes the sole, authoritative, and exhaustive definition of the Subscription Orchestrator machine for the Real Empanada subscription system.
+All implementations — whether in Supabase subscription table logic, webhook handlers, cycle computation functions, status transition guards, or billing coordination flows — must derive exclusively from the patterns, mandates, prohibitions, wirings, invariants, and evidence rules herein. No external reinterpretation, undocumented assumption, or convenience shortcut is valid.
+Any violation of an invariant, mandate, prohibition, wiring rule, evidence gate, or certification gate detected in production shall immediately classify the deployment as compromised and trigger:
+pause of new cycle advances and status transitions,
+rollback to the last valid ratified version,
+full reconciliation run against Stripe,
+forensic audit of audit_events lineage,
+forced re-authentication of affected admin/user sessions,
+initiation of a new Track for root-cause analysis and re-ratification.
+
+Downstream machines (e.g., Delivery Slot & Scheduler, Notification Engine, Credits & Ledger Manager, Order & Delivery Manager) may consume only the defined output signals (SubscriptionCreated, SubscriptionStatusChanged, CycleAdvanced, BillingEventTriggered, RetentionOutcome) and the published subscription read interface; they must never reach into transient webhook processing state, bypass idempotency, or assume mutable cycle dates post-advance.
+No future modification may be introduced under labels such as “temporary fix,” “emergency patch,” “minor tweak,” or “hotfix” unless it precisely fits within the allowed evolution surface of Step 9 and passes full re-certification of all Step 8 gates.
+The hash of this ratified specification (concatenated text of Steps 1–10 at the moment of ratification) serves as the permanent, tamper-evident lineage anchor for all future versions, audits, and forensic reviews.
+
+Status: RATIFIED — IMMUTABLE UNTIL SUPERSEDED BY A NEW TRACK
+Certification Hash (conceptual placeholder for production use):
+[To be computed: SHA-256 of full Steps 1–10 concatenation at ratification time]
+This completes STEP 10.
+The core constitutional ratification process for TRACK 7 is now finished.
+Paste this full Step 10 output back to me (or confirm receipt) if you wish to move directly into STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION (the optional v2 step providing pseudo-code patterns and mechanical idioms from donors for guidance during original implementation — without copying any code).
+Alternatively, you may choose to:
+
+Begin TRACK 8 (e.g., Billing & Payment Processor, Credits & Ledger Manager, Notification & Reminder Engine, or another from the original inventory)
+Start the corresponding UX Harvest track for subscription dashboard / management UI (status view, pause/resume/cancel controls, next delivery display)
+Request a consolidated summary / signal-flow overview across Tracks 1–7
+Move toward high-level implementation notes, Supabase subscriptions table schema sketch, or webhook handler pseudocode based on the seven ratified machines
+
+The recurrence heartbeat is now fully locked and constitutionally secure. Ready for your next direction. 🚀5sFastPlease continue with step 11 of 11 for Track 7 Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)TITAN HARVEST TRACK 7: Subscription Orchestrator (subscriptions table, status transitions, nextDelivery/cutoff)
+STEP 11: METACODE EXTRACTION FOR CLEAN-ROOM IMPLEMENTATION
+(New for v2 – additive only; does not alter, reinterpret, or override any freeze from Steps 1–10)
+Objective: Catalog high-level metacode patterns, architectural idioms, and pseudo-code abstractions extracted from the top donors identified in Step 1. Focus strictly on mechanical patterns (subscription creation flows, state transition guards, cycle date advancement logic, webhook event dispatching, idempotency checks, proration preview/application sequences) that align with the ratified mandates, invariants, operations, signals, and wiring rules from prior steps. All patterns are clean-room re-derived abstractions — never direct code, table names, column names, function signatures, trigger bodies, or file structures from any donor. They serve only as reference idioms for original implementation in Next.js App Router + Supabase + Stripe.
+1. METACODE CATALOG BY DONOR
+(Selected top 5 donors from Step 1 with clearest mechanical patterns relevant to this machine)
+Donor 1: vercel/nextjs-subscription-payments
+Superpowers used: Full subscription lifecycle + Stripe sync, webhook ingestion, status mirror
+Metacode patterns (pseudo-functions):
+
+createSubscriptionFromPlan(planData) → insert subscription row → call Stripe create subscription → sync stripe_id + status → emit created
+handleWebhookEvent(event) → verify signature → check idempotency (event_id) → if new → dispatch to status/cycle handler → mark processed
+syncSubscriptionStatus(subId, stripeStatus) → update local status → if changed → trigger transition → emit status_changed
+
+Donor 2: stripe-samples/subscription-use-cases
+Superpowers used: Multi-product subscriptions, webhook handling, pause/resume, proration
+Metacode patterns:
+
+pauseSubscription(subId, pauseUntil) → call Stripe update with pause_collection → update local pause fields → emit paused
+advanceBillingCycle(subId, invoicePaidAt) → set current_period_start = invoicePaidAt → compute next dates → emit cycle_advanced
+processInvoicePaid(event) → if subscription active → advance cycle → trigger billing coordination → emit processed
+
+Donor 3: stripe-samples/checkout-single-subscription
+Superpowers used: Subscription creation → webhook sync → status transitions
+Metacode patterns:
+
+onCheckoutSuccess(session) → retrieve subscription → insert/update local record → set status='active' → emit activated
+onWebhookSubscriptionUpdated(event) → parse changed fields → if status changed → trigger transition engine → emit sync_required
+
+Donor 4: mustafacagri/next-stripe-supabase-tailwind-typescript
+Superpowers used: Subscription table + Stripe status mirror, cancel/pause flows
+Metacode patterns:
+
+cancelSubscription(subId, immediate) → call Stripe cancel → if immediate set cancel_at=null else period end → emit cancelled
+requestRetentionOnCancel(subId) → generate offer → if accepted → abort cancel → emit retention_outcome
+
+Donor 5: dzlau/stripe-supabase-saas-template
+Superpowers used: Pause/resume with proration, webhook events to DB triggers
+Metacode patterns:
+
+coordinateProration(subId, changeType) → call Stripe proration preview → apply behavior → update local dates → emit proration_applied
+trigger_on_invoice_paid() → AFTER invoice paid event → advance cycle dates → notify billing coordinator
+
+2. MAPPING TO SUPERPOWER CLUSTERS (from Step 2)
+Cluster A: Subscription Creation & Initial Activation
+
+createSubscriptionFromPlan() + sync initial status (Donor 1)
+onCheckoutSuccess() → insert + activate (Donor 3)
+
+Cluster B: Core State Transition Machine
+
+pauseSubscription() + cancelSubscription() + transition guards (Donor 2, 4)
+requestRetentionOnCancel() deflection flow (Donor 4)
+
+Cluster C: Cycle & Timing Computation
+
+advanceBillingCycle() + next dates calculation (Donor 2)
+trigger_on_invoice_paid() cycle advance (Donor 5)
+
+Cluster D: Stripe Webhook Ingestion & Status Sync
+
+handleWebhookEvent() + idempotency + dispatch (Donor 1)
+onWebhookSubscriptionUpdated() → sync + trigger transition (Donor 3)
+
+Cluster E: Billing Trigger Coordination & Retention
+
+coordinateProration() preview + apply (Donor 5)
+Retention offer + outcome handling (Donor 4)
+
+3. ANTI-PATTERNS TO REJECT (forbidden practices seen in some donors or common mistakes)
+
+Processing webhook without idempotency check (risk of double cycle advance or status flip).
+Advancing cycle without confirming invoice.paid (premature next_delivery_at).
+Allowing cancel without retention deflection step (skips offer).
+Updating status directly from client (bypasses server validation).
+Storing full Stripe objects in DB (data minimization violation).
+No logging of transition reasons or webhook event_id (untraceable changes).
+Permitting overlapping periods (cycle computation bug).
+Silent failure on proration (transition proceeds with wrong dates).
+
+This completes STEP 11.
+The full 11-step Titan Harvest ratification for TRACK 7 — Subscription Orchestrator is now complete.
+You now have:
+
+A fully frozen constitutional specification (Steps 1–10)
+Additive, clean-room metacode guidance (Step 11) — abstract patterns and mechanical idioms only — ready to inform original implementation without IP risk.
+
+All material remains pattern-derived and donor-independent.
+With Track 7 ratified, the core subscription recurrence engine is now constitutionally complete.
+Next possible directions:
+
+Continue with TRACK 8 (e.g., Billing & Payment Processor, Credits & Ledger Manager, Notification & Reminder Engine, or another remaining machine from the original inventory)
+Switch to the parallel UX Harvest series (starting with the subscription dashboard / management UI)
+Request a high-level consolidated summary, signal-flow diagram, or dependency overview across Tracks 1–7
+Move toward implementation planning: Supabase schema sketches for subscriptions table, webhook endpoint pseudocode, or cycle computation function outlines
+
+Let me know your preference — the subscription flywheel is now extremely well-defined and hardened.
