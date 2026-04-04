@@ -38,7 +38,7 @@ export function TabsTrigger({ children, value, className }: { children: ReactNod
       className={cn(
         "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-all",
         ctx.value === value
-          ? "bg-white text-warm-950 shadow-sm"
+          ? "bg-warm-200 text-warm-950 shadow-sm"
           : "text-warm-500 hover:text-warm-700",
         className
       )}

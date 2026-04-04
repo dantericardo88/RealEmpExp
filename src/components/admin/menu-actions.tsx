@@ -36,7 +36,7 @@ export function AddMenuButton() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Create Menu Window</DialogTitle></DialogHeader>
-          {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>}
           <div className="space-y-3">
             <div>
               <label className="text-sm font-medium text-warm-700">Name</label>

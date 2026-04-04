@@ -35,7 +35,7 @@ export function ManageOrderButton({ orderId, currentStatus }: {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Order {orderId.slice(0, 8)}</DialogTitle></DialogHeader>
-          {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>}
           <div className="space-y-3">
             <div>
               <label className="text-sm font-medium text-warm-700">Current Status</label>

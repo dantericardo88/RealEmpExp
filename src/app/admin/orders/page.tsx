@@ -38,7 +38,7 @@ export default async function OrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Order</th>
                   <th className="p-4 text-left font-medium text-warm-500">Customer</th>
                   <th className="p-4 text-left font-medium text-warm-500">Delivery Date</th>
@@ -59,7 +59,7 @@ export default async function OrdersPage() {
                   orders.map((order) => {
                     const customer = (order as unknown as { profiles: { full_name: string; email: string } }).profiles;
                     return (
-                      <tr key={order.id} className="border-b border-warm-50 hover:bg-warm-50">
+                      <tr key={order.id} className="border-b border-warm-200 hover:bg-warm-200">
                         <td className="p-4 font-mono text-xs">{order.id.slice(0, 8)}</td>
                         <td className="p-4">
                           <p className="font-medium">{customer?.full_name ?? "Unknown"}</p>

@@ -17,8 +17,8 @@ export function LeadMagnet() {
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border border-brand-200 bg-brand-50 p-8 text-center">
-        <ChefHat className="mx-auto h-10 w-10 text-brand-600" />
+      <div className="rounded-2xl border border-brand-800 bg-brand-950 p-8 text-center">
+        <ChefHat className="mx-auto h-10 w-10 text-brand-500" />
         <h3 className="mt-4 text-lg font-semibold text-warm-900">
           Check your inbox!
         </h3>
@@ -31,16 +31,16 @@ export function LeadMagnet() {
   }
 
   return (
-    <div className="rounded-2xl border border-brand-200 bg-brand-50 p-8">
+    <div className="rounded-2xl border border-brand-800 bg-brand-950 p-8">
       <div className="mx-auto max-w-lg text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-600">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/15 text-brand-500">
           <Mail className="h-6 w-6" />
         </div>
         <h3 className="mt-4 text-lg font-semibold text-warm-900">
           Not ready to subscribe yet?
         </h3>
         <p className="mt-2 text-sm text-warm-600">
-          Get our free <strong>Flavor Guide</strong> — learn which empanada
+          Get our free <strong className="text-warm-800">Flavor Guide</strong> — learn which empanada
           matches your taste, plus Mama&apos;s salsa pairing tips. No spam, just
           flavor.
         </p>
@@ -58,7 +58,7 @@ export function LeadMagnet() {
           />
           <Button type="submit">Send Me the Guide</Button>
         </form>
-        <p className="mt-3 text-xs text-warm-400">
+        <p className="mt-3 text-xs text-warm-500">
           Free. No credit card. Unsubscribe anytime.
         </p>
       </div>

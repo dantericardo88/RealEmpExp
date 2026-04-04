@@ -47,7 +47,7 @@ export default async function BillingPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardContent className="flex items-center gap-4 p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-green-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-500/15 text-green-400">
               <DollarSign className="h-6 w-6" />
             </div>
             <div>
@@ -58,7 +58,7 @@ export default async function BillingPage() {
         </Card>
         <Card>
           <CardContent className="flex items-center gap-4 p-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
               <CreditCard className="h-6 w-6" />
             </div>
             <div>

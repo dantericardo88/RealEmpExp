@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
-import { Flame, Leaf, Baby, AlertTriangle, Plus, Loader2, Check } from "lucide-react";
-import { addSlotToBox } from "@/app/actions/box";
-import { createClient } from "@/lib/supabase/client";
+import { Flame, Leaf, Baby, AlertTriangle, ShoppingCart } from "lucide-react";
 
 interface Product {
   id: string;
@@ -40,57 +40,7 @@ const spiceLabels: Record<string, string> = {
 const FILTERS = ["All", "Beef", "Chicken", "Pork", "Vegetarian", "Mild", "Medium", "Hot", "Kid-Friendly"] as const;
 
 export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
-  const [isPending, startTransition] = useTransition();
   const [activeFilter, setActiveFilter] = useState("All");
-  const [boxId, setBoxId] = useState<string | null>(null);
-  const [addedProductIds, setAddedProductIds] = useState<Set<string>>(new Set());
-  const [nextSlotIndex, setNextSlotIndex] = useState(0);
-
-  useEffect(() => {
-    async function loadBox() {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Get current menu window
-      const { data: menuWindow } = await supabase
-        .from("menu_windows")
-        .select("id")
-        .eq("status", "published")
-        .order("start_date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!menuWindow) return;
-
-      // Find active box
-      const { data: box } = await supabase
-        .from("box_selections")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("menu_window_id", menuWindow.id)
-        .eq("is_committed", false)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (box) {
-        setBoxId(box.id);
-        // Get max slot index
-        const { data: slots } = await supabase
-          .from("box_slots")
-          .select("slot_index")
-          .eq("box_selection_id", box.id)
-          .order("slot_index", { ascending: false })
-          .limit(1);
-
-        if (slots && slots.length > 0) {
-          setNextSlotIndex(slots[0].slot_index + 1);
-        }
-      }
-    }
-    loadBox();
-  }, []);
 
   const filtered = menuItems.filter((item) => {
     if (activeFilter === "All") return true;
@@ -108,31 +58,25 @@ export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
     }
   });
 
-  function handleAddToBox(product: Product) {
-    if (!boxId) return;
-    startTransition(async () => {
-      const slotIdx = nextSlotIndex;
-      const result = await addSlotToBox({
-        boxSelectionId: boxId,
-        slotIndex: slotIdx,
-        productId: product.id,
-      });
-      if (!("error" in result)) {
-        setAddedProductIds((prev) => new Set(prev).add(product.id));
-        setNextSlotIndex(slotIdx + 1);
-        setTimeout(() => {
-          setAddedProductIds((prev) => {
-            const next = new Set(prev);
-            next.delete(product.id);
-            return next;
-          });
-        }, 2000);
-      }
-    });
-  }
-
   return (
     <>
+      {/* CTA to go build a box */}
+      <Card className="border-brand-700 bg-brand-950">
+        <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4">
+          <div>
+            <p className="font-semibold text-warm-900">Ready to order?</p>
+            <p className="text-sm text-warm-500">
+              Head to the box builder to pick your empanadas and confirm your delivery.
+            </p>
+          </div>
+          <Link href="/box">
+            <Button className="shrink-0">
+              <ShoppingCart className="h-4 w-4" /> Build Your Box
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
+
       {/* Filters */}
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((filter) => (
@@ -161,12 +105,16 @@ export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => {
             const product = item.product;
-            const justAdded = addedProductIds.has(product.id);
             return (
               <Card key={item.id} className={`overflow-hidden ${item.is_sold_out ? "opacity-60" : ""}`}>
-                <div className="relative aspect-[4/3] bg-gradient-to-br from-brand-100 to-brand-200">
+                <div className="relative aspect-[4/3] bg-gradient-to-br from-warm-200 to-warm-300">
                   {product.image_url ? (
-                    <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+                    <Image
+                      src={product.image_url}
+                      alt={product.name}
+                      fill
+                      className="object-cover"
+                    />
                   ) : (
                     <div className="flex h-full items-center justify-center">
                       <span className="text-4xl">🥟</span>
@@ -192,7 +140,7 @@ export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
                       <h3 className="font-semibold text-warm-900">{product.name}</h3>
                       <p className="mt-1 text-sm text-warm-500 line-clamp-2">{product.short_description}</p>
                     </div>
-                    <p className="font-semibold text-brand-600">{formatCurrency(product.price_cents)}</p>
+                    <p className="font-semibold text-brand-500">{formatCurrency(product.price_cents)}</p>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -200,12 +148,12 @@ export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
                       <Flame className="h-3 w-3" /> {spiceLabels[product.spice_level] ?? product.spice_level}
                     </span>
                     {product.is_vegetarian && (
-                      <span className="flex items-center gap-1 text-xs text-green-600">
+                      <span className="flex items-center gap-1 text-xs text-green-400">
                         <Leaf className="h-3 w-3" /> Vegetarian
                       </span>
                     )}
                     {product.is_kid_friendly && (
-                      <span className="flex items-center gap-1 text-xs text-blue-600">
+                      <span className="flex items-center gap-1 text-xs text-royal-400">
                         <Baby className="h-3 w-3" /> Kid-Friendly
                       </span>
                     )}
@@ -226,21 +174,13 @@ export function MenuGrid({ menuItems }: { menuItems: MenuItem[] }) {
                     </div>
                   )}
 
-                  <Button
-                    className="mt-4 w-full"
-                    size="sm"
-                    disabled={item.is_sold_out || isPending || !boxId}
-                    onClick={() => handleAddToBox(product)}
-                  >
-                    {isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : justAdded ? (
-                      <Check className="h-4 w-4" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                    {item.is_sold_out ? "Sold Out" : justAdded ? "Added!" : "Add to Box"}
-                  </Button>
+                  {!item.is_sold_out && (
+                    <Link href="/box" className="mt-4 block">
+                      <Button className="w-full" size="sm">
+                        <ShoppingCart className="h-4 w-4" /> Add in Box Builder
+                      </Button>
+                    </Link>
+                  )}
                 </CardContent>
               </Card>
             );

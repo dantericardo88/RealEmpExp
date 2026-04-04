@@ -71,10 +71,10 @@ export default function ReferralsPage() {
       </div>
 
       {/* How it works */}
-      <Card className="bg-gradient-to-r from-brand-50 to-brand-100 border-brand-200">
+      <Card className="bg-gradient-to-r from-brand-500/10 to-brand-500/15 border-brand-700">
         <CardContent className="p-8">
           <div className="text-center">
-            <Gift className="mx-auto h-12 w-12 text-brand-600" />
+            <Gift className="mx-auto h-12 w-12 text-brand-500" />
             <h2 className="mt-4 text-xl font-bold text-warm-900">Give $10, Get $10</h2>
             <p className="mt-2 text-sm text-warm-600 max-w-md mx-auto">
               When a friend signs up with your referral code and completes their first order,
@@ -88,7 +88,7 @@ export default function ReferralsPage() {
               { step: 3, title: "You both earn", desc: "$10 credit each!" },
             ].map((s) => (
               <div key={s.step} className="text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-200 text-brand-700 font-bold">{s.step}</div>
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-brand-500/20 text-brand-400 font-bold">{s.step}</div>
                 <p className="mt-2 text-sm font-medium text-warm-900">{s.title}</p>
                 <p className="text-xs text-warm-500">{s.desc}</p>
               </div>
@@ -129,19 +129,19 @@ export default function ReferralsPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-600"><Users className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/15 text-green-400"><Users className="h-5 w-5" /></div>
             <div><p className="text-sm text-warm-500">Friends Referred</p><p className="text-xl font-bold text-warm-900">{stats.referred}</p></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-brand-600"><DollarSign className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500"><DollarSign className="h-5 w-5" /></div>
             <div><p className="text-sm text-warm-500">Credits Earned</p><p className="text-xl font-bold text-warm-900">{formatCurrency(stats.earned)}</p></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-600"><Gift className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400"><Gift className="h-5 w-5" /></div>
             <div><p className="text-sm text-warm-500">Code</p><p className="text-xl font-bold text-warm-900">{referralCode || "—"}</p></div>
           </CardContent>
         </Card>
@@ -154,7 +154,7 @@ export default function ReferralsPage() {
           <CardDescription>Enter a referral or promotion code to apply credit</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {promoError && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{promoError}</div>}
+          {promoError && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{promoError}</div>}
           {promoSuccess && <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{promoSuccess}</div>}
           <div className="flex gap-2">
             <Input placeholder="Enter code" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} />

@@ -1,53 +1,60 @@
 import type { Metadata } from "next";
+import { Lato, Playfair_Display } from "next/font/google";
 import "./globals.css";
+
+const lato = Lato({
+  subsets: ["latin"],
+  weight: ["300", "400", "700", "900"],
+  variable: "--font-lato",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-playfair",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
-    default: "Real Empanada — Authentic Colombian Empanadas Delivered Fresh",
+    default: "Real Empanada — Authentic Colombian Empanadas | Toronto",
     template: "%s | Real Empanada",
   },
   description:
-    "We help busy food lovers skip the cooking without skipping the quality. Authentic Colombian empanadas — gluten-free, halal, hand-crafted with three generations of family recipes — delivered fresh to your door.",
+    "Three generations of family recipes. Dine in at our Woodbridge kitchen, order via UberEats & DoorDash, book catering, or subscribe for fresh weekly boxes. Gluten-free. Halal. Made fresh daily.",
   keywords: [
-    "empanadas",
+    "empanadas toronto",
     "Colombian empanadas",
-    "empanada delivery",
-    "empanada subscription",
+    "empanada delivery GTA",
     "gluten-free empanadas",
     "halal empanadas",
-    "Toronto empanadas",
-    "GTA food delivery",
-    "meal subscription",
     "Real Empanada",
+    "Woodbridge empanadas",
+    "empanada catering",
   ],
   openGraph: {
-    title: "Real Empanada — Authentic Colombian Empanadas Delivered Fresh",
+    title: "Real Empanada — Eat Good · Live Royal",
     description:
-      "Hand-crafted with three generations of family recipes. Gluten-free. Halal certified. Delivered fresh to your door across the GTA.",
+      "Authentic Colombian empanadas. Hand-crafted fresh daily. Three generations of family recipe. Dine in, delivery, catering, or subscription.",
     siteName: "Real Empanada",
     locale: "en_CA",
     type: "website",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Real Empanada — Authentic Colombian Empanadas Delivered Fresh",
-    description:
-      "Hand-crafted with three generations of family recipes. Gluten-free. Halal. Delivered fresh.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="en" className={`${lato.variable} ${playfair.variable}`}>
+      <body
+        className="min-h-screen antialiased"
+        style={{
+          fontFamily: "var(--font-lato, Lato, ui-sans-serif, system-ui, sans-serif)",
+        }}
+      >
+        {children}
+      </body>
     </html>
   );
 }

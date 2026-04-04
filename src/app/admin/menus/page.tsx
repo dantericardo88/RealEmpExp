@@ -46,7 +46,7 @@ export default async function MenusPage() {
             <Card key={menu.id}>
               <CardContent className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
                     <Calendar className="h-6 w-6" />
                   </div>
                   <div>

@@ -49,7 +49,7 @@ export function SubscriptionActions({ subscriptionId, status }: {
 
   return (
     <>
-      {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+      {error && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>}
       <div className="flex gap-2 pt-4">
         {status === "active" ? (
           <Button variant="outline" onClick={handlePause} disabled={isPending}>

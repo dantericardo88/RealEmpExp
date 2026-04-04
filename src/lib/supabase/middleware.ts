@@ -34,7 +34,6 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/login") ||
     request.nextUrl.pathname.startsWith("/signup");
   const isDashboard = request.nextUrl.pathname.startsWith("/dashboard") ||
-    request.nextUrl.pathname.startsWith("/menu") ||
     request.nextUrl.pathname.startsWith("/box") ||
     request.nextUrl.pathname.startsWith("/plan") ||
     request.nextUrl.pathname.startsWith("/deliveries") ||

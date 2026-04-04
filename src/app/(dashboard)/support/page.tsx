@@ -80,7 +80,7 @@ export default function SupportPage() {
       </div>
 
       {showNewTicket && (
-        <Card className="border-brand-200">
+        <Card className="border-brand-700">
           <CardHeader>
             <CardTitle>Tell Us What Happened</CardTitle>
             <CardDescription>Every detail helps us fix it faster. We typically respond within a few hours.</CardDescription>
@@ -149,7 +149,7 @@ export default function SupportPage() {
                 <p className="mt-3 text-sm text-warm-400">All clear! No open tickets.</p>
                 <p className="mt-1 text-xs text-warm-400">
                   Something not right with your order?{" "}
-                  <button onClick={() => setShowNewTicket(true)} className="text-brand-600 font-medium">Let us know</button>
+                  <button onClick={() => setShowNewTicket(true)} className="text-brand-500 font-medium">Let us know</button>
                 </p>
               </CardContent>
             </Card>

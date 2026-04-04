@@ -46,7 +46,7 @@ export default async function PromotionsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Code</th>
                   <th className="p-4 text-left font-medium text-warm-500">Name</th>
                   <th className="p-4 text-left font-medium text-warm-500">Type</th>
@@ -65,7 +65,7 @@ export default async function PromotionsPage() {
                   </tr>
                 ) : (
                   promotions.map((promo) => (
-                    <tr key={promo.id} className="border-b border-warm-50 hover:bg-warm-50">
+                    <tr key={promo.id} className="border-b border-warm-200 hover:bg-warm-200">
                       <td className="p-4 font-mono font-bold">{promo.code}</td>
                       <td className="p-4">{promo.name}</td>
                       <td className="p-4">
@@ -106,7 +106,7 @@ export default async function PromotionsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Code</th>
                   <th className="p-4 text-left font-medium text-warm-500">Referrer</th>
                   <th className="p-4 text-left font-medium text-warm-500">Credit</th>
@@ -126,7 +126,7 @@ export default async function PromotionsPage() {
                   referralCodes.map((code) => {
                     const referrer = (code as unknown as { profiles: { full_name: string; email: string } }).profiles;
                     return (
-                      <tr key={code.id} className="border-b border-warm-50">
+                      <tr key={code.id} className="border-b border-warm-200">
                         <td className="p-4 font-mono font-bold">{code.code}</td>
                         <td className="p-4">{referrer?.full_name ?? referrer?.email ?? "Unknown"}</td>
                         <td className="p-4">${(code.credit_amount_cents / 100).toFixed(2)}</td>

@@ -37,7 +37,7 @@ export default async function SubscriptionsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Subscriber</th>
                   <th className="p-4 text-left font-medium text-warm-500">Plan</th>
                   <th className="p-4 text-left font-medium text-warm-500">Cadence</th>
@@ -59,7 +59,7 @@ export default async function SubscriptionsPage() {
                   subscriptions.map((sub) => {
                     const customer = (sub as unknown as { profiles: { full_name: string; email: string } }).profiles;
                     return (
-                      <tr key={sub.id} className="border-b border-warm-50 hover:bg-warm-50">
+                      <tr key={sub.id} className="border-b border-warm-200 hover:bg-warm-200">
                         <td className="p-4">
                           <p className="font-medium">{customer?.full_name ?? "Unknown"}</p>
                           <p className="text-xs text-warm-400">{customer?.email ?? ""}</p>

@@ -42,10 +42,10 @@ export default function AboutPage() {
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-200">
             Our Story
           </p>
-          <h1 className="mt-4 text-4xl font-bold text-white sm:text-5xl">
+          <h1 className="mt-4 text-4xl font-bold text-warm-950 sm:text-5xl">
             Three generations. One recipe. The real deal.
           </h1>
-          <p className="mt-6 text-lg text-brand-100">
+          <p className="mt-6 text-lg text-brand-900">
             Real Empanada isn&apos;t a brand we invented in a boardroom. It started in a
             family kitchen — and it&apos;s still made the same way today.
           </p>
@@ -100,7 +100,7 @@ export default function AboutPage() {
       </section>
 
       {/* Values */}
-      <section className="bg-white py-20">
+      <section className="bg-warm-100 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-warm-900">What we stand for</h2>
@@ -112,7 +112,7 @@ export default function AboutPage() {
             {values.map((v, i) => (
               <Card key={i}>
                 <CardContent className="flex gap-4 p-6">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
                     <v.icon className="h-5 w-5" />
                   </div>
                   <div>
@@ -131,7 +131,7 @@ export default function AboutPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-12 md:grid-cols-2">
             <div>
-              <div className="flex items-center gap-2 text-brand-600">
+              <div className="flex items-center gap-2 text-brand-500">
                 <MapPin className="h-5 w-5" />
                 <span className="text-sm font-semibold uppercase tracking-widest">
                   Visit Us
@@ -141,16 +141,21 @@ export default function AboutPage() {
                 Come taste the real deal
               </h2>
               <p className="mt-3 text-warm-600">
-                Our Toronto kitchen is open Thursday through Sunday, 11 AM to 7 PM.
+                Our Woodbridge kitchen is open Monday through Saturday.
                 Walk in for fresh empanadas, Mama&apos;s Salsa, tropical paletas, and more.
               </p>
-              <p className="mt-4 text-warm-500">
-                825 Dundas St W, Toronto, ON M6J 1V4
+              <p className="mt-3 text-warm-500">
+                4190 Steeles Ave West, Unit B9<br />
+                Woodbridge, ON L4L 3S8
               </p>
-              <p className="text-warm-500">(416) 575-4421</p>
+              <p className="text-warm-500">Mon–Fri 11AM–7PM · Sat 11AM–6PM · Sun Closed</p>
+              <p className="mt-1 text-warm-500">(416) 575-4421</p>
+              <a href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400">
+                Get Directions →
+              </a>
             </div>
             <div>
-              <div className="flex items-center gap-2 text-brand-600">
+              <div className="flex items-center gap-2 text-brand-500">
                 <Users className="h-5 w-5" />
                 <span className="text-sm font-semibold uppercase tracking-widest">
                   Business Inquiries
@@ -178,16 +183,16 @@ export default function AboutPage() {
       {/* CTA */}
       <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 py-16">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-white">
+          <h2 className="text-3xl font-bold text-warm-950">
             Ready to taste the difference?
           </h2>
-          <p className="mt-4 text-lg text-brand-100">
+          <p className="mt-4 text-lg text-brand-900">
             Three generations of family recipe. Delivered fresh to your door.
           </p>
           <Link href="/signup">
             <Button
               size="lg"
-              className="mt-8 bg-white text-brand-700 hover:bg-brand-50 font-semibold shadow-lg"
+              className="mt-8 bg-warm-50 text-brand-500 hover:bg-warm-100 font-semibold shadow-lg shadow-black/25"
             >
               Start Your Subscription
             </Button>

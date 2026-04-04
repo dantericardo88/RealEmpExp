@@ -59,7 +59,7 @@ export function ManageSubscriptionButton({ subscriptionId, currentStatus }: {
             <DialogTitle>Manage Subscription</DialogTitle>
             <DialogDescription>ID: {subscriptionId.slice(0, 8)}</DialogDescription>
           </DialogHeader>
-          {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>}
           <div className="space-y-4">
             <div>
               <label className="text-sm font-medium text-warm-700">Current Status</label>

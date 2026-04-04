@@ -106,7 +106,7 @@ export default function PlanPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>
+        <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>
       )}
 
       {/* Step indicator */}
@@ -159,7 +159,7 @@ export default function PlanPage() {
                 </p>
                 {selectedSize === plan.size && (
                   <div className="mt-3">
-                    <Check className="mx-auto h-6 w-6 text-brand-600" />
+                    <Check className="mx-auto h-6 w-6 text-brand-500" />
                   </div>
                 )}
               </CardContent>
@@ -185,7 +185,7 @@ export default function PlanPage() {
                 <h3 className="text-lg font-bold text-warm-900">{c.label}</h3>
                 <p className="mt-1 text-sm text-warm-500">{c.desc}</p>
                 {selectedCadence === c.value && (
-                  <Check className="mx-auto mt-3 h-6 w-6 text-brand-600" />
+                  <Check className="mx-auto mt-3 h-6 w-6 text-brand-500" />
                 )}
               </CardContent>
             </Card>
@@ -209,7 +209,7 @@ export default function PlanPage() {
               <CardContent className="p-4 text-center">
                 <p className="font-medium text-warm-900">{d.label}</p>
                 {selectedDay === d.value && (
-                  <Check className="mx-auto mt-2 h-5 w-5 text-brand-600" />
+                  <Check className="mx-auto mt-2 h-5 w-5 text-brand-500" />
                 )}
               </CardContent>
             </Card>

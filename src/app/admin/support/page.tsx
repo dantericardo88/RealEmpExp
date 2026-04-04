@@ -45,7 +45,7 @@ export default async function SupportAdminPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Ticket</th>
                   <th className="p-4 text-left font-medium text-warm-500">Customer</th>
                   <th className="p-4 text-left font-medium text-warm-500">Category</th>
@@ -67,7 +67,7 @@ export default async function SupportAdminPage() {
                   tickets.map((ticket) => {
                     const customer = (ticket as unknown as { profiles: { full_name: string; email: string } }).profiles;
                     return (
-                      <tr key={ticket.id} className="border-b border-warm-50 hover:bg-warm-50">
+                      <tr key={ticket.id} className="border-b border-warm-200 hover:bg-warm-200">
                         <td className="p-4">
                           <p className="font-medium text-warm-900">{ticket.subject}</p>
                           <p className="text-xs text-warm-400 font-mono">{ticket.id.slice(0, 8)}</p>

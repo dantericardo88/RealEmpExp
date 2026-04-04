@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-warm-50 px-4 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-600 text-3xl font-bold">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-500 text-3xl font-bold">
         R
       </div>
       <h1 className="mt-6 text-4xl font-bold text-warm-900">
@@ -32,7 +32,7 @@ export default function NotFound() {
         Looking for something specific?{" "}
         <Link
           href="/support"
-          className="font-medium text-brand-600 hover:text-brand-700"
+          className="font-medium text-brand-500 hover:text-brand-400"
         >
           Contact us
         </Link>

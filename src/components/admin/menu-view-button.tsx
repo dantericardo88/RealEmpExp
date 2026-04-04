@@ -39,7 +39,7 @@ export function ViewMenuButton({ menuId, menuName }: { menuId: string; menuName:
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{menuName} — Items</DialogTitle></DialogHeader>
-          {error && <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {error && <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>}
           {isPending ? (
             <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-warm-400" /></div>
           ) : items.length === 0 ? (

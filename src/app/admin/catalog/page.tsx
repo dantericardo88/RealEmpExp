@@ -28,7 +28,7 @@ export default async function CatalogPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-warm-100 bg-warm-50">
+                <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Product</th>
                   <th className="p-4 text-left font-medium text-warm-500">Protein</th>
                   <th className="p-4 text-left font-medium text-warm-500">Spice</th>
@@ -48,10 +48,10 @@ export default async function CatalogPage() {
                   </tr>
                 ) : (
                   products.map((product: Product) => (
-                    <tr key={product.id} className="border-b border-warm-50 hover:bg-warm-50">
+                    <tr key={product.id} className="border-b border-warm-200 hover:bg-warm-200">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-lg">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/15 text-lg">
                             🥟
                           </div>
                           <div>

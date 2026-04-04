@@ -70,7 +70,7 @@ export default async function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-brand-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500">
               <Package className="h-5 w-5" />
             </div>
             <div>
@@ -84,7 +84,7 @@ export default async function DashboardPage() {
 
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/15 text-green-400">
               {config ? <config.icon className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
             </div>
             <div>
@@ -116,7 +116,7 @@ export default async function DashboardPage() {
 
         <Card>
           <CardContent className="flex items-center gap-4 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
@@ -129,13 +129,13 @@ export default async function DashboardPage() {
 
       {/* Cutoff banner */}
       {subscription?.cutoff_at && (
-        <Card className="border-brand-200 bg-brand-50">
+        <Card className="border-brand-700 bg-brand-500/10">
           <CardContent className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 text-brand-600" />
+              <Clock className="h-5 w-5 text-brand-500" />
               <div>
                 <p className="font-medium text-brand-900">Edit deadline approaching</p>
-                <p className="text-sm text-brand-700">
+                <p className="text-sm text-brand-400">
                   Customize your box before {formatDate(subscription.cutoff_at)}
                 </p>
               </div>
@@ -149,9 +149,9 @@ export default async function DashboardPage() {
 
       {/* No subscription CTA — StoryBrand: problem → plan → CTA */}
       {!subscription && (
-        <Card className="border-brand-200 bg-gradient-to-r from-brand-50 to-brand-100">
+        <Card className="border-brand-700 bg-gradient-to-r from-brand-500/10 to-brand-500/15">
           <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
-            <Package className="h-12 w-12 text-brand-600" />
+            <Package className="h-12 w-12 text-brand-500" />
             <h2 className="text-xl font-bold text-warm-900">
               Your family deserves better than boring takeout
             </h2>
@@ -177,7 +177,7 @@ export default async function DashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Upcoming Deliveries</CardTitle>
-          <Link href="/deliveries" className="text-sm text-brand-600 hover:text-brand-700 flex items-center gap-1">
+          <Link href="/deliveries" className="text-sm text-brand-500 hover:text-brand-400 flex items-center gap-1">
             View all <ArrowRight className="h-3 w-3" />
           </Link>
         </CardHeader>
@@ -210,7 +210,7 @@ export default async function DashboardPage() {
         <Link href="/menu">
           <Card className="transition-shadow hover:shadow-md cursor-pointer">
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-brand-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500">
                 <Package className="h-5 w-5" />
               </div>
               <div>
@@ -223,7 +223,7 @@ export default async function DashboardPage() {
         <Link href="/account/referrals">
           <Card className="transition-shadow hover:shadow-md cursor-pointer">
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/15 text-green-400">
                 <CreditCard className="h-5 w-5" />
               </div>
               <div>
@@ -236,7 +236,7 @@ export default async function DashboardPage() {
         <Link href="/support">
           <Card className="transition-shadow hover:shadow-md cursor-pointer">
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>

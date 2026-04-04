@@ -39,7 +39,7 @@ export default function LoginPage() {
   return (
     <Card>
       <CardHeader className="text-center">
-        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-white text-xl font-bold lg:hidden">
+        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500 text-warm-50 text-xl font-bold lg:hidden">
           R
         </div>
         <CardTitle className="text-2xl">Welcome back</CardTitle>
@@ -48,7 +48,7 @@ export default function LoginPage() {
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>
+            <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-400">{error}</div>
           )}
           <div className="space-y-2">
             <label className="text-sm font-medium text-warm-700">Email</label>
@@ -76,7 +76,7 @@ export default function LoginPage() {
         </form>
         <p className="mt-6 text-center text-sm text-warm-500">
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="font-medium text-brand-600 hover:text-brand-700">
+          <Link href="/signup" className="font-medium text-brand-500 hover:text-brand-400">
             Get started
           </Link>
         </p>

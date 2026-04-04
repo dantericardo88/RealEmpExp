@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LeadMagnet } from "@/components/marketing/lead-magnet";
@@ -18,12 +19,18 @@ import {
   BadgeCheck,
   Leaf,
   ArrowRight,
+  MapPin,
+  UtensilsCrossed,
+  Phone,
+  CalendarCheck,
+  ExternalLink,
+  Instagram,
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Authentic Colombian Empanadas Delivered Fresh",
+  title: "Real Empanada — Authentic Colombian Empanadas | Dine In, Delivery & Catering",
   description:
-    "Skip the cooking without skipping the quality. Hand-crafted Colombian empanadas — gluten-free, halal, made with three generations of family recipes. Delivered fresh across the GTA. Plans from $2.22/empanada.",
+    "Three generations of family recipes. Dine in at our Steeles Ave location, order delivery via UberEats & SkipTheDishes, book catering for your next event, or subscribe for fresh weekly boxes. Gluten-free. Halal. Made with love.",
 };
 
 /* ── Data ─────────────────────────────────────────────── */
@@ -63,19 +70,38 @@ const valueProps = [
 
 const testimonials = [
   {
-    name: "Sarah M.",
+    name: "Michelle T.",
     location: "Toronto",
-    text: "These are the best empanadas I've ever had outside of Colombia. My kids ask for them every week now.",
+    text: "Absolutely delicious, flavorful, and fresh. The salsas are super fresh too!",
   },
   {
     name: "James K.",
     location: "Scarborough",
-    text: "I used to spend $50+ on takeout every Friday. Now we heat up Real Empanada and the whole family is happier — and we save money.",
+    text: "The cheese was soft and the dough wasn't too dry or too greasy. Perfect every time.",
   },
   {
     name: "Priya D.",
     location: "Mississauga",
-    text: "Finally a subscription service that actually respects dietary restrictions. The gluten-free and halal options mean everyone at our table can eat together.",
+    text: "A Colombian uncle brought these empanadas and I haven't stopped thinking about them.",
+  },
+];
+
+const instagramPhotos = [
+  {
+    src: "https://realempanada.com/wp-content/uploads/2025/07/Salsa-jars.png",
+    alt: "Mama's Signature Salsa jars",
+  },
+  {
+    src: "https://realempanada.com/wp-content/uploads/2025/07/5-POPCYCLE-FLAVOURS.jpg",
+    alt: "Tropical paletas — Colombian frozen treats",
+  },
+  {
+    src: "https://realempanada.com/wp-content/uploads/2025/07/empanada-variety-pack.jpg",
+    alt: "Empanada variety pack",
+  },
+  {
+    src: "https://realempanada.com/wp-content/uploads/2025/07/chicharron-pork-belly-and-empanada-special.jpg",
+    alt: "Chicharrón and empanada special",
   },
 ];
 
@@ -88,70 +114,340 @@ function formatPrice(cents: number) {
 export default function HomePage() {
   return (
     <div>
-      {/* ─── 1. HERO — One-liner + Primary CTA ─────────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500">
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-200">
-              Toronto&apos;s Favourite Empanadas
-            </p>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight text-white sm:text-6xl">
-              Skip the cooking. Never skip the quality.
-            </h1>
-            <p className="mt-6 text-lg leading-8 text-brand-100">
-              Authentic Colombian empanadas — hand-crafted with three generations of family
-              recipes — delivered fresh to your door so every meal feels like a celebration.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/signup">
-                <Button
-                  size="lg"
-                  className="bg-white text-brand-700 hover:bg-brand-50 font-semibold shadow-lg"
-                >
-                  Start Your Subscription
-                </Button>
-              </Link>
-              <Link href="/menu">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 text-white hover:bg-white/10"
-                >
-                  See This Week&apos;s Menu
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
+      {/* ─── 1. HERO — Split layout with food photo ──────── */}
+      <section className="relative overflow-hidden">
+        {/* Subtle gold radial glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_rgba(201,151,43,0.08)_0%,transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(201,151,43,0.05)_0%,transparent_50%)]" />
+
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid min-h-[600px] items-center gap-0 lg:grid-cols-2">
+            {/* Left — headline + CTAs */}
+            <div className="py-24 lg:py-32 lg:pr-12">
+              <div className="flex items-center gap-3 mb-6">
+                <Image
+                  src="/brand/logo-icon-dark.png"
+                  alt="Real Empanada Crown"
+                  width={48}
+                  height={48}
+                  className="h-10 w-10"
+                  priority
+                />
+                <span className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-500">
+                  EAT GOOD &middot; LIVE ROYAL
+                </span>
+              </div>
+              <h1 className="text-4xl font-bold tracking-tight text-warm-950 sm:text-5xl xl:text-6xl">
+                Authentic Colombian Empanadas.{" "}
+                <span className="text-brand-500">Your Way.</span>
+              </h1>
+              <p className="mt-6 text-lg leading-8 text-warm-600">
+                Three generations of family recipes — hand-crafted fresh daily.
+                Dine in, order delivery, book catering, or subscribe for weekly
+                boxes delivered to your door.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link href="#ways-to-order">
+                  <Button
+                    size="lg"
+                    className="bg-brand-500 text-warm-50 hover:bg-brand-400 font-semibold shadow-lg shadow-brand-500/25"
+                  >
+                    See How to Order
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link href="/menu">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="border-brand-700 text-brand-400 hover:bg-brand-500/10 hover:text-brand-300"
+                  >
+                    View Our Menu
+                  </Button>
+                </Link>
+              </div>
+
+              {/* Trust badges */}
+              <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-warm-500">
+                <span className="flex items-center gap-1.5">
+                  <Wheat className="h-4 w-4 text-brand-500" /> Gluten-Free
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <BadgeCheck className="h-4 w-4 text-brand-500" /> Halal Certified
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Leaf className="h-4 w-4 text-brand-500" /> Fresh, Never Frozen
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Heart className="h-4 w-4 text-brand-500" /> Family-Made Since 2019
+                </span>
+              </div>
             </div>
 
-            {/* Trust badges */}
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-brand-200">
-              <span className="flex items-center gap-1.5">
-                <Wheat className="h-4 w-4" /> Gluten-Free
-              </span>
-              <span className="flex items-center gap-1.5">
-                <BadgeCheck className="h-4 w-4" /> Halal Certified
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Leaf className="h-4 w-4" /> Fresh, Never Frozen
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Heart className="h-4 w-4" /> Family-Made Since 2019
-              </span>
+            {/* Right — food photo */}
+            <div className="relative hidden lg:block h-full min-h-[600px]">
+              <Image
+                src="https://realempanada.com/wp-content/uploads/2020/06/colombian-Empanadas.jpg"
+                alt="Fresh Real Empanada — golden, crispy, authentic Colombian"
+                fill
+                className="object-cover object-center"
+                priority
+                sizes="50vw"
+              />
+              {/* Gradient fade on left edge to blend with dark bg */}
+              <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-warm-50 to-transparent" />
+              {/* Subtle gold overlay tint */}
+              <div className="absolute inset-0 bg-gradient-to-t from-warm-50/40 via-transparent to-transparent" />
             </div>
           </div>
         </div>
-        <div className="absolute -bottom-1 left-0 right-0">
-          <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M0 60L1440 60L1440 0C1440 0 1080 60 720 60C360 60 0 0 0 0L0 60Z"
-              className="fill-warm-50"
-            />
-          </svg>
+
+        {/* Subtle gold divider line */}
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-brand-500/30 to-transparent" />
+      </section>
+
+      {/* ─── 2. CREDIBILITY BAR ──────────────────────────── */}
+      <section className="bg-warm-200 py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center">
+            <span className="text-xs font-semibold uppercase tracking-widest text-warm-600">
+              As seen at
+            </span>
+            <span className="text-xs text-warm-400 mx-1">&middot;</span>
+            <span className="text-xs font-medium uppercase tracking-widest text-warm-500">Sysco Canada</span>
+            <span className="text-xs text-warm-400 mx-1">&middot;</span>
+            <span className="text-xs font-medium uppercase tracking-widest text-warm-500">Toronto Blue Jays</span>
+            <span className="text-xs text-warm-400 mx-1">&middot;</span>
+            <span className="text-xs font-medium uppercase tracking-widest text-warm-500">GTA Farmers Markets</span>
+            <span className="text-xs text-warm-400 mx-1">&middot;</span>
+            <span className="text-xs font-medium uppercase tracking-widest text-warm-500">St. Catharines Flower &amp; Wine Festival</span>
+          </div>
         </div>
       </section>
 
-      {/* ─── 2. PROBLEM / STAKES ──────────────────────────── */}
+      {/* ─── 3. WAYS TO ORDER — 4 Business Channels ──────── */}
+      <section id="ways-to-order" className="bg-warm-100 py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold text-warm-900">
+              Four ways to enjoy Real Empanada
+            </h2>
+            <p className="mt-3 text-lg text-warm-500">
+              However you like your empanadas — we&apos;ve got you covered.
+            </p>
+          </div>
+
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Dine In */}
+            <Card className="relative overflow-hidden border-brand-700/50">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-brand-500" />
+              <CardContent className="p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
+                  <UtensilsCrossed className="h-6 w-6" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-warm-900">Dine In</h3>
+                <p className="mt-2 text-sm text-warm-500">
+                  Visit our restaurant and enjoy freshly made empanadas on-site. Walk-ins welcome.
+                </p>
+                <a
+                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                >
+                  <MapPin className="h-4 w-4" />
+                  4190 Steeles Ave W, Unit B9
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </CardContent>
+            </Card>
+
+            {/* Delivery */}
+            <Card className="relative overflow-hidden border-brand-700/50">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-brand-500" />
+              <CardContent className="p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
+                  <Truck className="h-6 w-6" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-warm-900">Delivery</h3>
+                <p className="mt-2 text-sm text-warm-500">
+                  Order through your favourite delivery app and get empanadas to your door fast.
+                </p>
+                <div className="mt-4 flex flex-col gap-2">
+                  <a
+                    href="https://www.ubereats.com/ca/store/real-empanada"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                  >
+                    UberEats <ExternalLink className="h-3 w-3" />
+                  </a>
+                  <a
+                    href="https://www.skipthedishes.com/real-empanada"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                  >
+                    SkipTheDishes <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Catering */}
+            <Card className="relative overflow-hidden border-brand-700/50">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-brand-500" />
+              <CardContent className="p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
+                  <Users className="h-6 w-6" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-warm-900">Catering</h3>
+                <p className="mt-2 text-sm text-warm-500">
+                  Corporate events, weddings, parties, festivals — we bring the feast to you. Bulk pricing from $2.25/pc.
+                </p>
+                <div className="mt-4 flex flex-col gap-2">
+                  <Link
+                    href="/support"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                  >
+                    <CalendarCheck className="h-4 w-4" />
+                    Request a Quote
+                  </Link>
+                  <a
+                    href="tel:+14165754421"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                  >
+                    <Phone className="h-4 w-4" />
+                    (416) 575-4421
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Subscription */}
+            <Card className="relative overflow-hidden border-brand-500 ring-2 ring-brand-500">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-brand-500" />
+              <div className="absolute -top-0.5 right-3">
+                <span className="rounded-b-md bg-brand-500 px-2.5 py-1 text-[10px] font-semibold uppercase text-warm-50">
+                  Popular
+                </span>
+              </div>
+              <CardContent className="p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
+                  <Package className="h-6 w-6" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-warm-900">Subscribe</h3>
+                <p className="mt-2 text-sm text-warm-500">
+                  Fresh empanadas delivered weekly, biweekly, or monthly. Pick your flavors. Skip or cancel anytime.
+                </p>
+                <Link
+                  href="/signup"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
+                >
+                  From $2.22/empanada
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 4. VISIT US — Location & Map ────────────────── */}
       <section className="py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-12 lg:grid-cols-2">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest text-brand-500">
+                Our Restaurant
+              </p>
+              <h2 className="mt-3 text-3xl font-bold text-warm-900">
+                Come visit us in person
+              </h2>
+              <p className="mt-4 text-lg text-warm-600">
+                Step into our kitchen and experience empanadas made fresh right in front of you.
+                We&apos;re located on Steeles Ave West in Woodbridge — easy to find, hard to forget.
+              </p>
+              <div className="mt-6 space-y-3">
+                <a
+                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-start gap-3 group"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500">
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-warm-900 group-hover:text-brand-400 transition-colors">
+                      4190 Steeles Ave West, Unit B9
+                    </p>
+                    <p className="text-sm text-warm-500">Woodbridge, ON &middot; Open on Google Maps</p>
+                  </div>
+                </a>
+                <a href="tel:+14165754421" className="flex items-center gap-3 group">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500">
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-warm-900 group-hover:text-brand-400 transition-colors">
+                      (416) 575-4421
+                    </p>
+                    <p className="text-sm text-warm-500">Call for pickup, catering, or inquiries</p>
+                  </div>
+                </a>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button className="bg-brand-500 text-warm-50 hover:bg-brand-400">
+                    <MapPin className="mr-2 h-4 w-4" />
+                    Get Directions
+                  </Button>
+                </a>
+                <a
+                  href="https://www.ubereats.com/ca/store/real-empanada"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button variant="outline" className="border-brand-700 text-brand-400 hover:bg-brand-500/10">
+                    Order UberEats
+                  </Button>
+                </a>
+                <a
+                  href="https://www.skipthedishes.com/real-empanada"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button variant="outline" className="border-brand-700 text-brand-400 hover:bg-brand-500/10">
+                    Order SkipTheDishes
+                  </Button>
+                </a>
+              </div>
+            </div>
+            {/* Map embed */}
+            <div className="overflow-hidden rounded-2xl border border-warm-200">
+              <iframe
+                title="Real Empanada Location"
+                src="https://maps.google.com/maps?q=4190+Steeles+Ave+West,+Unit+B9,+Woodbridge,+ON+L4L+3S8,+Canada&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                width="100%"
+                height="400"
+                style={{ border: 0 }}
+                allowFullScreen
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 5. PROBLEM / STAKES ─────────────────────────── */}
+      <section className="bg-warm-100 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="text-3xl font-bold text-warm-900">
@@ -162,8 +458,8 @@ export default function HomePage() {
             </p>
           </div>
           <div className="mt-14 grid gap-8 md:grid-cols-3">
-            <div className="rounded-2xl border border-warm-200 bg-white p-8 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
+            <div className="rounded-2xl border border-warm-200 bg-warm-200 p-8 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ember-500/15 text-ember-500">
                 <Clock className="h-7 w-7" />
               </div>
               <h3 className="mt-5 text-lg font-semibold text-warm-900">No time to cook</h3>
@@ -172,8 +468,8 @@ export default function HomePage() {
                 luxury you can&apos;t afford.
               </p>
             </div>
-            <div className="rounded-2xl border border-warm-200 bg-white p-8 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
+            <div className="rounded-2xl border border-warm-200 bg-warm-200 p-8 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ember-500/15 text-ember-500">
                 <Flame className="h-7 w-7" />
               </div>
               <h3 className="mt-5 text-lg font-semibold text-warm-900">
@@ -184,8 +480,8 @@ export default function HomePage() {
                 good as it should be for the price.
               </p>
             </div>
-            <div className="rounded-2xl border border-warm-200 bg-white p-8 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
+            <div className="rounded-2xl border border-warm-200 bg-warm-200 p-8 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ember-500/15 text-ember-500">
                 <Heart className="h-7 w-7" />
               </div>
               <h3 className="mt-5 text-lg font-semibold text-warm-900">
@@ -200,87 +496,90 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 3. GUIDE — Empathy + Authority ───────────────── */}
-      <section className="bg-white py-20">
+      {/* ─── 6. GUIDE — Founder story with real photo ────── */}
+      <section className="py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-2">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">
+              <p className="text-sm font-semibold uppercase tracking-widest text-brand-500">
                 We get it
               </p>
               <h2 className="mt-3 text-3xl font-bold text-warm-900">
                 We started in a family kitchen, too.
               </h2>
               <p className="mt-4 text-lg text-warm-600">
-                Richard Porras grew up making empanadas at his parents&apos; restaurant in
-                Toronto. At 13, he combined two competing chefs&apos; family recipes into
-                what customers called &ldquo;the best empanadas they&apos;d ever eaten.&rdquo;
+                Richard Porras grew up making empanadas at his parents&apos; restaurant —
+                Motivos — in Toronto. At age 13, he combined two competing chefs&apos; family
+                recipes into something so good that customers started calling them
+                &ldquo;Richard&apos;s Super Empanada.&rdquo;
               </p>
               <p className="mt-3 text-warm-500">
-                After years of friends and customers begging for more, Richard left corporate
-                life to dedicate himself to his craft full-time. Today, every empanada is
-                still made by hand with the same family recipe — perfected over three
-                generations.
+                In 2019, Richard brought that recipe to the GTA farmers market circuit — and
+                lineups grew week after week. After years of friends and customers begging for
+                more, he left corporate life to dedicate himself to his craft full-time. Today,
+                every empanada is still made by hand with the same family recipe — perfected
+                over three generations.
               </p>
               <div className="mt-8 flex flex-wrap gap-6">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-brand-600">3</div>
+                  <div className="text-2xl font-bold text-brand-500">3</div>
                   <div className="text-xs text-warm-500">Generations</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-brand-600">5,000+</div>
+                  <div className="text-2xl font-bold text-brand-500">5,000+</div>
                   <div className="text-xs text-warm-500">Happy Customers</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-brand-600">4.8</div>
-                  <div className="text-xs text-warm-500">Average Rating</div>
+                  <div className="text-2xl font-bold text-brand-500">4.7★</div>
+                  <div className="text-xs text-warm-500">on Google</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-brand-600">2019</div>
+                  <div className="text-2xl font-bold text-brand-500">2017</div>
                   <div className="text-xs text-warm-500">Founded</div>
                 </div>
               </div>
             </div>
-            <div className="flex items-center justify-center">
-              <div className="relative aspect-square w-full max-w-md overflow-hidden rounded-3xl bg-gradient-to-br from-brand-100 to-brand-200">
-                <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-white text-3xl font-bold">
-                    R
-                  </div>
-                  <p className="mt-4 text-lg font-semibold text-brand-800">
-                    Richard Porras
-                  </p>
-                  <p className="text-sm text-brand-600">Founder & Head Chef</p>
-                  <p className="mt-4 text-sm italic text-brand-700">
-                    &ldquo;I want every family to experience the empanadas I grew up
-                    making — the real deal.&rdquo;
-                  </p>
-                </div>
+            {/* Real storefront team photo */}
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-warm-200">
+              <Image
+                src="https://realempanada.com/wp-content/uploads/2025/07/Beaches-store-front.jpg"
+                alt="Real Empanada storefront — Woodbridge, ON"
+                fill
+                className="object-cover object-center"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
+              {/* Caption overlay */}
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-6 py-4">
+                <p className="text-sm font-semibold text-warm-50">Richard Porras</p>
+                <p className="text-xs text-brand-400">Founder &amp; Head Chef — Real Empanada</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ─── 4. PLAN — 3 Simple Steps ─────────────────────── */}
-      <section id="how-it-works" className="py-20">
+      {/* ─── 7. SUBSCRIPTION — How It Works ──────────────── */}
+      <section id="subscribe" className="bg-warm-100 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h2 className="text-3xl font-bold text-warm-900">
-              Dinner handled in 3 steps
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-500">
+              Subscription
+            </p>
+            <h2 className="mt-2 text-3xl font-bold text-warm-900">
+              Fresh empanadas delivered — 3 simple steps
             </h2>
             <p className="mt-3 text-lg text-warm-500">
-              No cooking. No cleanup. Just incredible empanadas.
+              No cooking. No cleanup. Just incredible empanadas at your door.
             </p>
           </div>
           <div className="mt-16 grid gap-8 md:grid-cols-3">
             {steps.map((step, i) => (
               <div key={i} className="text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-600">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-500">
                   <step.icon className="h-8 w-8" />
                 </div>
                 <div className="mt-2 flex items-center justify-center">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-warm-50">
                     {i + 1}
                   </span>
                 </div>
@@ -292,8 +591,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 5. VALUE STACK / FEATURES ────────────────────── */}
-      <section className="bg-white py-20">
+      {/* ─── 8. VALUE STACK / FEATURES ───────────────────── */}
+      <section className="py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-warm-900">
@@ -306,7 +605,7 @@ export default function HomePage() {
           <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {valueProps.map((v, i) => (
               <div key={i} className="flex gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
                   <v.icon className="h-5 w-5" />
                 </div>
                 <div>
@@ -319,8 +618,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 6. TESTIMONIALS ──────────────────────────────── */}
-      <section className="py-20">
+      {/* ─── 9. TESTIMONIALS ─────────────────────────────── */}
+      <section className="bg-warm-100 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-warm-900">
@@ -331,10 +630,10 @@ export default function HomePage() {
             {testimonials.map((t, i) => (
               <Card key={i} className="relative">
                 <CardContent className="p-6">
-                  <Quote className="h-8 w-8 text-brand-200" />
+                  <Quote className="h-8 w-8 text-brand-600" />
                   <p className="mt-4 text-warm-700">{t.text}</p>
                   <div className="mt-6 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-brand-700 text-sm font-bold">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500/20 text-brand-400 text-sm font-bold">
                       {t.name[0]}
                     </div>
                     <div>
@@ -349,11 +648,75 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── 7. PLANS / PACKAGES ──────────────────────────── */}
-      <section id="plans" className="bg-white py-20">
+      {/* ─── 10. INSTAGRAM GALLERY ───────────────────────── */}
+      <section className="py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h2 className="text-3xl font-bold text-warm-900">
+            <div className="inline-flex items-center gap-2 text-brand-500">
+              <Instagram className="h-5 w-5" />
+              <span className="text-sm font-semibold uppercase tracking-widest">
+                @realempanadaco on Instagram
+              </span>
+            </div>
+            <h2 className="mt-3 text-3xl font-bold text-warm-900">
+              Follow the Royal Kitchen
+            </h2>
+            <p className="mt-3 text-warm-500">
+              Behind-the-scenes, new flavors, market days, and more.
+            </p>
+          </div>
+
+          <a
+            href="https://www.instagram.com/realempanadaco/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-10 block"
+          >
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+              {instagramPhotos.map((photo, i) => (
+                <div
+                  key={i}
+                  className="aspect-square overflow-hidden rounded-xl border border-warm-200"
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    width={400}
+                    height={400}
+                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                  />
+                </div>
+              ))}
+            </div>
+          </a>
+
+          <div className="mt-8 text-center">
+            <a
+              href="https://www.instagram.com/realempanadaco/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button
+                variant="outline"
+                className="border-brand-700 text-brand-400 hover:bg-brand-500/10"
+              >
+                <Instagram className="mr-2 h-4 w-4" />
+                Follow Us on Instagram
+              </Button>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 11. PLANS / PACKAGES ────────────────────────── */}
+      <section id="plans" className="bg-warm-100 py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-500">
+              Subscription Plans
+            </p>
+            <h2 className="mt-2 text-3xl font-bold text-warm-900">
               Pick the plan that fits your appetite
             </h2>
             <p className="mt-3 text-lg text-warm-500">
@@ -369,7 +732,7 @@ export default function HomePage() {
               >
                 {plan.popular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="rounded-full bg-brand-600 px-4 py-1 text-xs font-semibold text-white">
+                    <span className="rounded-full bg-brand-500 px-4 py-1 text-xs font-semibold text-warm-50">
                       Most Popular
                     </span>
                   </div>
@@ -381,12 +744,12 @@ export default function HomePage() {
                     <span className="text-4xl font-bold text-warm-900">
                       {formatPrice(plan.price)}
                     </span>
-                    <span className="text-sm text-warm-400">/delivery</span>
+                    <span className="text-sm text-warm-500">/delivery</span>
                   </div>
                   <p className="mt-2 text-sm text-warm-500">
                     {formatPrice(plan.perItem)} per empanada
                   </p>
-                  <div className="mt-2 text-sm font-medium text-brand-600">
+                  <div className="mt-2 text-sm font-medium text-brand-500">
                     {plan.size} empanadas
                   </div>
                   <Link href="/signup" className="mt-6 block">
@@ -402,9 +765,9 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* B2B callout */}
-          <div className="mt-12 rounded-2xl border border-brand-200 bg-brand-50 p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-brand-600">
+          {/* Catering callout */}
+          <div className="mt-12 rounded-2xl border border-brand-800 bg-brand-950 p-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-500/15 text-brand-500">
               <Users className="h-6 w-6" />
             </div>
             <h3 className="mt-4 text-lg font-semibold text-warm-900">
@@ -414,77 +777,78 @@ export default function HomePage() {
               From office lunches to wedding midnight feasts and festival concessions — we
               offer bulk pricing starting at $2.25/empanada for 100+ units.
             </p>
-            <Link href="/support" className="mt-4 inline-block">
-              <Button variant="outline" className="border-brand-300 text-brand-700">
-                Contact Us for Bulk Pricing
-              </Button>
-            </Link>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <Link href="/support">
+                <Button variant="outline" className="border-brand-700 text-brand-400 hover:bg-brand-500/10">
+                  Request a Quote
+                </Button>
+              </Link>
+              <a href="tel:+14165754421">
+                <Button variant="outline" className="border-brand-700 text-brand-400 hover:bg-brand-500/10">
+                  <Phone className="mr-2 h-4 w-4" />
+                  Call Us
+                </Button>
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── 8. EXPLANATORY PARAGRAPH ─────────────────────── */}
-      <section className="py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-warm-900">
-            How it really works
-          </h2>
-          <p className="mt-6 text-lg leading-relaxed text-warm-600">
-            Every week, our kitchen prepares a fresh rotating menu of authentic Colombian
-            empanadas — beef, chicken, cheese, vegetarian, and seasonal specials. You pick
-            your favorites (or let Chef&apos;s Picks do it for you), and we deliver them
-            fresh to your door across the GTA. Pop them in the oven for 12 minutes, pair
-            with one of our four Mama&apos;s Signature Salsas, and dinner is served. Every
-            empanada is naturally gluten-free, halal certified, and made with locally
-            sourced ingredients. No contracts, no commitments — skip a week, pause, or
-            cancel anytime with one click.
-          </p>
-        </div>
-      </section>
-
-      {/* ─── 9. FINAL CTA ─────────────────────────────────── */}
+      {/* ─── 12. FINAL CTA — Gold gradient ───────────────── */}
       <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 py-20">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-white sm:text-4xl">
+          <Image
+            src="/brand/logo-icon-light.png"
+            alt="Real Empanada"
+            width={80}
+            height={80}
+            className="mx-auto h-16 w-16"
+          />
+          <h2 className="mt-4 text-3xl font-bold text-warm-950 sm:text-4xl">
             Your family deserves better than boring takeout.
           </h2>
-          <p className="mt-4 text-lg text-brand-100">
-            Join thousands of empanada lovers across the GTA. Three generations of family
-            recipe. One subscription. Zero stress.
+          <p className="mt-4 text-lg text-brand-950">
+            Dine in, order delivery, book catering, or subscribe. Three generations of family
+            recipe. Zero stress.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/signup">
               <Button
                 size="lg"
-                className="bg-white text-brand-700 hover:bg-brand-50 font-semibold shadow-lg"
+                className="bg-warm-50 text-brand-500 hover:bg-warm-100 font-semibold shadow-lg shadow-black/25"
               >
                 Start Your Subscription
               </Button>
             </Link>
-            <Link href="/menu">
+            <a
+              href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Button
                 size="lg"
                 variant="outline"
-                className="border-white/30 text-white hover:bg-white/10"
+                className="border-warm-50/30 text-warm-50 hover:bg-warm-50/10"
               >
-                Browse the Menu First
+                <MapPin className="mr-2 h-4 w-4" />
+                Visit Our Restaurant
               </Button>
-            </Link>
+            </a>
           </div>
-          <p className="mt-6 text-sm text-brand-200">
-            No commitments. Skip, pause, or cancel anytime.
+          <p className="mt-6 text-sm text-brand-900">
+            4190 Steeles Ave West, Unit B9 &middot; Woodbridge, ON &middot; (416) 575-4421
           </p>
         </div>
       </section>
 
-      {/* ─── 9b. LEAD MAGNET — Transitional CTA ─────────── */}
-      <section className="bg-white py-16">
+      {/* ─── 13. LEAD MAGNET — Transitional CTA ─────────── */}
+      <section className="bg-warm-100 py-16">
         <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
           <LeadMagnet />
         </div>
       </section>
 
-      {/* ─── 10. TRANSFORMATION / ABOUT ───────────────────── */}
+      {/* ─── 14. TRANSFORMATION / ABOUT ──────────────────── */}
       <section className="py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
@@ -492,16 +856,13 @@ export default function HomePage() {
               From mealtime stress to &ldquo;what&apos;s for dinner?&rdquo; excitement
             </h2>
             <p className="mt-4 text-lg text-warm-600">
-              Imagine opening your door to a box of hand-crafted empanadas — authentic
-              Colombian flavors your family has never tasted before. No cooking. No
-              cleanup. Just the kind of food that brings everyone to the table.
-            </p>
-            <p className="mt-4 text-warm-500">
-              That&apos;s what happens when you let a three-generation family recipe do the
-              work. You get to be the hero who serves incredible food — without the stress.
+              Whether you walk into our restaurant, order through UberEats, book us for catering,
+              or get a weekly subscription box — every empanada is hand-crafted with the same
+              three-generation family recipe. Naturally gluten-free, halal certified, and made
+              with locally sourced ingredients. That&apos;s our promise.
             </p>
             <Link href="/about" className="mt-8 inline-block">
-              <Button variant="outline" size="lg">
+              <Button variant="outline" size="lg" className="border-brand-700 text-brand-400 hover:bg-brand-500/10">
                 Read Our Full Story
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>

@@ -119,7 +119,7 @@ export default function PreferencesPage() {
                 onClick={() => setSpice(level.value)}
                 className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
                   spice === level.value
-                    ? "border-brand-500 bg-brand-50 text-brand-700"
+                    ? "border-brand-500 bg-brand-500/10 text-brand-400"
                     : "border-warm-200 text-warm-600 hover:border-warm-300"
                 }`}
               >
@@ -148,7 +148,7 @@ export default function PreferencesPage() {
                 onClick={() => toggleProtein(p.value)}
                 className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
                   selectedProteins.includes(p.value)
-                    ? "border-brand-500 bg-brand-50 text-brand-700"
+                    ? "border-brand-500 bg-brand-500/10 text-brand-400"
                     : "border-warm-200 text-warm-600 hover:border-warm-300"
                 }`}
               >
@@ -176,7 +176,7 @@ export default function PreferencesPage() {
                 onClick={() => toggleAllergen(a)}
                 className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
                   allergens.includes(a)
-                    ? "border-red-500 bg-red-50 text-red-700"
+                    ? "border-red-500 bg-red-500/15 text-red-400"
                     : "border-warm-200 text-warm-600 hover:border-warm-300"
                 }`}
               >

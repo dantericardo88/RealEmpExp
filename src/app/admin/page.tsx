@@ -35,11 +35,11 @@ export default async function AdminDashboard() {
 
   const stats = [
     { label: "Total Subscribers", value: totalSubscribers ?? 0, icon: Users, color: "bg-blue-100 text-blue-600" },
-    { label: "Active Subscribers", value: activeSubscribers ?? 0, icon: TrendingUp, color: "bg-green-100 text-green-600" },
-    { label: "Pending Orders", value: pendingOrders ?? 0, icon: ShoppingCart, color: "bg-brand-100 text-brand-600" },
+    { label: "Active Subscribers", value: activeSubscribers ?? 0, icon: TrendingUp, color: "bg-green-500/15 text-green-400" },
+    { label: "Pending Orders", value: pendingOrders ?? 0, icon: ShoppingCart, color: "bg-brand-500/15 text-brand-500" },
     { label: "Open Tickets", value: openTickets ?? 0, icon: LifeBuoy, color: "bg-red-100 text-red-600" },
     { label: "Active Products", value: totalProducts ?? 0, icon: Package, color: "bg-purple-100 text-purple-600" },
-    { label: "Low Stock Items", value: lowStockItems ?? 0, icon: AlertTriangle, color: "bg-amber-100 text-amber-600" },
+    { label: "Low Stock Items", value: lowStockItems ?? 0, icon: AlertTriangle, color: "bg-amber-500/15 text-amber-400" },
   ];
 
   return (

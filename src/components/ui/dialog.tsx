@@ -34,7 +34,7 @@ export function DialogContent({ children, className }: { children: ReactNode; cl
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={() => setOpen(false)} />
-      <div className={cn("relative z-50 w-full max-w-lg rounded-xl bg-white p-6 shadow-lg", className)}>
+      <div className={cn("relative z-50 w-full max-w-lg rounded-xl bg-warm-100 border border-warm-200 p-6 shadow-lg shadow-black/40", className)}>
         <button
           onClick={() => setOpen(false)}
           className="absolute right-4 top-4 text-warm-400 hover:text-warm-600"

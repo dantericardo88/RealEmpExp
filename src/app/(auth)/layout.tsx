@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Wheat, BadgeCheck, Clock, Star } from "lucide-react";
 
 const trustPoints = [
@@ -14,23 +15,32 @@ export default function AuthLayout({
 }) {
   return (
     <div className="flex min-h-screen">
-      {/* Left panel — StoryBrand value reinforcement */}
-      <div className="hidden lg:flex lg:w-1/2 lg:flex-col lg:justify-between bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 p-12 text-white">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20 text-xl font-bold">
-              R
-            </div>
-            <span className="text-xl font-bold">Real Empanada</span>
-          </div>
+      {/* Left panel — espresso dark with real food photo background */}
+      <div className="relative hidden lg:flex lg:w-1/2 lg:flex-col lg:justify-between overflow-hidden bg-warm-900 p-12 text-warm-100">
+        {/* Background food photo with dark overlay */}
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{ backgroundImage: "url('https://realempanada.com/wp-content/uploads/2020/06/colombian-Empanadas.jpg')" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-warm-900/90 via-warm-900/70 to-brand-900/50" />
+
+        {/* Content — above the overlay */}
+        <div className="relative">
+          <Image
+            src="/brand/logo-stacked-dark.png"
+            alt="Real Empanada"
+            width={120}
+            height={80}
+            className="h-16 w-auto"
+          />
         </div>
 
-        <div>
-          <h1 className="text-4xl font-bold leading-tight">
+        <div className="relative">
+          <h1 className="text-4xl font-bold leading-tight text-warm-50">
             Skip the cooking.<br />
-            Never skip the quality.
+            <span className="text-brand-400">Never skip the quality.</span>
           </h1>
-          <p className="mt-4 text-lg text-brand-100">
+          <p className="mt-4 text-lg text-warm-300">
             Authentic Colombian empanadas — hand-crafted with three generations
             of family recipes — delivered fresh to your door.
           </p>
@@ -40,33 +50,33 @@ export default function AuthLayout({
             {trustPoints.map((tp) => (
               <div
                 key={tp.text}
-                className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm"
+                className="flex items-center gap-2 rounded-lg border border-warm-700 bg-warm-800/60 px-3 py-2 text-sm backdrop-blur-sm"
               >
-                <tp.icon className="h-4 w-4 shrink-0 text-brand-200" />
-                <span>{tp.text}</span>
+                <tp.icon className="h-4 w-4 shrink-0 text-brand-400" />
+                <span className="text-warm-200">{tp.text}</span>
               </div>
             ))}
           </div>
 
           {/* Testimonial */}
-          <div className="mt-8 rounded-xl bg-white/10 p-5">
-            <p className="text-sm italic text-brand-100">
+          <div className="mt-8 rounded-xl border border-warm-700 bg-warm-800/60 p-5 backdrop-blur-sm">
+            <p className="text-sm italic text-warm-300">
               &ldquo;These are the best empanadas I&apos;ve ever had outside of
               Colombia. My kids ask for them every week now.&rdquo;
             </p>
-            <p className="mt-3 text-xs font-semibold text-brand-200">
+            <p className="mt-3 text-xs font-semibold text-brand-400">
               — Sarah M., Toronto
             </p>
           </div>
         </div>
 
-        <p className="text-sm text-brand-200">
+        <p className="relative text-sm text-warm-500">
           &copy; {new Date().getFullYear()} Real Empanada Corporation. Toronto, Canada.
         </p>
       </div>
 
-      {/* Right panel — form */}
-      <div className="flex flex-1 items-center justify-center px-4 py-12">
+      {/* Right panel — ivory form area */}
+      <div className="flex flex-1 items-center justify-center bg-warm-50 px-4 py-12">
         <div className="w-full max-w-md">{children}</div>
       </div>
     </div>

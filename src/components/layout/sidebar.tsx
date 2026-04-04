@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/menu", label: "This Week's Menu", icon: UtensilsCrossed },
+  { href: "/menu", label: "Browse Menu", icon: UtensilsCrossed },
   { href: "/box", label: "Build Your Box", icon: Package },
   { href: "/deliveries", label: "Deliveries", icon: Truck },
   { type: "separator" as const },
@@ -25,7 +25,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:border-r lg:border-warm-200 lg:bg-white">
+    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:border-r lg:border-warm-200 lg:bg-warm-100 lg:shadow-sm">
       <nav className="flex-1 space-y-1 px-3 py-4">
         {navItems.map((item, i) => {
           if ("type" in item) {
@@ -40,8 +40,8 @@ export function Sidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 active
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-warm-600 hover:bg-warm-50 hover:text-warm-900"
+                  ? "bg-brand-500/15 text-brand-400"
+                  : "text-warm-600 hover:bg-warm-200 hover:text-warm-900"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
