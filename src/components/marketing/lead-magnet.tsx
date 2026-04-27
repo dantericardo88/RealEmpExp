@@ -1,18 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, ChefHat } from "lucide-react";
+import { Mail, ChefHat, Loader2 } from "lucide-react";
+import { captureLeadEmail } from "@/app/actions/marketing";
 
 export function LeadMagnet() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    // TODO: connect to email service (Mailchimp, Resend, etc.)
-    setSubmitted(true);
+    setError(null);
+
+    startTransition(async () => {
+      const result = await captureLeadEmail({ email });
+      if ("error" in result && result.error) {
+        setError(result.error);
+      } else {
+        setSubmitted(true);
+      }
+    });
   }
 
   if (submitted) {
@@ -56,8 +67,20 @@ export function LeadMagnet() {
             required
             className="flex-1"
           />
-          <Button type="submit">Send Me the Guide</Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Sending…
+              </>
+            ) : (
+              "Send Me the Guide"
+            )}
+          </Button>
         </form>
+        {error && (
+          <p className="mt-2 text-sm text-red-600">{error}</p>
+        )}
         <p className="mt-3 text-xs text-warm-500">
           Free. No credit card. Unsubscribe anytime.
         </p>
