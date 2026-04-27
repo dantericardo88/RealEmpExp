@@ -12,8 +12,9 @@ import {
   LifeBuoy, Plus, Camera, Send, Clock,
   CheckCircle2, Loader2, MessageSquare
 } from "lucide-react";
-import { createTicket } from "@/app/actions/support";
+import { createTicket, updateTicketMediaUrls } from "@/app/actions/support";
 import { createClient } from "@/lib/supabase/client";
+import { uploadSupportAttachment } from "@/lib/supabase/storage";
 
 const categories = [
   "Delivery issue", "Wrong items", "Missing items", "Quality concern",
@@ -55,11 +56,32 @@ export default function SupportPage() {
     startTransition(async () => {
       const result = await createTicket({ subject, description, category });
       if (result.data) {
-        setTickets((prev) => [result.data as Ticket, ...prev]);
+        const ticket = result.data;
+
+        // Upload attachments if any
+        if (attachments.length > 0) {
+          const supabase = createClient();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const uploadedUrls: string[] = [];
+            for (const file of attachments) {
+              const uploadResult = await uploadSupportAttachment(file, user.id, ticket.id);
+              if ("url" in uploadResult) {
+                uploadedUrls.push(uploadResult.url);
+              }
+            }
+            if (uploadedUrls.length > 0) {
+              await updateTicketMediaUrls(ticket.id, uploadedUrls);
+            }
+          }
+        }
+
+        setTickets((prev) => [ticket as Ticket, ...prev]);
         setShowNewTicket(false);
         setSubject("");
         setCategory("");
         setDescription("");
+        setAttachments([]);
       }
     });
   }

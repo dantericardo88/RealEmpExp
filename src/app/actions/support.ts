@@ -224,3 +224,23 @@ export async function applyReferralCode(code: string) {
 
   return { success: true, creditAmount: referral.referee_credit_amount_cents };
 }
+
+export async function updateTicketMediaUrls(
+  ticketId: string,
+  mediaUrls: string[]
+) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated" };
+
+  const { error } = await supabase
+    .from("support_tickets")
+    .update({ media_urls: mediaUrls })
+    .eq("id", ticketId)
+    .eq("user_id", user.id);
+
+  if (error) return { error: error.message };
+  return { success: true };
+}
