@@ -52,6 +52,12 @@ export default async function DashboardPage() {
   const creditBalance = creditEntries?.[0]?.balance_after_cents ?? 0;
   const config = subscription ? statusConfig[subscription.status] ?? statusConfig.pending : null;
 
+  // Prefer the soonest unfulfilled order; otherwise fall back to the
+  // subscription's planned next_delivery_date (set after commitBox / by the
+  // recurring webhook).
+  const nextDeliveryDate =
+    upcomingOrders?.[0]?.delivery_date ?? subscription?.next_delivery_date ?? null;
+
   return (
     <div className="space-y-8">
       {/* Welcome */}
@@ -106,9 +112,7 @@ export default async function DashboardPage() {
             <div>
               <p className="text-sm text-warm-500">Next Delivery</p>
               <p className="font-semibold text-warm-900">
-                {subscription?.next_delivery_at
-                  ? formatDate(subscription.next_delivery_at)
-                  : "—"}
+                {nextDeliveryDate ? formatDate(nextDeliveryDate) : "—"}
               </p>
             </div>
           </CardContent>

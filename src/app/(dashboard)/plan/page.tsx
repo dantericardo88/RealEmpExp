@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
-import { Check, ChevronRight, Package, Loader2 } from "lucide-react";
+import { Check, ChevronRight, Package, Loader2, Calendar } from "lucide-react";
 import { createPlanDraft, createSubscription } from "@/app/actions/subscription";
 import { createCheckoutSession } from "@/app/actions/checkout";
-import type { PlanSize, PlanCadence, DeliveryDay } from "@/types/database";
+import type { PlanSize, PlanCadence } from "@/types/database";
 
 const plans: { size: PlanSize; label: string; priceCents: number; perItemCents: number; desc: string; popular?: boolean }[] = [
   { size: 12, label: "Starter", priceCents: 3599, perItemCents: 300, desc: "Perfect for 1-2 people" },
@@ -23,13 +23,34 @@ const cadences: { value: PlanCadence; label: string; desc: string }[] = [
   { value: "monthly", label: "Monthly", desc: "A special treat once a month" },
 ];
 
-const days: { value: DeliveryDay; label: string }[] = [
-  { value: "monday", label: "Monday" },
-  { value: "tuesday", label: "Tuesday" },
-  { value: "wednesday", label: "Wednesday" },
-  { value: "thursday", label: "Thursday" },
-  { value: "friday", label: "Friday" },
-];
+const STEP_LABELS = ["Plan Size", "Frequency", "First Delivery", "Confirm"] as const;
+
+/* Compute the next N Wednesdays (UTC-naive, treated as local-date strings). */
+function nextWednesdays(count: number): { iso: string; label: string }[] {
+  const today = new Date();
+  const result: { iso: string; label: string }[] = [];
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const probe = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // Advance to the next Wednesday strictly after today (give the kitchen a day at minimum)
+  do {
+    probe.setDate(probe.getDate() + 1);
+  } while (probe.getDay() !== 3); // 0=Sun, 3=Wed
+
+  for (let i = 0; i < count; i++) {
+    const yyyy = probe.getFullYear();
+    const mm = String(probe.getMonth() + 1).padStart(2, "0");
+    const dd = String(probe.getDate()).padStart(2, "0");
+    result.push({ iso: `${yyyy}-${mm}-${dd}`, label: fmt.format(probe) });
+    probe.setDate(probe.getDate() + 7);
+  }
+  return result;
+}
 
 export default function PlanPage() {
   const router = useRouter();
@@ -37,21 +58,23 @@ export default function PlanPage() {
   const [step, setStep] = useState(0);
   const [selectedSize, setSelectedSize] = useState<PlanSize | null>(null);
   const [selectedCadence, setSelectedCadence] = useState<PlanCadence>("weekly");
-  const [selectedDay, setSelectedDay] = useState<DeliveryDay>("wednesday");
+  const [selectedDate, setSelectedDate] = useState<string>("");
   const [error, setError] = useState("");
 
+  const wednesdays = useMemo(() => nextWednesdays(4), []);
   const selectedPlan = plans.find((p) => p.size === selectedSize);
+  const selectedDateLabel = wednesdays.find((w) => w.iso === selectedDate)?.label ?? "";
 
   async function handleConfirm() {
-    if (!selectedSize || !selectedPlan) return;
+    if (!selectedSize || !selectedPlan || !selectedDate) return;
     setError("");
 
     startTransition(async () => {
-      // Step 1: Create the plan draft
       const draftResult = await createPlanDraft({
         planSize: selectedSize,
         cadence: selectedCadence,
-        deliveryDay: selectedDay,
+        deliveryDay: "wednesday",
+        firstDeliveryDate: selectedDate,
       });
 
       if ("error" in draftResult && draftResult.error) {
@@ -59,7 +82,6 @@ export default function PlanPage() {
         return;
       }
 
-      // Step 2: Create the local subscription from the draft
       const subResult = await createSubscription({
         planDraftId: draftResult.data!.id,
       });
@@ -69,7 +91,6 @@ export default function PlanPage() {
         return;
       }
 
-      // Step 3: Create Stripe Checkout session and redirect to payment
       const checkoutResult = await createCheckoutSession({
         subscriptionId: subResult.data!.id,
         planSize: selectedSize,
@@ -96,6 +117,12 @@ export default function PlanPage() {
     }
   }
 
+  const canAdvance =
+    (step === 0 && !!selectedSize) ||
+    (step === 1) ||
+    (step === 2 && !!selectedDate) ||
+    (step === 3);
+
   return (
     <div className="space-y-8">
       <div>
@@ -111,7 +138,7 @@ export default function PlanPage() {
 
       {/* Step indicator */}
       <div className="flex items-center gap-2">
-        {["Plan Size", "Frequency", "Delivery Day", "Confirm"].map((label, i) => (
+        {STEP_LABELS.map((label, i) => (
           <div key={i} className="flex items-center gap-2">
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
@@ -193,27 +220,35 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* Step 2: Delivery Day */}
+      {/* Step 2: First Delivery (Wednesdays only) */}
       {step === 2 && (
-        <div className="grid gap-3 sm:grid-cols-5">
-          {days.map((d) => (
-            <Card
-              key={d.value}
-              className={`cursor-pointer transition-all ${
-                selectedDay === d.value
-                  ? "border-brand-500 ring-2 ring-brand-500"
-                  : "hover:border-warm-300"
-              }`}
-              onClick={() => setSelectedDay(d.value)}
-            >
-              <CardContent className="p-4 text-center">
-                <p className="font-medium text-warm-900">{d.label}</p>
-                {selectedDay === d.value && (
-                  <Check className="mx-auto mt-2 h-5 w-5 text-brand-500" />
-                )}
-              </CardContent>
-            </Card>
-          ))}
+        <div>
+          <p className="mb-4 text-sm text-warm-500">
+            We deliver on <span className="font-semibold text-warm-900">Wednesdays</span>. Pick the
+            Wednesday you&apos;d like your first box to arrive — every following delivery will be
+            scheduled from there based on your cadence.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+            {wednesdays.map((w) => (
+              <Card
+                key={w.iso}
+                className={`cursor-pointer transition-all ${
+                  selectedDate === w.iso
+                    ? "border-brand-500 ring-2 ring-brand-500"
+                    : "hover:border-warm-300"
+                }`}
+                onClick={() => setSelectedDate(w.iso)}
+              >
+                <CardContent className="p-4 text-center">
+                  <Calendar className="mx-auto h-5 w-5 text-brand-500" />
+                  <p className="mt-2 font-medium text-warm-900">{w.label}</p>
+                  {selectedDate === w.iso && (
+                    <Check className="mx-auto mt-2 h-5 w-5 text-brand-500" />
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 
@@ -235,8 +270,8 @@ export default function PlanPage() {
                 <span className="font-medium capitalize">{selectedCadence}</span>
               </div>
               <div className="flex justify-between py-2 border-b border-warm-100">
-                <span className="text-warm-500">Delivery Day</span>
-                <span className="font-medium capitalize">{selectedDay}</span>
+                <span className="text-warm-500">First Delivery</span>
+                <span className="font-medium">{selectedDateLabel}</span>
               </div>
               <div className="flex justify-between py-2 border-b border-warm-100">
                 <span className="text-warm-500">Price Per Delivery</span>
@@ -280,7 +315,7 @@ export default function PlanPage() {
         </div>
         <Button
           onClick={handleNext}
-          disabled={(step === 0 && !selectedSize) || isPending}
+          disabled={!canAdvance || isPending}
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {step === 3 ? "Confirm & Continue" : "Next"}

@@ -79,6 +79,17 @@ const FILTERS = [
   "Kid-Friendly",
 ] as const;
 
+/* Subscription price the customer paid at checkout, keyed by plan_size.
+ * Mirrors the map in actions/box.ts and plan/page.tsx. Per-item product
+ * prices are NOT charged for subscribers — every empanada is included
+ * in the flat plan price, so we display the plan total here instead of
+ * summing the catalogue prices. */
+const PLAN_PRICE_CENTS: Record<number, number> = {
+  12: 3599,
+  24: 5999,
+  36: 7999,
+};
+
 /* ── Page ──────────────────────────────────────── */
 
 export default function BoxPage() {
@@ -226,10 +237,11 @@ export default function BoxPage() {
     [menuItems]
   );
 
-  const totalCents = Object.entries(cart).reduce((sum, [pid, qty]) => {
-    const p = getProduct(pid);
-    return sum + (p ? p.price_cents * qty : 0);
-  }, 0);
+  // Flat subscription price the customer already paid at checkout.
+  // We intentionally don't sum per-item product prices here — that would
+  // mislead the customer into thinking their selection changes what they pay.
+  const planPriceCents = PLAN_PRICE_CENTS[planSize] ?? 0;
+  const perEmpanadaCents = planSize > 0 ? Math.round(planPriceCents / planSize) : 0;
 
   function addToCart(productId: string) {
     if (totalItems >= planSize) return;
@@ -394,16 +406,11 @@ export default function BoxPage() {
                   </div>
                   <div>
                     <p className="font-medium text-warm-900">{product.name}</p>
-                    <p className="text-xs text-warm-500">
-                      {formatCurrency(product.price_cents)} each
-                    </p>
+                    <p className="text-xs text-warm-500">Included in plan</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-warm-900">x{quantity}</p>
-                  <p className="text-sm text-warm-500">
-                    {formatCurrency(product.price_cents * quantity)}
-                  </p>
                 </div>
               </div>
             ))}
@@ -414,17 +421,24 @@ export default function BoxPage() {
         <Card className="border-brand-700">
           <CardContent className="p-4 space-y-3">
             <div className="flex justify-between text-sm text-warm-500">
-              <span>Items</span>
-              <span>{totalItems} empanadas</span>
+              <span>Items in this box</span>
+              <span>{totalItems} of {planSize} empanadas</span>
             </div>
             <div className="flex justify-between text-sm text-warm-500">
-              <span>Plan size</span>
-              <span>{planSize} empanadas</span>
+              <span>Effective per-empanada</span>
+              <span>{formatCurrency(perEmpanadaCents)} each</span>
             </div>
             <div className="border-t border-warm-200 pt-3 flex justify-between font-semibold text-warm-900">
-              <span>Box Total</span>
-              <span>{formatCurrency(totalCents)}</span>
+              <span>Plan total</span>
+              <span>
+                {formatCurrency(planPriceCents)}{" "}
+                <span className="text-xs font-normal text-green-500">· paid</span>
+              </span>
             </div>
+            <p className="text-xs text-warm-400">
+              You won&apos;t be charged again for this delivery — your subscription
+              covers all {planSize} empanadas regardless of which you pick.
+            </p>
           </CardContent>
         </Card>
 
@@ -466,7 +480,9 @@ export default function BoxPage() {
       <div>
         <h1 className="text-2xl font-bold text-warm-900">Build Your Box</h1>
         <p className="mt-1 text-sm text-warm-500">
-          Pick {planSize} empanadas for your next delivery — mix and match however you like
+          Pick {planSize} empanadas for your next delivery — mix and match however you like.
+          Your {formatCurrency(planPriceCents)} subscription is already paid; every empanada
+          is included.
         </p>
       </div>
 
@@ -481,7 +497,10 @@ export default function BoxPage() {
             <span className="text-sm font-medium text-warm-700">
               {totalItems} of {planSize} selected
             </span>
-            <span className="text-sm text-warm-500">{formatCurrency(totalCents)}</span>
+            <span className="text-sm text-warm-500">
+              Plan total <span className="font-semibold text-warm-900">{formatCurrency(planPriceCents)}</span>
+              <span className="text-warm-400"> · paid</span>
+            </span>
           </div>
           <div className="h-3 rounded-full bg-warm-200 overflow-hidden">
             <div
@@ -571,9 +590,9 @@ export default function BoxPage() {
                           {product.short_description}
                         </p>
                       </div>
-                      <p className="ml-2 font-semibold text-brand-500 shrink-0">
-                        {formatCurrency(product.price_cents)}
-                      </p>
+                      <Badge variant="secondary" className="ml-2 shrink-0 text-[10px]">
+                        Included
+                      </Badge>
                     </div>
 
                     {/* Tags */}
@@ -636,9 +655,6 @@ export default function BoxPage() {
                           >
                             <Plus className="h-4 w-4" />
                           </Button>
-                          <span className="ml-auto text-sm font-medium text-brand-500">
-                            {formatCurrency(product.price_cents * qty)}
-                          </span>
                         </>
                       ) : (
                         <Button
@@ -665,7 +681,7 @@ export default function BoxPage() {
               cartItems={cartItems}
               totalItems={totalItems}
               planSize={planSize}
-              totalCents={totalCents}
+              planPriceCents={planPriceCents}
               isComplete={isComplete}
               isPending={isPending}
               saved={saved}
@@ -689,7 +705,7 @@ export default function BoxPage() {
         >
           <ShoppingCart className="h-4 w-4" />
           View Box ({totalItems}/{planSize})
-          <span className="ml-auto">{formatCurrency(totalCents)}</span>
+          <span className="ml-auto">{formatCurrency(planPriceCents)}</span>
         </Button>
       </div>
 
@@ -714,7 +730,7 @@ export default function BoxPage() {
               cartItems={cartItems}
               totalItems={totalItems}
               planSize={planSize}
-              totalCents={totalCents}
+              planPriceCents={planPriceCents}
               isComplete={isComplete}
               isPending={isPending}
               saved={saved}
@@ -741,7 +757,7 @@ function CartPanel({
   cartItems,
   totalItems,
   planSize,
-  totalCents,
+  planPriceCents,
   isComplete,
   isPending,
   saved,
@@ -755,7 +771,7 @@ function CartPanel({
   cartItems: { product: Product; quantity: number }[];
   totalItems: number;
   planSize: number;
-  totalCents: number;
+  planPriceCents: number;
   isComplete: boolean;
   isPending: boolean;
   saved: boolean;
@@ -800,9 +816,7 @@ function CartPanel({
                     <p className="text-sm font-medium text-warm-900 truncate">
                       {product.name}
                     </p>
-                    <p className="text-xs text-warm-500">
-                      {formatCurrency(product.price_cents)} each
-                    </p>
+                    <p className="text-xs text-warm-500">Included in plan</p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -822,9 +836,6 @@ function CartPanel({
                       <Plus className="h-3 w-3" />
                     </button>
                   </div>
-                  <p className="w-14 text-right text-sm font-medium text-brand-500">
-                    {formatCurrency(product.price_cents * quantity)}
-                  </p>
                 </div>
               ))}
             </div>
@@ -875,8 +886,11 @@ function CartPanel({
             <span>{totalItems} / {planSize}</span>
           </div>
           <div className="border-t border-warm-200 pt-2 flex justify-between font-semibold text-warm-900">
-            <span>Total</span>
-            <span>{formatCurrency(totalCents)}</span>
+            <span>Plan total</span>
+            <span>
+              {formatCurrency(planPriceCents)}{" "}
+              <span className="text-xs font-normal text-green-500">· paid</span>
+            </span>
           </div>
         </CardContent>
       </Card>

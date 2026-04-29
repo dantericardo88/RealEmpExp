@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
+
         if (session.mode === "subscription" && session.subscription) {
           const localSubscriptionId = session.metadata?.subscription_id;
           const stripeSubId = typeof session.subscription === "string"
@@ -121,12 +122,144 @@ export async function POST(request: NextRequest) {
       case "invoice.paid": {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const invoice = event.data.object as any;
-        const subscriptionId: string | undefined = typeof invoice.subscription === "string"
+        const stripeSubId: string | undefined = typeof invoice.subscription === "string"
           ? invoice.subscription
           : invoice.subscription?.id;
 
-        if (subscriptionId) {
-          // Update payment record
+        if (!stripeSubId) break;
+
+        // Find the local subscription this invoice belongs to.
+        const { data: localSub } = await supabase
+          .from("subscriptions")
+          .select("id, user_id, plan_size, cadence, next_delivery_date")
+          .eq("stripe_subscription_id", stripeSubId)
+          .maybeSingle();
+
+        if (!localSub) {
+          console.warn("[Stripe Webhook] invoice.paid: no local subscription for", stripeSubId);
+          break;
+        }
+
+        const billingReason: string = invoice.billing_reason ?? "";
+        const isRecurringCycle = billingReason === "subscription_cycle";
+
+        if (isRecurringCycle) {
+          // ── Roll over: create the next box + order + payment ───────────
+          // The first cycle (subscription_create) is handled by the
+          // commitBox flow on the user's first /box visit. Subsequent
+          // charges fire here, with no user interaction expected.
+
+          const nextDeliveryDate = localSub.next_delivery_date;
+          if (!nextDeliveryDate) {
+            console.warn("[Stripe Webhook] subscription has no next_delivery_date; skipping rollover");
+            break;
+          }
+
+          // Find the latest published menu_window so we can scaffold a box.
+          const { data: menuWindow } = await supabase
+            .from("menu_windows")
+            .select("id")
+            .eq("status", "published")
+            .order("start_date", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          // Auto-fill: copy slots from the user's most recent committed box,
+          // if there is one. (A future improvement: use user_preferences.)
+          const { data: prevBox } = await supabase
+            .from("box_selections")
+            .select("id")
+            .eq("user_id", localSub.user_id)
+            .eq("is_committed", true)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          const { data: prevSlots } = prevBox
+            ? await supabase
+                .from("box_slots")
+                .select("slot_index, product_id")
+                .eq("box_selection_id", prevBox.id)
+            : { data: null };
+
+          // Create the new box selection
+          const { data: newBox, error: boxErr } = menuWindow
+            ? await supabase
+                .from("box_selections")
+                .insert({
+                  user_id: localSub.user_id,
+                  menu_window_id: menuWindow.id,
+                  subscription_id: localSub.id,
+                  is_complete: !!prevSlots?.length,
+                  is_committed: !!prevSlots?.length,
+                })
+                .select("id")
+                .single()
+            : { data: null, error: null };
+
+          if (boxErr) {
+            console.error("[Stripe Webhook] box_selection insert failed:", boxErr.message);
+          }
+
+          // Replay slots into the new box
+          if (newBox && prevSlots && prevSlots.length > 0) {
+            await supabase.from("box_slots").insert(
+              prevSlots.map((s) => ({
+                box_selection_id: newBox.id,
+                slot_index: s.slot_index,
+                product_id: s.product_id,
+                is_auto_filled: true,
+              }))
+            );
+          }
+
+          // Pricing — same map as commitBox / plan page. Defensive default.
+          const planPrice: Record<number, number> = { 12: 3599, 24: 5999, 36: 7999 };
+          const totalCents = planPrice[localSub.plan_size] ?? invoice.amount_paid ?? 0;
+
+          // Create the order for this cycle
+          const { data: newOrder, error: orderErr } = await supabase
+            .from("orders")
+            .insert({
+              subscription_id: localSub.id,
+              user_id: localSub.user_id,
+              box_selection_id: newBox?.id ?? null,
+              delivery_date: nextDeliveryDate,
+              total_cents: totalCents,
+              status: "pending",
+            })
+            .select("id")
+            .single();
+
+          if (orderErr) {
+            console.error("[Stripe Webhook] order insert failed:", orderErr.message);
+          }
+
+          // Payment record — already paid by Stripe at this point
+          if (newOrder) {
+            await supabase.from("payments").insert({
+              user_id: localSub.user_id,
+              order_id: newOrder.id,
+              subscription_id: localSub.id,
+              stripe_invoice_id: invoice.id,
+              amount_cents: invoice.amount_paid ?? totalCents,
+              status: "succeeded",
+              paid_at: new Date().toISOString(),
+            });
+          }
+
+          // Advance next_delivery_date for the cycle after this one
+          const cadenceDays: Record<string, number> = { weekly: 7, biweekly: 14, monthly: 28 };
+          const days = cadenceDays[localSub.cadence] ?? 7;
+          const advanced = new Date(`${nextDeliveryDate}T00:00:00Z`);
+          advanced.setUTCDate(advanced.getUTCDate() + days);
+          await supabase
+            .from("subscriptions")
+            .update({ next_delivery_date: advanced.toISOString().slice(0, 10) })
+            .eq("id", localSub.id);
+        } else {
+          // First invoice (subscription_create) — the box+order were created
+          // by commitBox. Just mark the matching pending payment as paid.
           await supabase
             .from("payments")
             .update({
@@ -134,25 +267,27 @@ export async function POST(request: NextRequest) {
               stripe_invoice_id: invoice.id,
               paid_at: new Date().toISOString(),
             })
-            .eq("stripe_invoice_id", invoice.id);
-
-          await emitEvent(
-            createEvent({
-              event_type: "InvoicePaid",
-              producer_track: "track_9_billing",
-              aggregate_type: "payment",
-              aggregate_id: invoice.id,
-              actor_id: null,
-              role: null,
-              payload: {
-                stripe_invoice_id: invoice.id,
-                amount_cents: invoice.amount_paid,
-                subscription_id: subscriptionId,
-              },
-            }),
-            supabase
-          );
+            .eq("subscription_id", localSub.id)
+            .eq("status", "pending");
         }
+
+        await emitEvent(
+          createEvent({
+            event_type: "InvoicePaid",
+            producer_track: "track_9_billing",
+            aggregate_type: "subscription",
+            aggregate_id: localSub.id,
+            actor_id: null,
+            role: null,
+            payload: {
+              stripe_invoice_id: invoice.id,
+              amount_cents: invoice.amount_paid,
+              subscription_id: localSub.id,
+              billing_reason: billingReason,
+            },
+          }),
+          supabase
+        );
         break;
       }
 

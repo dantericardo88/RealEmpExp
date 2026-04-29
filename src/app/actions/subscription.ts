@@ -8,6 +8,7 @@ export async function createPlanDraft(params: {
   planSize: PlanSize;
   cadence: PlanCadence;
   deliveryDay: DeliveryDay;
+  firstDeliveryDate: string;
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,6 +29,7 @@ export async function createPlanDraft(params: {
       plan_size: params.planSize,
       cadence: params.cadence,
       delivery_day: params.deliveryDay,
+      first_delivery_date: params.firstDeliveryDate,
       price_per_delivery_cents: pricing.delivery,
       price_per_item_cents: pricing.item,
       is_validated: true,
@@ -75,7 +77,9 @@ export async function createSubscription(params: {
 
   if (draftError || !draft) return { error: "Invalid plan draft" };
 
-  // Create subscription
+  // Create subscription. The user picked their first delivery date during
+  // /plan; we copy it onto the subscription so commitBox + the recurring
+  // webhook can advance it by cadence days each cycle.
   const { data: subscription, error } = await supabase
     .from("subscriptions")
     .insert({
@@ -83,6 +87,7 @@ export async function createSubscription(params: {
       plan_size: draft.plan_size,
       cadence: draft.cadence,
       delivery_day: draft.delivery_day,
+      next_delivery_date: draft.first_delivery_date,
       status: "pending",
     })
     .select()

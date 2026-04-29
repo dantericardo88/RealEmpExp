@@ -333,9 +333,37 @@ async function main() {
     console.log(`   Errors:   ${errors}`);
     console.log(`   Total:    ${rows.length}`);
 
+    // ── Link empanada products into the published menu window ──
+    // The /box and /menu pages read from menu_items, so loading products
+    // alone isn't enough — they also need menu_items rows pointing at the
+    // currently-published menu window.
+    const { rows: windows } = await client.query(
+      `SELECT id, name FROM menu_windows
+       WHERE status = 'published'
+       ORDER BY start_date DESC LIMIT 1`
+    );
+
+    if (windows.length === 0) {
+      console.log(`\n   ⚠  No published menu_window found — skipped menu_items link`);
+    } else {
+      const windowId = windows[0].id;
+      // Wipe any stale menu_items for this window, then re-link only empanadas.
+      await client.query("DELETE FROM menu_items WHERE menu_window_id = $1", [windowId]);
+      const linkResult = await client.query(
+        `INSERT INTO menu_items (menu_window_id, product_id, display_order, substitution_eligible)
+         SELECT $1, p.id, row_number() OVER (ORDER BY p.created_at), true
+         FROM products p
+         WHERE p.is_active = true
+           AND p.slug = ANY($2::text[])
+         RETURNING id`,
+        [windowId, rows.filter((r) => (r.category || "empanada") === "empanada").map((r) => r.slug)]
+      );
+      console.log(`\n   📋 Linked ${linkResult.rowCount} empanada(s) into "${windows[0].name}"`);
+    }
+
     // Show final product count
     const { rows: countRows } = await client.query("SELECT count(*) FROM products WHERE is_active = true");
-    console.log(`\n   Active products in DB: ${countRows[0].count}`);
+    console.log(`   Active products in DB: ${countRows[0].count}`);
   } finally {
     await client.end();
   }
