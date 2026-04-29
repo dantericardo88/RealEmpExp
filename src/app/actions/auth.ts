@@ -5,12 +5,20 @@ import { createServiceClient } from "@/lib/supabase/server";
 export async function bootstrapProfile(userId: string, email: string, fullName: string | null) {
   const supabase = await createServiceClient();
 
-  // Auto-confirm email so user can sign in immediately
-  await supabase.auth.admin.updateUserById(userId, {
-    email_confirm: true,
-  });
+  // Auto-confirm email so the user can sign in immediately. This is only
+  // needed when Supabase email confirmations are enabled — in local dev
+  // (enable_confirmations=false) the email is already confirmed and this
+  // call may fail or be redundant. Either way it must not block signup.
+  try {
+    await supabase.auth.admin.updateUserById(userId, { email_confirm: true });
+  } catch (err) {
+    console.warn("[bootstrapProfile] email_confirm skipped:", err);
+  }
 
-  // Check if profile already exists (trigger may have created it)
+  // The handle_new_user trigger creates profile + user_preferences rows
+  // synchronously on auth.users insert, so they should already exist. The
+  // inserts below are a safety net for environments where the trigger
+  // is missing or disabled.
   const { data: existing } = await supabase
     .from("profiles")
     .select("id")
@@ -19,24 +27,17 @@ export async function bootstrapProfile(userId: string, email: string, fullName: 
 
   if (existing) return { success: true };
 
-  // Create profile
   const { error: profileError } = await supabase
     .from("profiles")
-    .insert({
-      id: userId,
-      email,
-      full_name: fullName,
-    });
+    .insert({ id: userId, email, full_name: fullName });
 
   if (profileError) return { error: profileError.message };
 
-  // Create user preferences
   const { error: prefError } = await supabase
     .from("user_preferences")
     .insert({ user_id: userId });
 
   if (prefError) {
-    // Profile was created but prefs failed — non-fatal
     console.error("Failed to create user_preferences:", prefError.message);
   }
 

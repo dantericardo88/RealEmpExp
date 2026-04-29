@@ -25,9 +25,23 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getUser will throw AuthApiError when the refresh token in the cookie
+  // is no longer valid (e.g. db reset, sign-out elsewhere, token rotated
+  // before the cookie persisted). Treat that as "not signed in" — the
+  // route guards below redirect to /login, and the stale cookies are
+  // cleared on the next sign-in.
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch (err) {
+    if (
+      !(err instanceof Error) ||
+      !err.message.toLowerCase().includes("refresh token")
+    ) {
+      throw err;
+    }
+  }
 
   // Protected routes
   const isAuthRoute =
@@ -47,7 +61,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && isAuthRoute) {
+  // Only redirect navigation (GET) requests. Server actions are POSTs that
+  // happen to originate from auth pages right after signUp/signIn — letting
+  // the redirect fire would intercept the action and surface as
+  // "An unexpected response was received from the server" in the browser.
+  if (user && isAuthRoute && request.method === "GET") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

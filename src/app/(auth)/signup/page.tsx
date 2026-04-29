@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,7 +16,6 @@ import { bootstrapProfile } from "@/app/actions/auth";
 import { Shield, Truck, Clock } from "lucide-react";
 
 export default function SignupPage() {
-  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,26 +44,37 @@ export default function SignupPage() {
       }
 
       if (data.user) {
-        // Ensure profile exists + auto-confirm email
-        await bootstrapProfile(data.user.id, email, fullName);
+        // Trigger handles profile + preferences. bootstrapProfile is only
+        // needed when confirmations are on (to auto-confirm the email so the
+        // user can sign in immediately). Failures here are non-fatal —
+        // signup itself succeeded and the trigger created everything else.
+        try {
+          await bootstrapProfile(data.user.id, email, fullName);
+        } catch (bootstrapErr) {
+          console.warn("[signup] bootstrap failed (non-fatal):", bootstrapErr);
+        }
 
-        // Sign in immediately (email is now confirmed server-side)
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (signInError) {
-          setError(signInError.message);
-          setLoading(false);
-          return;
+        // If no session was returned (e.g. confirmations were on), sign in.
+        if (!data.session) {
+          const { error: signInError } = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+          if (signInError) {
+            setError(signInError.message);
+            setLoading(false);
+            return;
+          }
         }
       }
 
-      router.push("/plan");
-      router.refresh();
-    } catch {
-      setError("Something went wrong. Please try again.");
+      // Full page navigation — server components need to re-render with the
+      // new session cookie, and router.push can race with the server action's
+      // automatic revalidation under Next.js 16 / React 19.
+      window.location.assign("/plan");
+    } catch (err) {
+      console.error("[signup] unexpected error:", err);
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
       setLoading(false);
     }
   }
