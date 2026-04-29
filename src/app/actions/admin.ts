@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createEvent, emitEvent } from "@/lib/events/emit";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -223,15 +224,58 @@ export async function updateTicketPriority(ticketId: string, priority: string) {
 // --- Orders ---
 
 export async function updateOrderStatus(orderId: string, status: string) {
-  const { error, supabase } = await requireAdmin();
+  const { error, supabase, user } = await requireAdmin();
   if (error || !supabase) return { error: error ?? "Unauthorized" };
+
+  // Read the previous status so we can emit a meaningful event and skip
+  // touching status-specific timestamp columns when the status didn't
+  // actually change (idempotent).
+  const { data: existing } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", orderId)
+    .single();
+
+  const previous = existing?.status as string | undefined;
+  if (previous === status) return { success: true };
+
+  // Map terminal statuses to their timestamp columns. The schema has
+  // delivered_at, failed_at, skipped_at — set them to NOW() when the
+  // status flips into the matching terminal state, and clear them on
+  // any status change AWAY (so an accidental forward-then-rollback
+  // doesn't leave a stale timestamp).
+  const now = new Date().toISOString();
+  const update: Record<string, unknown> = {
+    status,
+    delivered_at: status === "delivered" ? now : null,
+    failed_at: status === "failed" ? now : null,
+    skipped_at: status === "skipped" ? now : null,
+  };
 
   const { error: updateError } = await supabase
     .from("orders")
-    .update({ status })
+    .update(update)
     .eq("id", orderId);
 
   if (updateError) return { error: updateError.message };
+
+  await emitEvent(
+    createEvent({
+      event_type: "OrderStatusChanged",
+      producer_track: "track_8_delivery",
+      aggregate_type: "order",
+      aggregate_id: orderId,
+      actor_id: user!.id,
+      role: "admin",
+      payload: {
+        order_id: orderId,
+        old_status: previous ?? null,
+        new_status: status,
+      },
+    }),
+    supabase
+  );
+
   return { success: true };
 }
 
