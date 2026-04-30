@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getStripeServer } from "@/lib/stripe/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
+import { appUrl } from "@/lib/env";
 
 export async function createCheckoutSession(params: {
   subscriptionId: string;
@@ -49,7 +50,7 @@ export async function createCheckoutSession(params: {
   };
 
   const recurring = intervalMap[params.cadence] ?? intervalMap.weekly;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl = appUrl();
 
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
@@ -74,8 +75,8 @@ export async function createCheckoutSession(params: {
         supabase_user_id: user.id,
       },
     },
-    success_url: `${appUrl}/box?checkout=success`,
-    cancel_url: `${appUrl}/plan?checkout=cancelled`,
+    success_url: `${baseUrl}/box?checkout=success`,
+    cancel_url: `${baseUrl}/plan?checkout=cancelled`,
     metadata: {
       subscription_id: params.subscriptionId,
       supabase_user_id: user.id,
@@ -180,7 +181,7 @@ export async function createPickupCheckoutSession(params: {
       .eq("id", user.id);
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const baseUrl = appUrl();
 
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
@@ -193,8 +194,8 @@ export async function createPickupCheckoutSession(params: {
       },
       quantity: li.quantity,
     })),
-    success_url: `${appUrl}/deliveries?pickup=success`,
-    cancel_url: `${appUrl}/menu?pickup=cancelled`,
+    success_url: `${baseUrl}/deliveries?pickup=success`,
+    cancel_url: `${baseUrl}/menu?pickup=cancelled`,
     metadata: {
       order_type: "pickup",
       supabase_user_id: user.id,

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getStripeServer } from "@/lib/stripe/server";
+import { appUrl } from "@/lib/env";
 
 export async function createBillingPortalSession() {
   const supabase = await createClient();
@@ -22,7 +23,7 @@ export async function createBillingPortalSession() {
   const stripe = getStripeServer();
   const session = await stripe.billingPortal.sessions.create({
     customer: profile.stripe_customer_id,
-    return_url: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/account/billing`,
+    return_url: `${appUrl()}/account/billing`,
   });
 
   return { url: session.url };

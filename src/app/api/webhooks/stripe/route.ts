@@ -44,6 +44,19 @@ export async function POST(request: NextRequest) {
             break;
           }
 
+          // Idempotency: Stripe retries on transient failures. If we've
+          // already processed this session, return early before INSERTing.
+          // The unique index on payments.stripe_session_id is a safety net.
+          const { data: existingPayment } = await supabase
+            .from("payments")
+            .select("id")
+            .eq("stripe_session_id", session.id)
+            .maybeSingle();
+          if (existingPayment) {
+            console.log("[Stripe Webhook] pickup already processed:", session.id);
+            break;
+          }
+
           // Decode "id:qty:price,id:qty:price" → structured items
           const lineItems = itemsRaw
             .split(",")
@@ -83,6 +96,7 @@ export async function POST(request: NextRequest) {
           await supabase.from("payments").insert({
             user_id: userId,
             order_id: order.id,
+            stripe_session_id: session.id,
             stripe_invoice_id: typeof session.invoice === "string" ? session.invoice : null,
             amount_cents: totalCents,
             status: "succeeded",
@@ -225,6 +239,18 @@ export async function POST(request: NextRequest) {
           // The first cycle (subscription_create) is handled by the
           // commitBox flow on the user's first /box visit. Subsequent
           // charges fire here, with no user interaction expected.
+
+          // Idempotency: skip if we've already processed this invoice.
+          // Without this, a Stripe retry creates duplicate orders + boxes.
+          const { data: existingCyclePayment } = await supabase
+            .from("payments")
+            .select("id")
+            .eq("stripe_invoice_id", invoice.id)
+            .maybeSingle();
+          if (existingCyclePayment) {
+            console.log("[Stripe Webhook] cycle already processed:", invoice.id);
+            break;
+          }
 
           const nextDeliveryDate = localSub.next_delivery_date;
           if (!nextDeliveryDate) {
