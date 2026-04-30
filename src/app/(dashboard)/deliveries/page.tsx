@@ -15,6 +15,15 @@ const statusDisplay: Record<OrderStatus, { label: string; variant: "default" | "
   skipped: { label: "Skipped", variant: "outline", icon: SkipForward },
 };
 
+/* Pickup-aware label override. The status enum is shared; the meaning
+ * of "delivered" / "prepared" is different when the order is a pickup. */
+function pickupLabel(status: string, orderType: string): string | null {
+  if (orderType !== "pickup") return null;
+  if (status === "delivered") return "Picked Up";
+  if (status === "prepared") return "Ready for Pickup";
+  return null;
+}
+
 export default async function DeliveriesPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -52,6 +61,11 @@ export default async function DeliveriesPage() {
             upcoming.map((order) => {
               const display = statusDisplay[order.status as OrderStatus];
               const Icon = display.icon;
+              const isPickup = order.order_type === "pickup";
+              const whenLabel = isPickup
+                ? new Date(order.pickup_at as string).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })
+                : formatDate(order.delivery_date);
+              const badgeLabel = pickupLabel(order.status, order.order_type) ?? display.label;
               return (
                 <Card key={order.id}>
                   <CardContent className="flex items-center justify-between p-4">
@@ -60,13 +74,15 @@ export default async function DeliveriesPage() {
                         <Icon className="h-6 w-6" />
                       </div>
                       <div>
-                        <p className="font-medium text-warm-900">{formatDate(order.delivery_date)}</p>
+                        <p className="font-medium text-warm-900">
+                          {isPickup ? `Pickup · ${whenLabel}` : whenLabel}
+                        </p>
                         <p className="text-sm text-warm-500">{formatCurrency(order.total_cents)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Badge variant={display.variant}>{display.label}</Badge>
-                      {order.status === "pending" && !order.is_locked && (
+                      <Badge variant={display.variant}>{badgeLabel}</Badge>
+                      {!isPickup && order.status === "pending" && !order.is_locked && (
                         <SkipButton orderId={order.id} />
                       )}
                     </div>
@@ -93,6 +109,11 @@ export default async function DeliveriesPage() {
             past.map((order) => {
               const display = statusDisplay[order.status as OrderStatus];
               const Icon = display.icon;
+              const isPickup = order.order_type === "pickup";
+              const whenLabel = isPickup && order.pickup_at
+                ? new Date(order.pickup_at as string).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })
+                : formatDate(order.delivery_date);
+              const badgeLabel = pickupLabel(order.status, order.order_type) ?? display.label;
               return (
                 <Card key={order.id}>
                   <CardContent className="flex items-center justify-between p-4">
@@ -101,12 +122,14 @@ export default async function DeliveriesPage() {
                         <Icon className="h-6 w-6" />
                       </div>
                       <div>
-                        <p className="font-medium text-warm-900">{formatDate(order.delivery_date)}</p>
+                        <p className="font-medium text-warm-900">
+                          {isPickup ? `Pickup · ${whenLabel}` : whenLabel}
+                        </p>
                         <p className="text-sm text-warm-500">{formatCurrency(order.total_cents)}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <Badge variant={display.variant}>{display.label}</Badge>
+                      <Badge variant={display.variant}>{badgeLabel}</Badge>
                       {order.status === "failed" && (
                         <ReportIssueButton orderId={order.id} />
                       )}

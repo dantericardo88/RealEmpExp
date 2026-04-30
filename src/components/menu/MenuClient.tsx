@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Flame, Leaf, Baby, AlertTriangle, ShoppingCart, Truck,
-  Package, Plus, Minus, Trash2, UtensilsCrossed, Phone, X,
+  Package, Plus, Minus, Trash2, UtensilsCrossed, Phone, X, Clock, Loader2,
 } from "lucide-react";
+import { createPickupCheckoutSession } from "@/app/actions/checkout";
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -102,6 +105,11 @@ export function MenuClient({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState<string>("All");
   const [showMobileCart, setShowMobileCart] = useState(false);
+  const [pickupOpen, setPickupOpen] = useState(false);
+  const [pickupDate, setPickupDate] = useState("");
+  const [pickupTime, setPickupTime] = useState("12:00");
+  const [pickupError, setPickupError] = useState("");
+  const [isPending, startTransition] = useTransition();
 
   /* Cart helpers */
   const totalQty = Object.values(cart).reduce((s, q) => s + q, 0);
@@ -124,6 +132,54 @@ export function MenuClient({
     });
   }
   function clear() { setCart({}); }
+
+  function handlePickupSubmit() {
+    setPickupError("");
+
+    if (!pickupDate || !pickupTime) {
+      setPickupError("Pick a date and time");
+      return;
+    }
+    // Combine into a local datetime, then ISO. Browsers parse "YYYY-MM-DDTHH:MM"
+    // as local time, which is what we want for store-hours pickup.
+    const local = new Date(`${pickupDate}T${pickupTime}`);
+    if (Number.isNaN(local.getTime())) {
+      setPickupError("Invalid date/time");
+      return;
+    }
+    if (local.getTime() < Date.now()) {
+      setPickupError("Pickup time must be in the future");
+      return;
+    }
+    // Store hours: Mon–Fri 11–19, Sat 11–18, Sun closed
+    const dow = local.getDay(); // 0=Sun..6=Sat
+    const hour = local.getHours();
+    if (dow === 0) {
+      setPickupError("We're closed Sundays. Please pick another day.");
+      return;
+    }
+    const close = dow === 6 ? 18 : 19;
+    if (hour < 11 || hour >= close) {
+      setPickupError(`Store hours: 11am–${close > 12 ? close - 12 : close}pm. Pick a time inside that range.`);
+      return;
+    }
+
+    const items = cartItems
+      .filter((ci) => ci.qty > 0)
+      .map((ci) => ({ productId: ci.item.id, quantity: ci.qty }));
+
+    startTransition(async () => {
+      const result = await createPickupCheckoutSession({
+        items,
+        pickupAt: local.toISOString(),
+      });
+      if ("error" in result && result.error) {
+        setPickupError(result.error);
+        return;
+      }
+      if (result.url) window.location.href = result.url;
+    });
+  }
 
   /* Filtered items */
   const filtered = items.filter((item) => {
@@ -291,6 +347,7 @@ export function MenuClient({
             onRemove={remove}
             onAdd={add}
             onClear={clear}
+            onPickup={() => setPickupOpen(true)}
           />
         </div>
       </div>
@@ -334,10 +391,64 @@ export function MenuClient({
               onRemove={remove}
               onAdd={add}
               onClear={clear}
+              onPickup={() => { setShowMobileCart(false); setPickupOpen(true); }}
             />
           </div>
         </div>
       )}
+
+      {/* Pickup time picker dialog */}
+      <Dialog open={pickupOpen} onOpenChange={setPickupOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pick up your order</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-lg bg-warm-100 p-3 text-sm">
+              <p className="font-medium text-warm-900">Pickup at our Woodbridge kitchen</p>
+              <p className="mt-0.5 text-warm-500">
+                4190 Steeles Ave W, Unit B9 · Mon–Fri 11am–7pm · Sat 11am–6pm
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-warm-700">Date</label>
+                <Input
+                  type="date"
+                  value={pickupDate}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setPickupDate(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-warm-700">Time</label>
+                <Input
+                  type="time"
+                  step={1800}
+                  value={pickupTime}
+                  onChange={(e) => setPickupTime(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-between rounded-lg bg-warm-100 p-3 text-sm">
+              <span className="text-warm-500">{totalQty} item{totalQty === 1 ? "" : "s"}</span>
+              <span className="font-bold text-brand-600">{fmt(totalCents)}</span>
+            </div>
+            {pickupError && (
+              <div className="rounded-lg bg-red-500/15 p-3 text-sm text-red-500">{pickupError}</div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPickupOpen(false)} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button onClick={handlePickupSubmit} disabled={isPending}>
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              Continue to Payment
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -348,7 +459,7 @@ type Tier = typeof TIERS[number];
 
 function CartPanel({
   cartItems, totalQty, totalCents, centsEach, tierLabel, savingsCents,
-  toNextTier, nextTier, isLoggedIn, onRemove, onAdd, onClear,
+  toNextTier, nextTier, isLoggedIn, onRemove, onAdd, onClear, onPickup,
 }: {
   cartItems: { item: MenuItem; qty: number }[];
   totalQty: number;
@@ -362,6 +473,7 @@ function CartPanel({
   onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   onClear: () => void;
+  onPickup: () => void;
 }) {
   const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
   const fmtR = (c: number) => `$${(c / 100).toFixed(0)}`;
@@ -501,15 +613,25 @@ function CartPanel({
       {totalQty > 0 && (
         <div className="space-y-2">
           {isLoggedIn ? (
-            <Link href="/box">
-              <Button className="w-full" size="lg">
-                <Package className="h-4 w-4" /> Add to Subscription Box
+            <>
+              <Button className="w-full" size="lg" onClick={onPickup}>
+                <Clock className="h-4 w-4" /> Order for Pickup
               </Button>
-            </Link>
+              <Link href="/box">
+                <Button variant="outline" className="w-full border-warm-300" size="lg">
+                  <Package className="h-4 w-4" /> Add to Subscription Box
+                </Button>
+              </Link>
+            </>
           ) : (
             <>
-              <a href="https://www.ubereats.com/ca/store/real-empanada" target="_blank" rel="noopener noreferrer">
+              <Link href="/login?next=/menu">
                 <Button className="w-full" size="lg">
+                  <Clock className="h-4 w-4" /> Sign in to order pickup
+                </Button>
+              </Link>
+              <a href="https://www.ubereats.com/ca/store/real-empanada" target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" className="w-full border-warm-300">
                   <Truck className="h-4 w-4" /> Order on UberEats
                 </Button>
               </a>

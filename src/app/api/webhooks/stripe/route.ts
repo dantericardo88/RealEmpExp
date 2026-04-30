@@ -33,6 +33,83 @@ export async function POST(request: NextRequest) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
 
+        // ── Pickup order (one-shot payment) ──────────────────────────
+        if (session.mode === "payment" && session.metadata?.order_type === "pickup") {
+          const userId = session.metadata.supabase_user_id;
+          const pickupAt = session.metadata.pickup_at;
+          const itemsRaw = session.metadata.line_items ?? "";
+
+          if (!userId || !pickupAt) {
+            console.warn("[Stripe Webhook] pickup checkout missing metadata", session.id);
+            break;
+          }
+
+          // Decode "id:qty:price,id:qty:price" → structured items
+          const lineItems = itemsRaw
+            .split(",")
+            .filter(Boolean)
+            .map((part) => {
+              const [productId, qty, priceCents] = part.split(":");
+              return {
+                product_id: productId,
+                quantity: Number(qty),
+                unit_price_cents: Number(priceCents),
+              };
+            });
+
+          const totalCents = session.amount_total ?? 0;
+
+          const { data: order, error: orderErr } = await supabase
+            .from("orders")
+            .insert({
+              order_type: "pickup",
+              user_id: userId,
+              subscription_id: null,
+              box_selection_id: null,
+              delivery_date: pickupAt.slice(0, 10), // schema requires non-null DATE
+              pickup_at: pickupAt,
+              total_cents: totalCents,
+              status: "pending",
+              line_items: lineItems,
+            })
+            .select("id")
+            .single();
+
+          if (orderErr) {
+            console.error("[Stripe Webhook] pickup order insert failed:", orderErr.message);
+            break;
+          }
+
+          await supabase.from("payments").insert({
+            user_id: userId,
+            order_id: order.id,
+            stripe_invoice_id: typeof session.invoice === "string" ? session.invoice : null,
+            amount_cents: totalCents,
+            status: "succeeded",
+            paid_at: new Date().toISOString(),
+          });
+
+          await emitEvent(
+            createEvent({
+              event_type: "PickupOrderCreated",
+              producer_track: "track_8_delivery",
+              aggregate_type: "order",
+              aggregate_id: order.id,
+              actor_id: userId,
+              role: "customer",
+              payload: {
+                order_id: order.id,
+                pickup_at: pickupAt,
+                total_cents: totalCents,
+                stripe_session_id: session.id,
+              },
+            }),
+            supabase
+          );
+          break;
+        }
+
+        // ── Subscription checkout (existing behaviour) ───────────────
         if (session.mode === "subscription" && session.subscription) {
           const localSubscriptionId = session.metadata?.subscription_id;
           const stripeSubId = typeof session.subscription === "string"

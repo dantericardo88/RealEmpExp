@@ -15,6 +15,17 @@ const statusVariant: Record<OrderStatus, "default" | "success" | "warning" | "de
   skipped: "outline",
 };
 
+/* Show "Picked Up" / "Ready for Pickup" instead of "Delivered" / "Prepared"
+ * when the order is a pickup, so the customer-facing language matches
+ * what's actually happening. */
+function statusLabel(status: string, orderType: string): string {
+  if (orderType === "pickup") {
+    if (status === "delivered") return "Picked Up";
+    if (status === "prepared") return "Ready for Pickup";
+  }
+  return status.replace(/_/g, " ");
+}
+
 export default async function OrdersPage() {
   const supabase = await createClient();
   const { data: orders } = await supabase
@@ -40,8 +51,9 @@ export default async function OrdersPage() {
               <thead>
                 <tr className="border-b border-warm-100 bg-warm-200">
                   <th className="p-4 text-left font-medium text-warm-500">Order</th>
+                  <th className="p-4 text-left font-medium text-warm-500">Type</th>
                   <th className="p-4 text-left font-medium text-warm-500">Customer</th>
-                  <th className="p-4 text-left font-medium text-warm-500">Delivery Date</th>
+                  <th className="p-4 text-left font-medium text-warm-500">When</th>
                   <th className="p-4 text-left font-medium text-warm-500">Status</th>
                   <th className="p-4 text-right font-medium text-warm-500">Total</th>
                   <th className="p-4 text-right font-medium text-warm-500">Actions</th>
@@ -50,7 +62,7 @@ export default async function OrdersPage() {
               <tbody>
                 {!orders?.length ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-warm-400">
+                    <td colSpan={7} className="p-8 text-center text-warm-400">
                       <ShoppingCart className="mx-auto h-8 w-8 text-warm-300" />
                       <p className="mt-2">No orders yet</p>
                     </td>
@@ -58,22 +70,35 @@ export default async function OrdersPage() {
                 ) : (
                   orders.map((order) => {
                     const customer = (order as unknown as { profiles: { full_name: string; email: string } }).profiles;
+                    const isPickup = order.order_type === "pickup";
+                    const whenText = isPickup
+                      ? new Date(order.pickup_at as string).toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" })
+                      : formatDate(order.delivery_date);
                     return (
                       <tr key={order.id} className="border-b border-warm-200 hover:bg-warm-200">
                         <td className="p-4 font-mono text-xs">{order.id.slice(0, 8)}</td>
                         <td className="p-4">
+                          <Badge variant={isPickup ? "warning" : "secondary"}>
+                            {isPickup ? "Pickup" : "Subscription"}
+                          </Badge>
+                        </td>
+                        <td className="p-4">
                           <p className="font-medium">{customer?.full_name ?? "Unknown"}</p>
                           <p className="text-xs text-warm-400">{customer?.email ?? ""}</p>
                         </td>
-                        <td className="p-4 text-warm-500">{formatDate(order.delivery_date)}</td>
+                        <td className="p-4 text-warm-500">{whenText}</td>
                         <td className="p-4">
                           <Badge variant={statusVariant[order.status as OrderStatus] ?? "secondary"}>
-                            {order.status}
+                            {statusLabel(order.status, order.order_type)}
                           </Badge>
                         </td>
                         <td className="p-4 text-right font-medium">{formatCurrency(order.total_cents)}</td>
                         <td className="p-4 text-right">
-                          <ManageOrderButton orderId={order.id} currentStatus={order.status} />
+                          <ManageOrderButton
+                            orderId={order.id}
+                            currentStatus={order.status}
+                            orderType={order.order_type}
+                          />
                         </td>
                       </tr>
                     );

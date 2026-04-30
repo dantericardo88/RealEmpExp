@@ -164,12 +164,20 @@ export default async function DashboardPage() {
               deliver hand-crafted empanadas to your door. Three generations of family
               recipe. Zero stress.
             </p>
-            <Link href="/plan">
-              <Button size="lg">
-                Build Your First Box
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link href="/plan">
+                <Button size="lg">
+                  Build Your First Box
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+              <Link href="/menu">
+                <Button size="lg" variant="outline">
+                  <Clock className="h-4 w-4" />
+                  Just one-time pickup
+                </Button>
+              </Link>
+            </div>
             <p className="text-xs text-warm-400">
               No commitments. Skip, pause, or cancel anytime.
             </p>
@@ -210,7 +218,20 @@ export default async function DashboardPage() {
       </Card>
 
       {/* Quick actions */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link href="/menu">
+          <Card className="transition-shadow hover:shadow-md cursor-pointer border-brand-500/40">
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/15 text-brand-500">
+                <Clock className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-medium text-warm-900">Order for Pickup</p>
+                <p className="text-xs text-warm-500">Pick a date &amp; time, ready to grab</p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
         <Link href="/menu">
           <Card className="transition-shadow hover:shadow-md cursor-pointer">
             <CardContent className="flex items-center gap-3 p-4">

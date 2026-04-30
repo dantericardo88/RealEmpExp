@@ -9,14 +9,38 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Loader2 } from "lucide-react";
 import { updateOrderStatus } from "@/app/actions/admin";
 
-export function ManageOrderButton({ orderId, currentStatus }: {
-  orderId: string; currentStatus: string;
+/* Status options + labels per order type. Pickup orders skip
+ * out_for_delivery (no driver) and rename "delivered" to "Picked Up"
+ * since the customer collects in-store. */
+const SUBSCRIPTION_STATUSES: { value: string; label: string }[] = [
+  { value: "pending", label: "Pending" },
+  { value: "prepared", label: "Prepared" },
+  { value: "out_for_delivery", label: "Out for Delivery" },
+  { value: "delivered", label: "Delivered" },
+  { value: "failed", label: "Failed" },
+  { value: "skipped", label: "Skipped" },
+];
+
+const PICKUP_STATUSES: { value: string; label: string }[] = [
+  { value: "pending", label: "Pending" },
+  { value: "prepared", label: "Ready for Pickup" },
+  { value: "delivered", label: "Picked Up" },
+  { value: "failed", label: "Failed" },
+];
+
+export function ManageOrderButton({ orderId, currentStatus, orderType }: {
+  orderId: string;
+  currentStatus: string;
+  orderType?: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(currentStatus);
   const [error, setError] = useState("");
+
+  const options = orderType === "pickup" ? PICKUP_STATUSES : SUBSCRIPTION_STATUSES;
+  const currentLabel = options.find((o) => o.value === currentStatus)?.label ?? currentStatus;
 
   function handleSave() {
     if (status === currentStatus) { setOpen(false); return; }
@@ -39,17 +63,14 @@ export function ManageOrderButton({ orderId, currentStatus }: {
           <div className="space-y-3">
             <div>
               <label className="text-sm font-medium text-warm-700">Current Status</label>
-              <div className="mt-1"><Badge>{currentStatus}</Badge></div>
+              <div className="mt-1"><Badge>{currentLabel}</Badge></div>
             </div>
             <div>
               <label className="text-sm font-medium text-warm-700">Update Status</label>
               <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="pending">Pending</option>
-                <option value="prepared">Prepared</option>
-                <option value="out_for_delivery">Out for Delivery</option>
-                <option value="delivered">Delivered</option>
-                <option value="failed">Failed</option>
-                <option value="skipped">Skipped</option>
+                {options.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
               </Select>
             </div>
           </div>
