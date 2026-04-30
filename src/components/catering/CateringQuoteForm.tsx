@@ -36,7 +36,13 @@ export type CateringProduct = {
   is_kid_friendly: boolean;
 };
 
-export function CateringQuoteForm({ products }: { products: CateringProduct[] }) {
+export function CateringQuoteForm({
+  products,
+  isLoggedIn = false,
+}: {
+  products: CateringProduct[];
+  isLoggedIn?: boolean;
+}) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -52,6 +58,7 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
     email: string;
     phone: string;
     quoteNumber: string;
+    leadId: string;
     totalQty: number;
     estimateCents: number;
   } | null>(null);
@@ -134,6 +141,7 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
           email: email.trim(),
           phone: phone.trim(),
           quoteNumber: result.leadId.slice(0, 8).toUpperCase(),
+          leadId: result.leadId,
           totalQty: result.totalQuantity ?? totalQty,
           estimateCents: result.estimateCents ?? estimateCents,
         });
@@ -186,6 +194,26 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
             ~${(success.estimateCents / 100).toFixed(2)}
           </span>
         </div>
+
+        <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link href={`/catering/quote/${success.leadId}`}>
+            <Button size="lg">View this order →</Button>
+          </Link>
+          {isLoggedIn ? (
+            <Link href="/dashboard/catering">
+              <Button size="lg" variant="outline">
+                See all my catering orders
+              </Button>
+            </Link>
+          ) : (
+            <Link href="/login">
+              <Button size="lg" variant="outline">
+                Sign in to track this order
+              </Button>
+            </Link>
+          )}
+        </div>
+
         <p className="mt-6 text-sm text-warm-500">
           Need it sooner? Call us at{" "}
           <a

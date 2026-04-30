@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, UtensilsCrossed, Package, Truck,
-  User, Settings, CreditCard, Gift, LifeBuoy
+  User, Settings, CreditCard, Gift, LifeBuoy, ChefHat
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ const navItems = [
   { href: "/menu", label: "Browse Menu", icon: UtensilsCrossed },
   { href: "/box", label: "Build Your Box", icon: Package },
   { href: "/deliveries", label: "Deliveries", icon: Truck },
+  { href: "/dashboard/catering", label: "My Catering", icon: ChefHat },
   { type: "separator" as const },
   { href: "/account", label: "Your Account", icon: User },
   { href: "/account/preferences", label: "Taste Profile", icon: Settings },

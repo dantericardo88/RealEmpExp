@@ -46,6 +46,14 @@ const testimonials = [
 export default async function CateringPage() {
   const supabase = await createClient();
 
+  // Detect login state so the success card can offer logged-in customers
+  // a link to /dashboard/catering. Anonymous users still get the same
+  // form — auth is not required to submit.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const isLoggedIn = Boolean(user);
+
   // Same menu pipeline as /menu — show flavors that are on the currently
   // published menu_window. If no published window, render an empty list
   // and the form falls back to a "call us" message.
@@ -116,7 +124,7 @@ export default async function CateringPage() {
       {/* The form — the meat of the page */}
       <section className="py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <CateringQuoteForm products={products} />
+          <CateringQuoteForm products={products} isLoggedIn={isLoggedIn} />
         </div>
       </section>
 
