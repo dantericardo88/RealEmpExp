@@ -10,23 +10,26 @@ type AdminOrderNotification = {
   when: string;
 };
 
+type AdminCateringLeadNotification = {
+  leadId: string;
+  customerName: string;
+  email: string;
+  totalQuantity: number;
+  estimateCents: number;
+  /** ISO date (YYYY-MM-DD) or null when the customer hasn't picked one yet. */
+  eventDate: string | null;
+};
+
 /**
  * Send an SMS to every admin (profiles.role='admin') with a phone on file.
- *
- * Best-effort: per-recipient failures are logged and swallowed so the caller
- * never fails because Twilio failed. No-ops cleanly when:
- *   - SMS_DRY_RUN=true   — logs the message instead of sending
- *   - Twilio creds missing — warns and returns (caller continues normally)
+ * Best-effort: per-recipient failures are logged and swallowed so callers
+ * never fail because Twilio failed. No-ops when SMS_DRY_RUN=true (logs
+ * instead) or when Twilio creds are missing.
  *
  * Requires a Supabase client with read access to profiles. Pass a service
  * client; RLS otherwise blocks the cross-user SELECT.
  */
-export async function notifyAdminsOfOrder(
-  notification: AdminOrderNotification,
-  supabase: SupabaseClient
-): Promise<void> {
-  const message = formatMessage(notification);
-
+async function sendAdminSMS(message: string, supabase: SupabaseClient): Promise<void> {
   const { data: admins, error } = await supabase
     .from("profiles")
     .select("phone")
@@ -78,10 +81,10 @@ export async function notifyAdminsOfOrder(
   const failed = results.length - sent;
 
   if (failed === 0) {
-    console.log(`[SMS] notifyAdminsOfOrder: ${sent} sent`);
+    console.log(`[SMS] sendAdminSMS: ${sent} sent`);
     return;
   }
-  console.warn(`[SMS] notifyAdminsOfOrder: ${sent} sent, ${failed} failed`);
+  console.warn(`[SMS] sendAdminSMS: ${sent} sent, ${failed} failed`);
   for (const r of results) {
     if (r.status === "rejected") {
       const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
@@ -90,7 +93,21 @@ export async function notifyAdminsOfOrder(
   }
 }
 
-function formatMessage(n: AdminOrderNotification): string {
+export async function notifyAdminsOfOrder(
+  notification: AdminOrderNotification,
+  supabase: SupabaseClient
+): Promise<void> {
+  await sendAdminSMS(formatOrderMessage(notification), supabase);
+}
+
+export async function notifyAdminsOfCateringLead(
+  notification: AdminCateringLeadNotification,
+  supabase: SupabaseClient
+): Promise<void> {
+  await sendAdminSMS(formatCateringLeadMessage(notification), supabase);
+}
+
+function formatOrderMessage(n: AdminOrderNotification): string {
   const total = (n.totalCents / 100).toFixed(2);
   const name = n.customerName ?? "Customer";
   const id = n.orderId.slice(0, 8);
@@ -106,6 +123,13 @@ function formatMessage(n: AdminOrderNotification): string {
     return `Real Empanada: New SUBSCRIPTION order ${id} - $${total} - ${name} - delivery ${n.when}`;
   }
   return `Real Empanada: SUBSCRIPTION rollover ${id} - $${total} - ${name} - delivery ${n.when}`;
+}
+
+function formatCateringLeadMessage(n: AdminCateringLeadNotification): string {
+  const total = (n.estimateCents / 100).toFixed(2);
+  const id = n.leadId.slice(0, 8);
+  const dateStr = n.eventDate ? ` for ${n.eventDate}` : "";
+  return `Real Empanada: NEW CATERING LEAD ${id} - ${n.totalQuantity} empanadas (~$${total})${dateStr} - ${n.customerName} (${n.email})`;
 }
 
 /** Normalize CA/US 10- or 11-digit phone to E.164. Empty input → empty out. */
