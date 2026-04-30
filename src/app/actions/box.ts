@@ -2,6 +2,7 @@
 
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
+import { notifyAdminsOfOrder } from "@/lib/sms";
 
 export async function createBoxSelection(params: {
   menuWindowId: string;
@@ -232,7 +233,28 @@ export async function commitBox(boxSelectionId: string) {
       .select("id")
       .single();
     if (orderErr) return { error: orderErr.message };
-    orderId = order.id;
+    const newOrderId = order.id as string;
+    orderId = newOrderId;
+
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .single();
+    try {
+      await notifyAdminsOfOrder(
+        {
+          orderId: newOrderId,
+          type: "subscription_new",
+          totalCents,
+          customerName: profile?.full_name ?? null,
+          when: deliveryDate,
+        },
+        admin
+      );
+    } catch (err) {
+      console.error("[commitBox] notifyAdminsOfOrder failed:", err);
+    }
   }
 
   // 3. Create a pending payment row. The Stripe webhook will flip status

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getStripeServer } from "@/lib/stripe/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
+import { notifyAdminsOfOrder } from "@/lib/sms";
 import type Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
@@ -120,6 +121,26 @@ export async function POST(request: NextRequest) {
             }),
             supabase
           );
+
+          const { data: pickupProfile } = await supabase
+            .from("profiles")
+            .select("full_name")
+            .eq("id", userId)
+            .single();
+          try {
+            await notifyAdminsOfOrder(
+              {
+                orderId: order.id,
+                type: "pickup",
+                totalCents,
+                customerName: pickupProfile?.full_name ?? null,
+                when: pickupAt,
+              },
+              supabase
+            );
+          } catch (err) {
+            console.error("[Stripe Webhook] notifyAdminsOfOrder (pickup) failed:", err);
+          }
           break;
         }
 
@@ -349,6 +370,26 @@ export async function POST(request: NextRequest) {
               status: "succeeded",
               paid_at: new Date().toISOString(),
             });
+
+            const { data: cycleProfile } = await supabase
+              .from("profiles")
+              .select("full_name")
+              .eq("id", localSub.user_id)
+              .single();
+            try {
+              await notifyAdminsOfOrder(
+                {
+                  orderId: newOrder.id,
+                  type: "subscription_cycle",
+                  totalCents,
+                  customerName: cycleProfile?.full_name ?? null,
+                  when: nextDeliveryDate,
+                },
+                supabase
+              );
+            } catch (err) {
+              console.error("[Stripe Webhook] notifyAdminsOfOrder (cycle) failed:", err);
+            }
           }
 
           // Advance next_delivery_date for the cycle after this one
