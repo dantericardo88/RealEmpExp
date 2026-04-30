@@ -8,7 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
-import { Plus, Minus, Loader2, Send, Save, AlertTriangle, CheckCircle2 } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  Loader2,
+  Send,
+  Save,
+  AlertTriangle,
+  CheckCircle2,
+  ChefHat,
+  Truck,
+  Clock,
+} from "lucide-react";
 import { tierCentsPerEmpanada, CATERING_MIN_QUANTITY } from "@/lib/limits";
 import {
   updateCateringLead,
@@ -53,6 +64,9 @@ export type LeadDetail = {
   created_at: string;
   paid_at: string | null;
   quote_sent_at: string | null;
+  fulfillment_status: string;
+  prepared_at: string | null;
+  delivered_at: string | null;
 };
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
@@ -92,6 +106,7 @@ export function CateringLeadEditor({
 
   const [savePending, startSave] = useTransition();
   const [sendPending, startSend] = useTransition();
+  const [fulfillPending, startFulfill] = useTransition();
   const [feedback, setFeedback] = useState<
     | { kind: "success" | "warning" | "error"; message: string; quoteUrl?: string }
     | null
@@ -218,6 +233,22 @@ export function CateringLeadEditor({
     });
   }
 
+  function advanceFulfillment(target: "pending" | "prepared" | "delivered") {
+    if (target === lead.fulfillment_status) return;
+    setFeedback(null);
+    startFulfill(async () => {
+      const result = await updateCateringLead({
+        leadId: lead.id,
+        fulfillmentStatus: target,
+      });
+      if ("error" in result && result.error) {
+        setFeedback({ kind: "error", message: result.error });
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   const sortedProducts = products;
   const cartProductIds = new Set(Object.keys(cart));
   const inCart = sortedProducts.filter((p) => cartProductIds.has(p.id) && (cart[p.id] ?? 0) > 0);
@@ -225,10 +256,67 @@ export function CateringLeadEditor({
     (p) => !cartProductIds.has(p.id) || (cart[p.id] ?? 0) === 0
   );
 
+  const fulfillmentDone = lead.fulfillment_status === "delivered";
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      {/* LEFT — items + notes */}
+      {/* LEFT — fulfillment (once paid) + items + notes */}
       <div className="space-y-6">
+        {isPaid && (
+          <Card className="border-brand-300">
+            <CardContent className="p-6">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-base font-semibold text-warm-900">
+                  Fulfillment
+                </h2>
+                {fulfillmentDone && (
+                  <span className="text-xs font-semibold text-green-700">
+                    ✓ Order delivered
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-warm-500">
+                {fulfillmentDone
+                  ? "This catering job is complete."
+                  : "Click the next stage as the order moves through the kitchen."}
+              </p>
+
+              <div className="mt-5 grid gap-2 sm:grid-cols-3">
+                <FulfillmentStageButton
+                  icon={Clock}
+                  label="Pending"
+                  description="Awaiting kitchen"
+                  active={lead.fulfillment_status === "pending"}
+                  done={lead.fulfillment_status !== "pending"}
+                  timestamp={null}
+                  pending={fulfillPending}
+                  onClick={() => advanceFulfillment("pending")}
+                />
+                <FulfillmentStageButton
+                  icon={ChefHat}
+                  label="Prepared"
+                  description="Kitchen done cooking"
+                  active={lead.fulfillment_status === "prepared"}
+                  done={lead.fulfillment_status === "delivered"}
+                  timestamp={lead.prepared_at}
+                  pending={fulfillPending}
+                  onClick={() => advanceFulfillment("prepared")}
+                />
+                <FulfillmentStageButton
+                  icon={Truck}
+                  label="Delivered"
+                  description="Handed off to customer"
+                  active={lead.fulfillment_status === "delivered"}
+                  done={false}
+                  timestamp={lead.delivered_at}
+                  pending={fulfillPending}
+                  onClick={() => advanceFulfillment("delivered")}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Original (read-only) */}
         <Card>
           <CardContent className="p-6">
@@ -524,6 +612,73 @@ function ProductPickerRow({
         </div>
       )}
     </div>
+  );
+}
+
+function FulfillmentStageButton({
+  icon: Icon,
+  label,
+  description,
+  active,
+  done,
+  timestamp,
+  pending,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  description: string;
+  active: boolean;
+  done: boolean;
+  timestamp: string | null;
+  pending: boolean;
+  onClick: () => void;
+}) {
+  const reachedAt = timestamp
+    ? new Date(timestamp).toLocaleString("en-CA", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={pending}
+      className={
+        "flex flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors disabled:opacity-60 " +
+        (active
+          ? "border-brand-500 bg-brand-50 ring-2 ring-brand-500/20"
+          : done
+            ? "border-green-300 bg-green-50 hover:border-green-400"
+            : "border-warm-200 bg-warm-50 hover:border-warm-300 hover:bg-warm-100")
+      }
+    >
+      <div className="flex items-center gap-2">
+        <Icon
+          className={
+            "h-4 w-4 " +
+            (active ? "text-brand-500" : done ? "text-green-600" : "text-warm-400")
+          }
+        />
+        <span
+          className={
+            "text-sm font-semibold " +
+            (active ? "text-brand-700" : done ? "text-green-800" : "text-warm-700")
+          }
+        >
+          {label}
+        </span>
+        {done && !active && <span className="ml-auto text-xs text-green-600">✓</span>}
+      </div>
+      <p className="text-xs text-warm-500">{description}</p>
+      {reachedAt && (
+        <p className="text-[10px] uppercase tracking-wide text-warm-400">
+          {reachedAt}
+        </p>
+      )}
+    </button>
   );
 }
 

@@ -48,6 +48,9 @@ const updateSchema = z.object({
       })
     )
     .optional(),
+  fulfillmentStatus: z
+    .enum(["pending", "prepared", "delivered"])
+    .optional(),
 });
 
 export async function updateCateringLead(
@@ -70,6 +73,32 @@ export async function updateCateringLead(
   }
   if (parsed.data.adminNotes !== undefined) {
     update.admin_notes = parsed.data.adminNotes ?? null;
+  }
+  if (parsed.data.fulfillmentStatus !== undefined) {
+    update.fulfillment_status = parsed.data.fulfillmentStatus;
+    // Stamp the timestamp for the stage we're entering. Stepping
+    // backwards (e.g. delivered → prepared to fix a mis-click) clears
+    // the later stage's timestamp so the audit trail stays honest.
+    const now = new Date().toISOString();
+    if (parsed.data.fulfillmentStatus === "prepared") {
+      update.prepared_at = now;
+      update.delivered_at = null;
+    } else if (parsed.data.fulfillmentStatus === "delivered") {
+      // Delivering implies prep happened. If prepared_at is already
+      // set (admin walked through the stages normally) preserve it;
+      // if not (admin jumped pending → delivered) stamp it now too.
+      const { data: current } = await supabase
+        .from("catering_leads")
+        .select("prepared_at")
+        .eq("id", parsed.data.leadId)
+        .single();
+      update.delivered_at = now;
+      update.prepared_at = current?.prepared_at ?? now;
+    } else {
+      // back to pending — clear both
+      update.prepared_at = null;
+      update.delivered_at = null;
+    }
   }
 
   // Revising items: re-price against the products table, recompute the

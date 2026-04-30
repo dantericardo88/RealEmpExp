@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, Phone, Clock } from "lucide-react";
+import { CheckCircle2, Phone, Clock, ChefHat, Truck } from "lucide-react";
 import { CateringQuotePayButton } from "@/components/catering/CateringQuotePayButton";
 
 type Item = {
@@ -29,6 +29,9 @@ type LeadView = {
   location: string | null;
   paid_at: string | null;
   quote_sent_at: string | null;
+  fulfillment_status: string;
+  prepared_at: string | null;
+  delivered_at: string | null;
 };
 
 function fmt(cents: number) {
@@ -52,7 +55,7 @@ export default async function CustomerQuotePage({
   const { data: lead, error } = await supabase
     .from("catering_leads")
     .select(
-      "id, customer_name, email, status, payment_status, items, total_quantity, estimate_cents, revised_items, revised_total_quantity, revised_estimate_cents, event_date, occasion, location, paid_at, quote_sent_at"
+      "id, customer_name, email, status, payment_status, items, total_quantity, estimate_cents, revised_items, revised_total_quantity, revised_estimate_cents, event_date, occasion, location, paid_at, quote_sent_at, fulfillment_status, prepared_at, delivered_at"
     )
     .eq("id", id)
     .maybeSingle();
@@ -85,14 +88,100 @@ export default async function CustomerQuotePage({
 
       {/* Status banner */}
       {isPaid ? (
-        <div className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" />
-          <p className="mt-3 text-lg font-semibold text-green-900">
-            Paid — see you{view.event_date ? ` on ${view.event_date}` : " soon"}!
-          </p>
-          <p className="mt-1 text-sm text-green-700">
-            Confirmation will be in your email. We&apos;ll be in touch with logistics.
-          </p>
+        <div className="mt-8 space-y-4">
+          <div className="rounded-2xl border border-green-200 bg-green-50 p-6 text-center">
+            {view.fulfillment_status === "delivered" ? (
+              <>
+                <Truck className="mx-auto h-10 w-10 text-green-600" />
+                <p className="mt-3 text-lg font-semibold text-green-900">
+                  Delivered — thanks for choosing Real Empanada!
+                </p>
+                <p className="mt-1 text-sm text-green-700">
+                  We hope it was a hit. Tell your friends.
+                </p>
+              </>
+            ) : view.fulfillment_status === "prepared" ? (
+              <>
+                <ChefHat className="mx-auto h-10 w-10 text-green-600" />
+                <p className="mt-3 text-lg font-semibold text-green-900">
+                  Your order is ready
+                </p>
+                <p className="mt-1 text-sm text-green-700">
+                  Hot off the press, on its way to you{view.event_date ? ` on ${view.event_date}` : ""}.
+                </p>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="mx-auto h-10 w-10 text-green-600" />
+                <p className="mt-3 text-lg font-semibold text-green-900">
+                  Paid — see you{view.event_date ? ` on ${view.event_date}` : " soon"}!
+                </p>
+                <p className="mt-1 text-sm text-green-700">
+                  We&apos;ll start prepping closer to your event date.
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* Fulfillment progress strip */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              {
+                label: "Paid",
+                icon: CheckCircle2,
+                done: true,
+                ts: view.paid_at,
+              },
+              {
+                label: "Prepared",
+                icon: ChefHat,
+                done: view.fulfillment_status === "prepared" || view.fulfillment_status === "delivered",
+                ts: view.prepared_at,
+              },
+              {
+                label: "Delivered",
+                icon: Truck,
+                done: view.fulfillment_status === "delivered",
+                ts: view.delivered_at,
+              },
+            ].map((stage) => {
+              const Icon = stage.icon;
+              return (
+                <div
+                  key={stage.label}
+                  className={
+                    "rounded-xl border p-3 text-center " +
+                    (stage.done
+                      ? "border-green-300 bg-green-50"
+                      : "border-warm-200 bg-warm-50")
+                  }
+                >
+                  <Icon
+                    className={
+                      "mx-auto h-5 w-5 " +
+                      (stage.done ? "text-green-600" : "text-warm-300")
+                    }
+                  />
+                  <p
+                    className={
+                      "mt-1.5 text-xs font-semibold " +
+                      (stage.done ? "text-green-800" : "text-warm-400")
+                    }
+                  >
+                    {stage.label}
+                  </p>
+                  {stage.done && stage.ts && (
+                    <p className="text-[10px] text-warm-500">
+                      {new Date(stage.ts).toLocaleDateString("en-CA", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : !isQuoted ? (
         <div className="mt-8 rounded-2xl border border-warm-200 bg-warm-100 p-6 text-center">

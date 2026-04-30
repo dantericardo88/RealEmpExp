@@ -12,6 +12,7 @@ type LeadRow = {
   phone: string;
   status: string;
   payment_status: string;
+  fulfillment_status: string;
   total_quantity: number;
   estimate_cents: number;
   revised_total_quantity: number | null;
@@ -20,6 +21,12 @@ type LeadRow = {
   occasion: string | null;
   created_at: string;
   quote_sent_at: string | null;
+};
+
+const FULFILLMENT_LABEL: Record<string, string> = {
+  pending: "Awaiting prep",
+  prepared: "Prepared",
+  delivered: "Delivered",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -80,7 +87,7 @@ export default async function AdminCateringPage({
   let query = supabase
     .from("catering_leads")
     .select(
-      "id, customer_name, email, phone, status, payment_status, total_quantity, estimate_cents, revised_total_quantity, revised_estimate_cents, event_date, occasion, created_at, quote_sent_at"
+      "id, customer_name, email, phone, status, payment_status, fulfillment_status, total_quantity, estimate_cents, revised_total_quantity, revised_estimate_cents, event_date, occasion, created_at, quote_sent_at"
     )
     .order("created_at", { ascending: false });
 
@@ -217,14 +224,26 @@ export default async function AdminCateringPage({
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={statusVariant(lead.status)}>
-                          {STATUS_LABEL[lead.status] ?? lead.status}
-                        </Badge>
-                        {lead.payment_status === "paid" && (
-                          <Badge variant="secondary" className="ml-1.5">
-                            Paid
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={statusVariant(lead.status)}>
+                            {STATUS_LABEL[lead.status] ?? lead.status}
                           </Badge>
-                        )}
+                          {lead.payment_status === "paid" && (
+                            <Badge variant="secondary">Paid</Badge>
+                          )}
+                          {lead.payment_status === "paid" && (
+                            <Badge
+                              variant={
+                                lead.fulfillment_status === "delivered"
+                                  ? "secondary"
+                                  : "outline"
+                              }
+                            >
+                              {FULFILLMENT_LABEL[lead.fulfillment_status] ??
+                                lead.fulfillment_status}
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-warm-500">
                         {fmtDate(lead.created_at)}
