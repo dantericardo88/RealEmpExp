@@ -19,7 +19,7 @@ import {
 export const metadata: Metadata = {
   title: "Catering",
   description:
-    "Authentic Colombian empanadas for corporate events, weddings, festivals, and everything in between. Minimum 50 units. From $2.25/empanada. Get a custom catering quote from Real Empanada.",
+    "Authentic Colombian empanadas for corporate events, weddings, festivals, and everything in between. Minimum 50 units. From $2.50/empanada. Get a custom catering quote from Real Empanada.",
 };
 
 const eventTypes = [
@@ -36,14 +36,14 @@ const packages = [
   {
     name: "Starter Package",
     units: "50–100 units",
-    price: "$2.75/ea",
+    price: "$2.50/ea",
     features: ["3 flavour choices", "48-hour notice required"],
     popular: false,
   },
   {
     name: "Royal Package",
     units: "100–300 units",
-    price: "$2.50/ea",
+    price: "$2.25/ea",
     features: ["6 flavour choices", "Includes serving setup", "72-hour notice required"],
     popular: true,
   },
@@ -118,7 +118,7 @@ export default function CateringPage() {
           </h1>
           <p className="mt-6 text-lg text-brand-900">
             Authentic Colombian empanadas for corporate events, weddings, festivals, and
-            everything in between. Minimum 50 units. From $2.25/empanada.
+            everything in between. Minimum 50 units. From $2.50/empanada.
           </p>
           <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
             <Link href="/support">
