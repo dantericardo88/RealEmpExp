@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getStripeServer } from "@/lib/stripe/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
 import { appUrl } from "@/lib/env";
+import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 
 export async function createCheckoutSession(params: {
   subscriptionId: string;
@@ -156,6 +157,13 @@ export async function createPickupCheckoutSession(params: {
     totalCents += product.price_cents * item.quantity;
   }
   if (lineItems.length === 0) return { error: "Cart is empty" };
+
+  const totalQuantity = lineItems.reduce((sum, li) => sum + li.quantity, 0);
+  if (totalQuantity > MAX_PICKUP_QUANTITY) {
+    return {
+      error: `Pickup orders are limited to ${MAX_PICKUP_QUANTITY} empanadas. For larger orders, please visit our catering page.`,
+    };
+  }
 
   const stripe = getStripeServer();
 

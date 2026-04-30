@@ -13,6 +13,7 @@ import {
   Package, Plus, Minus, Trash2, UtensilsCrossed, Phone, X, Clock, Loader2,
 } from "lucide-react";
 import { createPickupCheckoutSession } from "@/app/actions/checkout";
+import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -113,6 +114,7 @@ export function MenuClient({
 
   /* Cart helpers */
   const totalQty = Object.values(cart).reduce((s, q) => s + q, 0);
+  const atCap = totalQty >= MAX_PICKUP_QUANTITY;
   const { totalCents, centsEach, tierLabel, savingsCents } = calcTotal(totalQty);
 
   const cartItems = Object.entries(cart)
@@ -305,7 +307,7 @@ export function MenuClient({
                   {!item.is_sold_out && (
                     <div className="mt-3">
                       {qty === 0 ? (
-                        <Button className="w-full" size="sm" onClick={() => add(item.id)}>
+                        <Button className="w-full" size="sm" onClick={() => add(item.id)} disabled={atCap}>
                           <Plus className="h-4 w-4" /> Add to Order
                         </Button>
                       ) : (
@@ -314,7 +316,7 @@ export function MenuClient({
                             <Minus className="h-4 w-4" />
                           </Button>
                           <span className="flex-1 text-center text-lg font-bold text-warm-900">{qty}</span>
-                          <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => add(item.id)}>
+                          <Button variant="outline" size="sm" className="h-9 w-9 p-0" onClick={() => add(item.id)} disabled={atCap}>
                             <Plus className="h-4 w-4" />
                           </Button>
                           <span className="ml-1 text-sm font-semibold text-brand-500">
@@ -344,6 +346,7 @@ export function MenuClient({
             toNextTier={toNextTier}
             nextTier={nextTier}
             isLoggedIn={isLoggedIn}
+            atCap={atCap}
             onRemove={remove}
             onAdd={add}
             onClear={clear}
@@ -388,6 +391,7 @@ export function MenuClient({
               toNextTier={toNextTier}
               nextTier={nextTier}
               isLoggedIn={isLoggedIn}
+              atCap={atCap}
               onRemove={remove}
               onAdd={add}
               onClear={clear}
@@ -459,7 +463,7 @@ type Tier = typeof TIERS[number];
 
 function CartPanel({
   cartItems, totalQty, totalCents, centsEach, tierLabel, savingsCents,
-  toNextTier, nextTier, isLoggedIn, onRemove, onAdd, onClear, onPickup,
+  toNextTier, nextTier, isLoggedIn, atCap, onRemove, onAdd, onClear, onPickup,
 }: {
   cartItems: { item: MenuItem; qty: number }[];
   totalQty: number;
@@ -470,6 +474,7 @@ function CartPanel({
   toNextTier: number;
   nextTier: Tier | null;
   isLoggedIn: boolean;
+  atCap: boolean;
   onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   onClear: () => void;
@@ -558,7 +563,8 @@ function CartPanel({
                     <span className="w-5 text-center text-sm font-bold text-warm-900">{qty}</span>
                     <button
                       onClick={() => onAdd(item.id)}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200"
+                      disabled={atCap}
+                      className="flex h-6 w-6 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -570,8 +576,8 @@ function CartPanel({
         </CardContent>
       </Card>
 
-      {/* Tier nudge */}
-      {toNextTier > 0 && toNextTier <= 4 && nextTier && (
+      {/* Tier nudge — suppressed when at the pickup cap (no upside left) */}
+      {!atCap && toNextTier > 0 && toNextTier <= 4 && nextTier && (
         <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
           Add <strong>{toNextTier} more</strong> to unlock{" "}
           <strong>${(nextTier.centsEach / 100).toFixed(2)}/ea</strong>
@@ -580,6 +586,16 @@ function CartPanel({
               {nextTier.centsEach === 225 ? "Bulk" : nextTier.centsEach === 250 ? "Event" : "Group"}
             </span>
           )}
+        </div>
+      )}
+
+      {/* Cap notice — shown only when the cart hits the pickup limit */}
+      {atCap && (
+        <div className="rounded-xl border border-warm-300 bg-warm-100 px-4 py-3 text-sm text-warm-700">
+          Max <strong>{MAX_PICKUP_QUANTITY}</strong> per pickup. Need more?{" "}
+          <Link href="/catering" className="font-semibold text-brand-600 hover:underline">
+            Order catering →
+          </Link>
         </div>
       )}
 
