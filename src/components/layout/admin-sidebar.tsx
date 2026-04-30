@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Package, UtensilsCrossed, ShoppingCart,
-  Users, CreditCard, Gift, LifeBuoy, Activity
+  Users, CreditCard, Gift, LifeBuoy, Activity, ChefHat
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ const adminNav = [
   { href: "/admin/menus", label: "Menus", icon: UtensilsCrossed },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: Users },
+  { href: "/admin/catering", label: "Catering Leads", icon: ChefHat },
   { href: "/admin/support", label: "Support Tickets", icon: LifeBuoy },
   { href: "/admin/promotions", label: "Promotions", icon: Gift },
 ];

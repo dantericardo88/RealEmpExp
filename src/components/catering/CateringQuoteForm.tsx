@@ -23,6 +23,7 @@ import {
   CATERING_MIN_QUANTITY,
   tierCentsPerEmpanada,
 } from "@/lib/limits";
+import { validatePhone } from "@/lib/phone";
 
 export type CateringProduct = {
   id: string;
@@ -49,6 +50,8 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
   const [success, setSuccess] = useState<{
     name: string;
     email: string;
+    phone: string;
+    quoteNumber: string;
     totalQty: number;
     estimateCents: number;
   } | null>(null);
@@ -61,7 +64,24 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
   const tierCents = tierCentsPerEmpanada(Math.max(totalQty, CATERING_MIN_QUANTITY));
   const estimateCents = totalQty * tierCents;
   const minNotMet = totalQty < CATERING_MIN_QUANTITY;
-  const contactReady = name.trim().length > 0 && email.trim().length > 0 && phone.trim().length > 0;
+
+  // Live email + phone validation. Errors only surface after the field
+  // has been touched (blurred at least once) so the form doesn't yell
+  // at users while they're still typing.
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const phoneCheck = validatePhone(phone);
+  const emailError = emailTouched && email.trim() && !emailValid ? "Please enter a valid email" : "";
+  const phoneError =
+    phoneTouched && phone.trim() && !phoneCheck.valid ? phoneCheck.reason : "";
+
+  const contactReady =
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
+    emailValid &&
+    phone.trim().length > 0 &&
+    phoneCheck.valid;
   const canSubmit = !minNotMet && contactReady && !isPending;
 
   function add(id: string) {
@@ -108,10 +128,12 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
         setError(result.error);
         return;
       }
-      if ("success" in result && result.success) {
+      if ("success" in result && result.success && result.leadId) {
         setSuccess({
           name: name.trim(),
           email: email.trim(),
+          phone: phone.trim(),
+          quoteNumber: result.leadId.slice(0, 8).toUpperCase(),
           totalQty: result.totalQuantity ?? totalQty,
           estimateCents: result.estimateCents ?? estimateCents,
         });
@@ -129,17 +151,40 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
           Thanks, {success.name.split(" ")[0]}!
         </h2>
         <p className="mt-3 text-warm-600">
-          Your catering request is in. Richard will reach out at{" "}
-          <strong className="text-warm-900">{success.email}</strong> within 24 hours
-          with a custom quote.
+          We&apos;ve got your catering request. Here&apos;s what happens next:
         </p>
+        <ol className="mx-auto mt-5 max-w-md space-y-2 text-left text-sm text-warm-600">
+          <li className="flex gap-3">
+            <span className="font-bold text-brand-500">1.</span>
+            <span>
+              Richard or Luis will <strong className="text-warm-900">call you</strong> at{" "}
+              <strong className="text-warm-900">{success.phone}</strong> within 24 hours
+              to confirm the items and finalize pricing.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span className="font-bold text-brand-500">2.</span>
+            <span>
+              Once we agree, you&apos;ll get a <strong className="text-warm-900">text</strong> with
+              a link to view and pay for your final quote.
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <span className="font-bold text-brand-500">3.</span>
+            <span>That&apos;s it — your event is booked.</span>
+          </li>
+        </ol>
         <div className="mt-6 inline-flex items-center gap-3 rounded-xl bg-warm-100 px-5 py-3 text-sm">
-          <span className="text-warm-500">Estimated total</span>
-          <span className="font-bold text-brand-600">
-            ${(success.estimateCents / 100).toFixed(2)}
+          <span className="text-warm-500">Quote</span>
+          <span className="font-mono text-base font-bold text-warm-900">
+            #{success.quoteNumber}
           </span>
           <span className="text-warm-400">·</span>
           <span className="text-warm-700">{success.totalQty} empanadas</span>
+          <span className="text-warm-400">·</span>
+          <span className="font-bold text-brand-600">
+            ~${(success.estimateCents / 100).toFixed(2)}
+          </span>
         </div>
         <p className="mt-6 text-sm text-warm-500">
           Need it sooner? Call us at{" "}
@@ -216,20 +261,24 @@ export function CateringQuoteForm({ products }: { products: CateringProduct[] })
                 placeholder="Jane Doe"
               />
             </Field>
-            <Field label="Email" required>
+            <Field label="Email" required error={emailError}>
               <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => setEmailTouched(true)}
                 placeholder="jane@example.com"
+                aria-invalid={Boolean(emailError)}
               />
             </Field>
-            <Field label="Phone" required>
+            <Field label="Phone" required error={phoneError}>
               <Input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                onBlur={() => setPhoneTouched(true)}
                 placeholder="(416) 555-0123"
+                aria-invalid={Boolean(phoneError)}
               />
             </Field>
             <Field
@@ -467,11 +516,13 @@ function Field({
   label,
   hint,
   required,
+  error,
   children,
 }: {
   label: string;
   hint?: string;
   required?: boolean;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -480,8 +531,9 @@ function Field({
         {label}
         {required && <span className="ml-0.5 text-brand-500">*</span>}
       </label>
-      {hint && <p className="mt-0.5 text-xs text-warm-400">{hint}</p>}
+      {hint && !error && <p className="mt-0.5 text-xs text-warm-400">{hint}</p>}
       <div className="mt-1.5">{children}</div>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }

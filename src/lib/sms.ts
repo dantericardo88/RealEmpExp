@@ -1,5 +1,6 @@
 import twilio from "twilio";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizePhone } from "@/lib/phone";
 
 type AdminOrderNotification = {
   orderId: string;
@@ -47,7 +48,7 @@ async function sendAdminSMS(message: string, supabase: SupabaseClient): Promise<
 
   const recipients = admins
     .map((a) => normalizePhone(a.phone as string))
-    .filter((p): p is string => p.length > 0);
+    .filter((p): p is string => p !== null && p.length > 0);
 
   if (recipients.length === 0) {
     console.log("[SMS] All admin phones invalid; skipping");
@@ -132,13 +133,54 @@ function formatCateringLeadMessage(n: AdminCateringLeadNotification): string {
   return `Real Empanada: NEW CATERING LEAD ${id} - ${n.totalQuantity} empanadas (~$${total})${dateStr} - ${n.customerName} (${n.email})`;
 }
 
-/** Normalize CA/US 10- or 11-digit phone to E.164. Empty input → empty out. */
-function normalizePhone(raw: string): string {
-  if (!raw) return "";
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("+")) return trimmed;
-  const digits = trimmed.replace(/\D/g, "");
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
-  return trimmed;
+/* ── Customer notifications ───────────────────────────────────────────
+ * Sent directly to a single customer phone (not admin fan-out). Same
+ * dry-run + missing-creds behavior as sendAdminSMS. */
+
+type CustomerQuoteReadyNotification = {
+  customerPhone: string;
+  customerName: string;
+  quoteNumber: string;
+  totalQuantity: number;
+  estimateCents: number;
+  quoteUrl: string;
+};
+
+export async function notifyCustomerOfQuoteReady(
+  notification: CustomerQuoteReadyNotification
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const to = normalizePhone(notification.customerPhone);
+  if (!to) {
+    return { ok: false, reason: "Customer phone is invalid" };
+  }
+
+  const total = (notification.estimateCents / 100).toFixed(2);
+  const message =
+    `Hi ${notification.customerName.split(" ")[0]}, your Real Empanada catering ` +
+    `quote #${notification.quoteNumber} is ready: ${notification.totalQuantity} ` +
+    `empanadas, $${total}. View & pay: ${notification.quoteUrl}`;
+
+  if (process.env.SMS_DRY_RUN === "true") {
+    console.log(`[SMS DRY RUN] → ${to}: ${message}`);
+    return { ok: true };
+  }
+
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_PHONE_NUMBER;
+  if (!sid || !token || !from) {
+    console.warn("[SMS] Twilio creds missing; cannot send customer quote SMS");
+    return { ok: false, reason: "SMS not configured" };
+  }
+
+  const client = twilio(sid, token);
+  try {
+    await client.messages.create({ to, from, body: message });
+    console.log(`[SMS] notifyCustomerOfQuoteReady: sent to ${to}`);
+    return { ok: true };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    console.error(`[SMS] notifyCustomerOfQuoteReady failed: ${reason}`);
+    return { ok: false, reason };
+  }
 }

@@ -34,6 +34,59 @@ export async function POST(request: NextRequest) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
 
+        // ── Catering quote payment (one-shot, mode=payment) ──────────
+        if (session.mode === "payment" && session.metadata?.order_type === "catering") {
+          const leadId = session.metadata.catering_lead_id;
+          if (!leadId) {
+            console.warn("[Stripe Webhook] catering payment missing lead_id", session.id);
+            break;
+          }
+
+          // Idempotency: re-running the same Stripe event must not double-flip
+          // the lead. The partial-unique index on stripe_session_id is the
+          // hard guarantee; this SELECT is the polite early-return.
+          const { data: existingLead } = await supabase
+            .from("catering_leads")
+            .select("id, payment_status, stripe_session_id")
+            .eq("id", leadId)
+            .maybeSingle();
+          if (!existingLead) {
+            console.warn("[Stripe Webhook] catering lead not found:", leadId);
+            break;
+          }
+          if (existingLead.payment_status === "paid") {
+            console.log("[Stripe Webhook] catering already paid:", leadId);
+            break;
+          }
+
+          await supabase
+            .from("catering_leads")
+            .update({
+              payment_status: "paid",
+              status: "won",
+              stripe_session_id: session.id,
+              paid_at: new Date().toISOString(),
+            })
+            .eq("id", leadId);
+
+          await emitEvent(
+            createEvent({
+              event_type: "CateringQuotePaid",
+              producer_track: "track_9_billing",
+              aggregate_type: "catering_lead",
+              aggregate_id: leadId,
+              actor_id: null,
+              role: "customer",
+              payload: {
+                stripe_session_id: session.id,
+                amount_cents: session.amount_total ?? 0,
+              },
+            }),
+            supabase
+          );
+          break;
+        }
+
         // ── Pickup order (one-shot payment) ──────────────────────────
         if (session.mode === "payment" && session.metadata?.order_type === "pickup") {
           const userId = session.metadata.supabase_user_id;

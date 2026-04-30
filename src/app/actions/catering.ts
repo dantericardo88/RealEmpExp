@@ -5,11 +5,19 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
 import { notifyAdminsOfCateringLead } from "@/lib/sms";
 import { CATERING_MIN_QUANTITY, tierCentsPerEmpanada } from "@/lib/limits";
+import { validatePhone } from "@/lib/phone";
+import { getStripeServer } from "@/lib/stripe/server";
+import { appUrl } from "@/lib/env";
 
 const cateringLeadSchema = z.object({
   customerName: z.string().trim().min(1, "Please enter your name").max(120),
   email: z.string().trim().email("Please enter a valid email"),
-  phone: z.string().trim().min(7, "Please enter a phone number").max(40),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => validatePhone(v).valid, {
+      message: "Please enter a valid 10-digit Canadian or US phone number",
+    }),
   items: z
     .array(
       z.object({
@@ -74,12 +82,17 @@ export async function createCateringLead(input: z.infer<typeof cateringLeadSchem
   const tierCents = tierCentsPerEmpanada(totalQuantity);
   const estimateCents = totalQuantity * tierCents;
 
+  const phoneE164 = validatePhone(parsed.data.phone);
+  if (!phoneE164.valid) {
+    return { error: phoneE164.reason };
+  }
+
   const { data: lead, error: insertErr } = await supabase
     .from("catering_leads")
     .insert({
       customer_name: parsed.data.customerName,
       email: parsed.data.email,
-      phone: parsed.data.phone,
+      phone: phoneE164.e164,
       items: lineItems,
       total_quantity: totalQuantity,
       estimate_cents: estimateCents,
@@ -138,3 +151,93 @@ export async function createCateringLead(input: z.infer<typeof cateringLeadSchem
 
   return { success: true, leadId: lead.id, estimateCents, totalQuantity };
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+ * Customer-facing payment: turn a quoted catering lead into a Stripe
+ * Checkout session.
+ *
+ * Public — no auth. The lead ID in the URL (a long random UUID) is the
+ * access token; whoever has the link can pay. Status must be 'quoted'
+ * (admin-finalized) and payment_status must not already be 'paid'.
+ *
+ * Charges the revised totals if the admin set them, otherwise the
+ * original estimate. The Stripe webhook flips payment_status to 'paid'
+ * + status to 'won' on checkout.session.completed (idempotent via the
+ * stripe_session_id partial-unique index from migration 00013).
+ * ──────────────────────────────────────────────────────────────────── */
+
+export async function createCateringQuoteCheckout(leadId: string) {
+  if (!leadId || typeof leadId !== "string") {
+    return { error: "Missing quote ID" };
+  }
+
+  // Public-readable view via service client (RLS would otherwise block
+  // an anonymous read of the leads table — only admins can SELECT).
+  // Knowing the UUID is the access grant.
+  const supabase = await createServiceClient();
+  const { data: lead, error: leadErr } = await supabase
+    .from("catering_leads")
+    .select(
+      "id, customer_name, email, phone, status, payment_status, items, total_quantity, estimate_cents, revised_items, revised_total_quantity, revised_estimate_cents, event_date"
+    )
+    .eq("id", leadId)
+    .maybeSingle();
+  if (leadErr) return { error: leadErr.message };
+  if (!lead) return { error: "Quote not found" };
+
+  if (lead.status !== "quoted" && lead.status !== "won") {
+    return { error: "This quote is not ready to pay yet. We'll text you when it's finalized." };
+  }
+  if (lead.payment_status === "paid") {
+    return { error: "This quote has already been paid." };
+  }
+
+  const items = (lead.revised_items as { product_id: string; name: string; quantity: number; unit_price_cents: number }[] | null) ?? (lead.items as { product_id: string; name: string; quantity: number; unit_price_cents: number }[]);
+  const totalCents = lead.revised_estimate_cents ?? lead.estimate_cents;
+  const totalQty = lead.revised_total_quantity ?? lead.total_quantity;
+  if (!items?.length || !totalCents || totalCents <= 0) {
+    return { error: "This quote has no items priced. Please contact us." };
+  }
+
+  const stripe = getStripeServer();
+
+  // Single Stripe line item for the whole quote. We could expand into
+  // per-flavor line items, but a single "Catering Order" line shows
+  // cleaner on the receipt and matches how the admin negotiated the price.
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    customer_email: lead.email,
+    line_items: [
+      {
+        price_data: {
+          currency: "cad",
+          product_data: {
+            name: `Real Empanada Catering — Quote #${lead.id.slice(0, 8).toUpperCase()}`,
+            description: `${totalQty} empanadas`,
+          },
+          unit_amount: totalCents,
+        },
+        quantity: 1,
+      },
+    ],
+    success_url: `${appUrl()}/catering/quote/${lead.id}?paid=success`,
+    cancel_url: `${appUrl()}/catering/quote/${lead.id}?paid=cancelled`,
+    metadata: {
+      order_type: "catering",
+      catering_lead_id: lead.id,
+      total_cents: String(totalCents),
+      total_quantity: String(totalQty),
+    },
+  });
+
+  await supabase
+    .from("catering_leads")
+    .update({
+      payment_status: "pending",
+      stripe_session_id: session.id,
+    })
+    .eq("id", lead.id);
+
+  return { url: session.url };
+}
+
