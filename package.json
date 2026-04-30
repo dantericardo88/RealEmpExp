@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "load-products": "node scripts/load-products.mjs",
-    "load-products:clear": "node scripts/load-products.mjs --clear"
+    "load-products:clear": "node scripts/load-products.mjs --clear",
+    "load-users": "node scripts/load-users.mjs"
   },
   "dependencies": {
     "@stripe/stripe-js": "^8.9.0",

@@ -28,6 +28,9 @@ yarn-error.log*
 .env
 .env*.local
 
+# user data — contains plaintext passwords, never commit
+scripts/users.csv
+
 # vercel
 .vercel
 
