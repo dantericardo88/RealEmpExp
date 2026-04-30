@@ -150,7 +150,7 @@ export default function AboutPage() {
               </p>
               <p className="text-warm-500">Mon–Fri 11AM–7PM · Sat 11AM–6PM · Sun Closed</p>
               <p className="mt-1 text-warm-500">(416) 575-4421</p>
-              <a href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400">
+              <a href="https://maps.app.goo.gl/poDELWKobkaiQC6H9" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400">
                 Get Directions →
               </a>
             </div>

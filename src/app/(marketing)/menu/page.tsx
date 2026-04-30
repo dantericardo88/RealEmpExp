@@ -361,7 +361,7 @@ export default async function MenuPage() {
                   <Truck className="h-4 w-4" /> DoorDash
                 </Button>
               </a>
-              <a href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON" target="_blank" rel="noopener noreferrer">
+              <a href="https://maps.app.goo.gl/poDELWKobkaiQC6H9" target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" className="border-warm-300 text-warm-700 hover:border-brand-400 hover:text-brand-600">
                   <MapPin className="h-4 w-4" /> Dine In
                 </Button>

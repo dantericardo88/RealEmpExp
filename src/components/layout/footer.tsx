@@ -66,7 +66,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5">
               <li>
                 <a
-                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-start gap-1.5 text-sm text-warm-400 hover:text-brand-400 transition-colors"

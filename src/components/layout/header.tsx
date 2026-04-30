@@ -20,7 +20,7 @@ export function Header({ user }: HeaderProps) {
       <div className="hidden sm:block bg-warm-900 border-b border-warm-800">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
           <a
-            href="https://maps.google.com/?q=4190+Steeles+Ave+West,+Unit+B9,+Woodbridge,+ON"
+            href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 text-xs text-warm-300 hover:text-brand-400 transition-colors"

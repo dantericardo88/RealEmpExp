@@ -250,7 +250,7 @@ export default function HomePage() {
                   Visit our restaurant and enjoy freshly made empanadas on-site. Walk-ins welcome.
                 </p>
                 <a
-                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
@@ -344,7 +344,7 @@ export default function HomePage() {
                   href="/signup"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400"
                 >
-                  From $2.22/empanada
+                  From $3.00/empanada
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardContent>
@@ -370,7 +370,7 @@ export default function HomePage() {
               </p>
               <div className="mt-6 space-y-3">
                 <a
-                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-start gap-3 group"
@@ -399,7 +399,7 @@ export default function HomePage() {
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
-                  href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+                  href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -514,10 +514,13 @@ export default function HomePage() {
                 &ldquo;Richard&apos;s Super Empanada.&rdquo;
               </p>
               <p className="mt-3 text-warm-500">
-                In 2019, Richard brought that recipe to the GTA farmers market circuit — and
-                lineups grew week after week. After years of friends and customers begging for
-                more, he left corporate life to dedicate himself to his craft full-time. Today,
-                every empanada is still made by hand with the same family recipe — perfected
+                In 2019, Richard introduced his family recipe to the GTA farmers market
+                circuit, and the response was immediate — lineups grew week after week.
+                Encouraged by friends, family, and loyal customers asking for more, he
+                eventually left corporate life to dedicate himself to the craft full-time.
+                Today, while parts of our production have been modernized to help us serve
+                more people, every empanada is still made with the same care, family
+                recipe, and commitment to quality that have been passed down and perfected
                 over three generations.
               </p>
               <div className="mt-8 flex flex-wrap gap-6">
@@ -539,11 +542,11 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-            {/* Real storefront team photo */}
+            {/* Real storefront photo */}
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-warm-200">
               <Image
-                src="https://realempanada.com/wp-content/uploads/2025/07/Beaches-store-front.jpg"
-                alt="Real Empanada storefront — Woodbridge, ON"
+                src="/brand/storefront.jpg"
+                alt="Real Empanada storefront on Steeles Ave West — Woodbridge, ON"
                 fill
                 className="object-cover object-center"
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -821,7 +824,7 @@ export default function HomePage() {
               </Button>
             </Link>
             <a
-              href="https://maps.google.com/?q=4190+Steeles+Ave+West+Unit+B9+Woodbridge+ON"
+              href="https://maps.app.goo.gl/poDELWKobkaiQC6H9"
               target="_blank"
               rel="noopener noreferrer"
             >
