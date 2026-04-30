@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,7 @@ export function CateringLeadEditor({
     return map;
   }, [lead.items, lead.revised_items]);
 
+  const router = useRouter();
   const [cart, setCart] = useState<Record<string, number>>(initialCart);
   const [status, setStatus] = useState<string>(lead.status);
   const [adminNotes, setAdminNotes] = useState<string>(lead.admin_notes ?? "");
@@ -167,10 +169,11 @@ export function CateringLeadEditor({
         return;
       }
       setFeedback({ kind: "success", message: "Saved." });
-      // Soft refresh — Next.js router cache might be stale; the user
-      // will see the new state on next navigation. Rather than forcing
-      // a hard reload here we leave it; the saved state in this view is
-      // already in sync with what the admin just submitted.
+      // Re-fetch the server-rendered lead so revised_items / status /
+      // admin_notes props update in place. Without this, the Send button
+      // stays disabled because !lead.revised_items is still true on the
+      // stale prop, even though the DB now has the revision.
+      router.refresh();
     });
   }
 
@@ -203,6 +206,7 @@ export function CateringLeadEditor({
           message: `Quote saved but the SMS to ${lead.phone} failed: ${result.smsError ?? "unknown"}. Copy the link and send it manually.`,
           quoteUrl: result.quoteUrl,
         });
+        router.refresh();
         return;
       }
       setFeedback({
@@ -210,6 +214,7 @@ export function CateringLeadEditor({
         message: `Quote sent to ${lead.phone}.`,
         quoteUrl: "quoteUrl" in result ? result.quoteUrl : undefined,
       });
+      router.refresh();
     });
   }
 
