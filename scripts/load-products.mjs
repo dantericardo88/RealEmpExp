@@ -139,6 +139,7 @@ function toRecord(row) {
     fat_grams: toNum(row.fat_grams),
     price_cents: toNum(row.price_cents),
     image_url: row.image_url || null,
+    category: row.category || "empanada",
   };
 }
 
@@ -282,8 +283,8 @@ async function main() {
             is_vegetarian, is_vegan, is_kid_friendly,
             allergens, tags,
             calories_per_serving, protein_grams, carbs_grams, fat_grams,
-            price_cents, image_url
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+            price_cents, image_url, category
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
           ON CONFLICT (slug) DO UPDATE SET
             name = EXCLUDED.name,
             description = EXCLUDED.description,
@@ -301,6 +302,7 @@ async function main() {
             fat_grams = EXCLUDED.fat_grams,
             price_cents = EXCLUDED.price_cents,
             image_url = COALESCE(NULLIF(EXCLUDED.image_url, ''), products.image_url),
+            category = EXCLUDED.category,
             updated_at = now()
           RETURNING (xmax = 0) AS is_insert`,
           [
@@ -309,7 +311,7 @@ async function main() {
             record.is_vegetarian, record.is_vegan, record.is_kid_friendly,
             record.allergens, record.tags,
             record.calories_per_serving, record.protein_grams, record.carbs_grams, record.fat_grams,
-            record.price_cents, record.image_url,
+            record.price_cents, record.image_url, record.category,
           ]
         );
 
@@ -347,18 +349,26 @@ async function main() {
       console.log(`\n   ⚠  No published menu_window found — skipped menu_items link`);
     } else {
       const windowId = windows[0].id;
-      // Wipe any stale menu_items for this window, then re-link only empanadas.
+      // Wipe any stale menu_items for this window, then re-link every
+      // product from the CSV. /menu reads from menu_items so non-empanada
+      // categories (salsas, paletas, extras) need to be linked too;
+      // /box filters menu_items to category='empanada' so subscription
+      // boxes still only contain empanadas.
+      //
+      // substitution_eligible is true only for empanadas — they're the
+      // only thing the subscription substitution flow swaps in/out.
       await client.query("DELETE FROM menu_items WHERE menu_window_id = $1", [windowId]);
       const linkResult = await client.query(
         `INSERT INTO menu_items (menu_window_id, product_id, display_order, substitution_eligible)
-         SELECT $1, p.id, row_number() OVER (ORDER BY p.created_at), true
+         SELECT $1, p.id, row_number() OVER (ORDER BY p.created_at),
+                p.category = 'empanada'
          FROM products p
          WHERE p.is_active = true
            AND p.slug = ANY($2::text[])
          RETURNING id`,
-        [windowId, rows.filter((r) => (r.category || "empanada") === "empanada").map((r) => r.slug)]
+        [windowId, rows.map((r) => r.slug)]
       );
-      console.log(`\n   📋 Linked ${linkResult.rowCount} empanada(s) into "${windows[0].name}"`);
+      console.log(`\n   📋 Linked ${linkResult.rowCount} product(s) into "${windows[0].name}"`);
     }
 
     // Show final product count

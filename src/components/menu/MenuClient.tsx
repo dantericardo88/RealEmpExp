@@ -92,7 +92,16 @@ const spiceLabels: Record<string, string> = {
   mild: "Mild", medium: "Medium", hot: "Hot", extra_hot: "Extra Hot",
 };
 
-const FILTERS = ["All", "Empanadas", "Vegetarian", "Vegan", "Kid-Friendly", "Extras"] as const;
+const FILTERS = [
+  "Empanadas",
+  "Salsas",
+  "Paletas",
+  "Extras",
+  "Vegetarian",
+  "Vegan",
+  "Kid-Friendly",
+  "All",
+] as const;
 
 /* ── Component ──────────────────────────────────────────── */
 
@@ -104,7 +113,7 @@ export function MenuClient({
   isLoggedIn: boolean;
 }) {
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [filter, setFilter] = useState<string>("All");
+  const [filter, setFilter] = useState<string>("Empanadas");
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [pickupOpen, setPickupOpen] = useState(false);
   const [pickupDate, setPickupDate] = useState("");
@@ -187,13 +196,19 @@ export function MenuClient({
   const filtered = items.filter((item) => {
     switch (filter) {
       case "Empanadas": return item.category === "empanada";
+      case "Salsas":    return item.category === "salsa";
+      case "Paletas":   return item.category === "paleta";
+      case "Extras":    return item.category === "extras";
       case "Vegetarian": return item.is_vegetarian;
-      case "Vegan": return item.is_vegan;
+      case "Vegan":     return item.is_vegan;
       case "Kid-Friendly": return item.is_kid_friendly;
-      case "Extras": return item.category !== "empanada";
       default: return true;
     }
   });
+
+  /* Subscription button only makes sense when the cart contains
+   * empanadas — boxes are empanada-only. */
+  const cartHasEmpanadas = cartItems.some((ci) => ci.item.category === "empanada");
 
   /* Next-tier nudge */
   const nextTierIdx = TIERS.slice().reverse().findIndex((t) => totalQty < t.min);
@@ -347,6 +362,7 @@ export function MenuClient({
             nextTier={nextTier}
             isLoggedIn={isLoggedIn}
             atCap={atCap}
+            cartHasEmpanadas={cartHasEmpanadas}
             onRemove={remove}
             onAdd={add}
             onClear={clear}
@@ -392,6 +408,7 @@ export function MenuClient({
               nextTier={nextTier}
               isLoggedIn={isLoggedIn}
               atCap={atCap}
+              cartHasEmpanadas={cartHasEmpanadas}
               onRemove={remove}
               onAdd={add}
               onClear={clear}
@@ -463,7 +480,7 @@ type Tier = typeof TIERS[number];
 
 function CartPanel({
   cartItems, totalQty, totalCents, centsEach, tierLabel, savingsCents,
-  toNextTier, nextTier, isLoggedIn, atCap, onRemove, onAdd, onClear, onPickup,
+  toNextTier, nextTier, isLoggedIn, atCap, cartHasEmpanadas, onRemove, onAdd, onClear, onPickup,
 }: {
   cartItems: { item: MenuItem; qty: number }[];
   totalQty: number;
@@ -475,6 +492,7 @@ function CartPanel({
   nextTier: Tier | null;
   isLoggedIn: boolean;
   atCap: boolean;
+  cartHasEmpanadas: boolean;
   onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   onClear: () => void;
@@ -633,11 +651,13 @@ function CartPanel({
               <Button className="w-full" size="lg" onClick={onPickup}>
                 <Clock className="h-4 w-4" /> Order for Pickup
               </Button>
-              <Link href="/box">
-                <Button variant="outline" className="w-full border-warm-300" size="lg">
-                  <Package className="h-4 w-4" /> Add to Subscription Box
-                </Button>
-              </Link>
+              {cartHasEmpanadas && (
+                <Link href="/box">
+                  <Button variant="outline" className="w-full border-warm-300" size="lg">
+                    <Package className="h-4 w-4" /> Add to Subscription Box
+                  </Button>
+                </Link>
+              )}
             </>
           ) : (
             <>

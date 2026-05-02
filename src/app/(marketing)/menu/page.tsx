@@ -240,7 +240,7 @@ const STATIC_ITEMS: MenuItem[] = [
     is_kid_friendly: true,
     allergens: [],
     calories: 15,
-    image_url: null,
+    image_url: "/products/nine_once_mild_salsa_jar.png",
     category: "salsa",
   },
   {
@@ -318,7 +318,7 @@ export default async function MenuPage() {
         allergens: r.product.allergens ?? [],
         calories: r.product.calories_per_serving,
         image_url: r.product.image_url,
-        category: "empanada",
+        category: r.product.category ?? "empanada",
       }));
   }
 

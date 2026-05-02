@@ -141,11 +141,14 @@ export default function BoxPage() {
         return;
       }
 
-      // Get available products from menu
+      // Get available products from menu — empanadas only. Subscription
+      // boxes are empanada-exclusive; salsas / paletas / extras live in
+      // menu_items for /menu but should never appear as box slots.
       const { data: items } = await supabase
         .from("menu_items")
         .select("*, product:products(*)")
         .eq("menu_window_id", menuWindow.id)
+        .eq("product.category", "empanada")
         .order("display_order", { ascending: true });
 
       if (items) {
