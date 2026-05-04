@@ -16,12 +16,40 @@
  */
 
 import pg from "pg";
+import { createHash } from "crypto";
 import { readFileSync, writeFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
+
+/**
+ * Cache-busting: append ?v=<8-char content hash> to image URLs that
+ * point at a file in /public. When the file's bytes change, the hash
+ * changes, the URL changes, every browser cache treats it as a new
+ * resource. Same effect as Next.js's automatic asset hashing for
+ * imported assets, but driven by the CSV loader so it works for the
+ * /public/products/ images we reference by path.
+ *
+ * Returns the original URL untouched for: null/empty, external URLs,
+ * or paths whose file can't be read (logs a warning).
+ */
+function versionedImageUrl(imageUrl) {
+  if (!imageUrl) return null;
+  if (!imageUrl.startsWith("/")) return imageUrl; // external / data URL
+  // Strip any existing ?v=… so re-running the loader doesn't double-stack
+  const cleanPath = imageUrl.split("?")[0];
+  const fsPath = resolve(root, "public" + cleanPath);
+  try {
+    const data = readFileSync(fsPath);
+    const hash = createHash("md5").update(data).digest("hex").slice(0, 8);
+    return `${cleanPath}?v=${hash}`;
+  } catch {
+    console.warn(`   ⚠  Could not hash ${cleanPath} (file missing?) — using URL as-is`);
+    return cleanPath;
+  }
+}
 
 // ── Load .env.local ─────────────────────────────────────────
 const envPath = resolve(root, ".env.local");
@@ -138,7 +166,7 @@ function toRecord(row) {
     carbs_grams: toNum(row.carbs_grams),
     fat_grams: toNum(row.fat_grams),
     price_cents: toNum(row.price_cents),
-    image_url: row.image_url || null,
+    image_url: versionedImageUrl(row.image_url) || null,
     category: row.category || "empanada",
   };
 }
@@ -170,7 +198,8 @@ async function updateMenuPage(rows) {
     const allergensStr = allergens.length > 0
       ? `[${allergens.map((a) => `"${a}"`).join(", ")}]`
       : "[]";
-    const imageUrl = row.image_url ? `"${row.image_url}"` : "null";
+    const versionedUrl = versionedImageUrl(row.image_url);
+    const imageUrl = versionedUrl ? `"${versionedUrl}"` : "null";
     const desc = (row.description || "").replace(/"/g, '\\"');
     const name = row.name.replace(/"/g, '\\"');
     const cat = row.category || "empanada";
@@ -196,11 +225,12 @@ async function updateMenuPage(rows) {
   // Build full STATIC_ITEMS content grouped by category
   const sectionLabels = {
     empanada: "Empanadas",
-    extras: "Extras",
+    antojitos: "Antojitos",
+    extras: "Extras",  // legacy; new rows should use antojitos
     salsa: "Salsas",
     paleta: "Paletas",
   };
-  const categoryOrder = ["empanada", "extras", "salsa", "paleta"];
+  const categoryOrder = ["empanada", "antojitos", "extras", "salsa", "paleta"];
 
   let allEntries = "";
   for (const cat of categoryOrder) {

@@ -94,9 +94,9 @@ const spiceLabels: Record<string, string> = {
 
 const FILTERS = [
   "Empanadas",
+  "Antojitos",
   "Salsas",
   "Paletas",
-  "Extras",
   "Vegetarian",
   "Vegan",
   "Kid-Friendly",
@@ -196,9 +196,9 @@ export function MenuClient({
   const filtered = items.filter((item) => {
     switch (filter) {
       case "Empanadas": return item.category === "empanada";
+      case "Antojitos": return item.category === "antojitos" || item.category === "extras";
       case "Salsas":    return item.category === "salsa";
       case "Paletas":   return item.category === "paleta";
-      case "Extras":    return item.category === "extras";
       case "Vegetarian": return item.is_vegetarian;
       case "Vegan":     return item.is_vegan;
       case "Kid-Friendly": return item.is_kid_friendly;
