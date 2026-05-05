@@ -231,7 +231,7 @@ export function MenuClient({
         </div>
 
         {/* Grid */}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((item) => {
             const qty = cart[item.id] || 0;
             return (
@@ -249,7 +249,7 @@ export function MenuClient({
                       alt={item.name}
                       fill
                       className="object-cover"
-                      sizes="(max-width: 640px) 100vw, 50vw"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-5xl">
