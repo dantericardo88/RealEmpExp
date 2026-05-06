@@ -92,11 +92,17 @@ const spiceLabels: Record<string, string> = {
   mild: "Mild", medium: "Medium", hot: "Hot", extra_hot: "Extra Hot",
 };
 
-const FILTERS = [
+// Two filter groups, separated visually in the UI:
+//   * Categories — what kind of product (Empanadas, Mains, Salsas, …)
+//   * Cross-cutting — dietary or audience filters (Vegetarian, Vegan, …)
+// "All" lives at the end as the reset toggle.
+const CATEGORY_FILTERS = [
   "Empanadas",
-  "Antojitos",
+  "Mains",
   "Salsas",
   "Paletas",
+] as const;
+const DIETARY_FILTERS = [
   "Vegetarian",
   "Vegan",
   "Kid-Friendly",
@@ -196,7 +202,9 @@ export function MenuClient({
   const filtered = items.filter((item) => {
     switch (filter) {
       case "Empanadas": return item.category === "empanada";
-      case "Antojitos": return item.category === "antojitos" || item.category === "extras";
+      // Accept legacy "antojitos" / "extras" alongside "mains" so any
+      // un-migrated DB rows still group correctly under Mains.
+      case "Mains":     return item.category === "mains" || item.category === "antojitos" || item.category === "extras";
       case "Salsas":    return item.category === "salsa";
       case "Paletas":   return item.category === "paleta";
       case "Vegetarian": return item.is_vegetarian;
@@ -219,9 +227,17 @@ export function MenuClient({
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {/* ── LEFT: Menu ─────────────────────────────────── */}
       <div className="space-y-6">
-        {/* Filters */}
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
+        {/* Filters — categories | dietary, separated by a divider */}
+        <div className="flex flex-wrap items-center gap-2">
+          {CATEGORY_FILTERS.map((f) => (
+            <button key={f} onClick={() => setFilter(f)}>
+              <Badge variant={filter === f ? "default" : "outline"} className="cursor-pointer text-sm px-3 py-1">
+                {f}
+              </Badge>
+            </button>
+          ))}
+          <span aria-hidden="true" className="mx-2 h-6 w-px bg-warm-300" />
+          {DIETARY_FILTERS.map((f) => (
             <button key={f} onClick={() => setFilter(f)}>
               <Badge variant={filter === f ? "default" : "outline"} className="cursor-pointer text-sm px-3 py-1">
                 {f}

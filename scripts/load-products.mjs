@@ -225,12 +225,13 @@ async function updateMenuPage(rows) {
   // Build full STATIC_ITEMS content grouped by category
   const sectionLabels = {
     empanada: "Empanadas",
-    antojitos: "Antojitos",
-    extras: "Extras",  // legacy; new rows should use antojitos
+    mains: "Mains",
+    antojitos: "Antojitos",  // legacy
+    extras: "Extras",        // legacy
     salsa: "Salsas",
     paleta: "Paletas",
   };
-  const categoryOrder = ["empanada", "antojitos", "extras", "salsa", "paleta"];
+  const categoryOrder = ["empanada", "mains", "antojitos", "extras", "salsa", "paleta"];
 
   let allEntries = "";
   for (const cat of categoryOrder) {

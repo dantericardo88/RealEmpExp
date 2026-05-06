@@ -161,7 +161,7 @@ const STATIC_ITEMS: MenuItem[] = [
     image_url: "/products/christmas-vegan.png?v=6b512c2f",
     category: "empanada",
   },
-  /* ───  Extras ─────────────────────────────────────────────── */
+  /* ───  Mains ──────────────────────────────────────────────── */
   {
     id: "chicharron-cone",
     name: "Chicharron in a Cone",
@@ -176,7 +176,7 @@ const STATIC_ITEMS: MenuItem[] = [
     allergens: ["Dairy"],
     calories: 380,
     image_url: null,
-    category: "extras",
+    category: "mains",
   },
   {
     id: "chorizo-cone",
@@ -192,7 +192,7 @@ const STATIC_ITEMS: MenuItem[] = [
     allergens: ["Dairy"],
     calories: 350,
     image_url: null,
-    category: "extras",
+    category: "mains",
   },
   {
     id: "chicharron-empanada",
@@ -208,7 +208,7 @@ const STATIC_ITEMS: MenuItem[] = [
     allergens: [],
     calories: 720,
     image_url: null,
-    category: "extras",
+    category: "mains",
   },
   {
     id: "yuca-fries",
@@ -224,7 +224,7 @@ const STATIC_ITEMS: MenuItem[] = [
     allergens: ["Dairy"],
     calories: 290,
     image_url: null,
-    category: "extras",
+    category: "mains",
   },
   /* ───  Salsas ─────────────────────────────────────────────── */
   {
