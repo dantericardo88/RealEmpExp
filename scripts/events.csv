@@ -1,5 +1,6 @@
 name,schedule,location,description,is_active,display_order
 Junction Farmer's Market,Saturdays (8am-1pm) from May 24 - October 31,Keele and Annette (Toronto),Come visit us at Junction Farmer's Market and get yourself a free empanada.,true,10
+Dorval Crossing Civitan Farmer’s Market,Saturdays 8:00 a.m. till 1:30 p.m. from May until the end of November.,"240 North Service Rd W, Oakville, ON L6M 2Y4 https://maps.app.goo.gl/z4xJLd35MFX2w1Zo7",Come visit us and get yourself a free empanada on the house.,true,10
 [Saturday market #2 — fill in],Saturdays (?am-?pm) from ?,Cross-streets/venue (city),"Short blurb shown on the events page.",false,20
 [Sunday market #1 — fill in],Sundays (?am-?pm) from ?,Cross-streets/venue (city),"Short blurb shown on the events page.",false,30
 [Sunday market #2 — fill in],Sundays (?am-?pm) from ?,Cross-streets/venue (city),"Short blurb shown on the events page.",false,40

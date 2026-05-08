@@ -93,6 +93,32 @@ function parseCsv(content: string): EventRow[] {
   return rows;
 }
 
+/**
+ * Turn a `location` string into a clickable Google Maps link.
+ *
+ *   * If the field contains a URL (typical: a maps.app.goo.gl short
+ *     link the owner pasted in alongside the address), use that URL
+ *     verbatim and strip it from the display text.
+ *   * Otherwise, fall back to a Google Maps search of the full address.
+ *
+ * Either way, every event gets a working map link without requiring
+ * a separate map_url column in the CSV.
+ */
+function locationLink(location: string): { display: string; href: string } {
+  const urlMatch = location.match(/(https?:\/\/\S+)/);
+  if (urlMatch) {
+    const display = location
+      .replace(urlMatch[0], "")
+      .trim()
+      .replace(/[ ,]+$/, "");
+    return { display: display || location, href: urlMatch[1] };
+  }
+  return {
+    display: location,
+    href: `https://maps.google.com/?q=${encodeURIComponent(location)}`,
+  };
+}
+
 function loadEvents(): EventRow[] {
   try {
     const csvPath = resolve(process.cwd(), "scripts/events.csv");
@@ -125,7 +151,7 @@ export default function EventsPage() {
           </h1>
           <p className="mt-5 text-lg text-brand-900">
             We&apos;re at markets across Toronto and the GTA. Stop by for a
-            fresh-baked empanada and meet the team behind Real Empanada.
+            fresh empanada and meet the team behind Real Empanada.
           </p>
         </div>
       </section>
@@ -164,12 +190,20 @@ export default function EventsPage() {
                         <span>{event.schedule}</span>
                       </div>
                     )}
-                    {event.location && (
-                      <div className="flex items-start gap-2 text-sm text-warm-700">
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
-                        <span>{event.location}</span>
-                      </div>
-                    )}
+                    {event.location && (() => {
+                      const loc = locationLink(event.location);
+                      return (
+                        <a
+                          href={loc.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-start gap-2 text-sm text-warm-700 hover:text-brand-600 hover:underline"
+                        >
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
+                          <span>{loc.display}</span>
+                        </a>
+                      );
+                    })()}
                     {event.description && (
                       <p className="border-t border-warm-100 pt-3 text-sm leading-relaxed text-warm-600">
                         {event.description}
