@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -119,6 +119,9 @@ export function MenuClient({
   isLoggedIn: boolean;
 }) {
   const [cart, setCart] = useState<Record<string, number>>({});
+  // Complimentary 1oz salsas — kept separate from `cart` so the
+  // checkout server can clearly distinguish paid items from giveaways.
+  const [freeSalsas, setFreeSalsas] = useState<Record<string, number>>({});
   const [filter, setFilter] = useState<string>("Empanadas");
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [pickupOpen, setPickupOpen] = useState(false);
@@ -153,6 +156,54 @@ export function MenuClient({
   const totalCents = empanadaTier.totalCents + nonEmpanadaCents;
   const { centsEach, tierLabel, savingsCents } = empanadaTier;
 
+  /* Complimentary salsa entitlement: 1 free 1oz salsa per 3 empanadas.
+   * Only the 1oz variants qualify (matched by name "(1oz)"). The 9oz
+   * jars are still sold at full price.
+   *
+   * Selections live in freeSalsas state, separate from `cart`, so the
+   * picker UX is explicit (customer chooses flavor) and the server
+   * action receives a clean two-bucket payload (paid items + free
+   * salsas) it can independently validate. */
+  const oneOzSalsas = items.filter(
+    (i) => i.category === "salsa" && /\(1oz\)/i.test(i.name)
+  );
+  const freeSalsaEntitlement = Math.floor(empanadaQty / 3);
+  const freeSalsaClaimed = Object.values(freeSalsas).reduce((s, q) => s + q, 0);
+  const freeSalsaRemaining = freeSalsaEntitlement - freeSalsaClaimed;
+
+  // Auto-trim free salsas if the customer removes empanadas and falls
+  // below the entitlement — otherwise they'd be holding a freebie they
+  // no longer qualify for, which the server would reject at submit.
+  useEffect(() => {
+    setFreeSalsas((prev) => {
+      const claimed = Object.values(prev).reduce((s, q) => s + q, 0);
+      if (claimed <= freeSalsaEntitlement) return prev;
+      const next = { ...prev };
+      let toRemove = claimed - freeSalsaEntitlement;
+      for (const id of Object.keys(next)) {
+        if (toRemove <= 0) break;
+        const drop = Math.min(next[id], toRemove);
+        next[id] -= drop;
+        if (next[id] === 0) delete next[id];
+        toRemove -= drop;
+      }
+      return next;
+    });
+  }, [freeSalsaEntitlement]);
+
+  /* Combined list shown in the cart line-items panel: paid cart entries
+   * first, then free salsa selections marked isFree. */
+  const allCartLines: { item: MenuItem; qty: number; isFree: boolean }[] = [
+    ...cartItems.map((ci) => ({ ...ci, isFree: false })),
+    ...Object.entries(freeSalsas)
+      .filter(([, q]) => q > 0)
+      .map(([id, qty]) => {
+        const item = items.find((i) => i.id === id);
+        return item ? { item, qty, isFree: true } : null;
+      })
+      .filter((l): l is { item: MenuItem; qty: number; isFree: true } => l !== null),
+  ];
+
   function add(id: string) {
     setCart((p) => ({ ...p, [id]: (p[id] || 0) + 1 }));
   }
@@ -164,7 +215,23 @@ export function MenuClient({
       return next;
     });
   }
-  function clear() { setCart({}); }
+  function clear() {
+    setCart({});
+    setFreeSalsas({});
+  }
+
+  function addFreeSalsa(id: string) {
+    if (freeSalsaRemaining <= 0) return;
+    setFreeSalsas((p) => ({ ...p, [id]: (p[id] || 0) + 1 }));
+  }
+  function removeFreeSalsa(id: string) {
+    setFreeSalsas((p) => {
+      const next = { ...p };
+      if ((next[id] || 0) <= 1) delete next[id];
+      else next[id]--;
+      return next;
+    });
+  }
 
   function handlePickupSubmit() {
     setPickupError("");
@@ -201,9 +268,14 @@ export function MenuClient({
       .filter((ci) => ci.qty > 0)
       .map((ci) => ({ productId: ci.item.id, quantity: ci.qty }));
 
+    const freeSalsaPayload = Object.entries(freeSalsas)
+      .filter(([, q]) => q > 0)
+      .map(([productId, quantity]) => ({ productId, quantity }));
+
     startTransition(async () => {
       const result = await createPickupCheckoutSession({
         items,
+        freeSalsas: freeSalsaPayload,
         pickupAt: local.toISOString(),
       });
       if ("error" in result && result.error) {
@@ -391,7 +463,7 @@ export function MenuClient({
       <div className="hidden lg:block">
         <div className="sticky top-24 space-y-4">
           <CartPanel
-            cartItems={cartItems}
+            allCartLines={allCartLines}
             totalQty={totalQty}
             empanadaQty={empanadaQty}
             nonEmpanadaCents={nonEmpanadaCents}
@@ -404,6 +476,12 @@ export function MenuClient({
             isLoggedIn={isLoggedIn}
             atCap={atCap}
             cartHasEmpanadas={cartHasEmpanadas}
+            oneOzSalsas={oneOzSalsas}
+            freeSalsas={freeSalsas}
+            freeSalsaEntitlement={freeSalsaEntitlement}
+            freeSalsaClaimed={freeSalsaClaimed}
+            onAddFree={addFreeSalsa}
+            onRemoveFree={removeFreeSalsa}
             onRemove={remove}
             onAdd={add}
             onClear={clear}
@@ -439,7 +517,7 @@ export function MenuClient({
               </button>
             </div>
             <CartPanel
-              cartItems={cartItems}
+              allCartLines={allCartLines}
               totalQty={totalQty}
               empanadaQty={empanadaQty}
               nonEmpanadaCents={nonEmpanadaCents}
@@ -452,6 +530,12 @@ export function MenuClient({
               isLoggedIn={isLoggedIn}
               atCap={atCap}
               cartHasEmpanadas={cartHasEmpanadas}
+              oneOzSalsas={oneOzSalsas}
+              freeSalsas={freeSalsas}
+              freeSalsaEntitlement={freeSalsaEntitlement}
+              freeSalsaClaimed={freeSalsaClaimed}
+              onAddFree={addFreeSalsa}
+              onRemoveFree={removeFreeSalsa}
               onRemove={remove}
               onAdd={add}
               onClear={clear}
@@ -522,10 +606,12 @@ export function MenuClient({
 type Tier = typeof TIERS[number];
 
 function CartPanel({
-  cartItems, totalQty, empanadaQty, nonEmpanadaCents, totalCents, centsEach, tierLabel, savingsCents,
-  toNextTier, nextTier, isLoggedIn, atCap, cartHasEmpanadas, onRemove, onAdd, onClear, onPickup,
+  allCartLines, totalQty, empanadaQty, nonEmpanadaCents, totalCents, centsEach, tierLabel, savingsCents,
+  toNextTier, nextTier, isLoggedIn, atCap, cartHasEmpanadas,
+  oneOzSalsas, freeSalsas, freeSalsaEntitlement, freeSalsaClaimed,
+  onAddFree, onRemoveFree, onRemove, onAdd, onClear, onPickup,
 }: {
-  cartItems: { item: MenuItem; qty: number }[];
+  allCartLines: { item: MenuItem; qty: number; isFree: boolean }[];
   totalQty: number;
   empanadaQty: number;
   nonEmpanadaCents: number;
@@ -538,11 +624,18 @@ function CartPanel({
   isLoggedIn: boolean;
   atCap: boolean;
   cartHasEmpanadas: boolean;
+  oneOzSalsas: MenuItem[];
+  freeSalsas: Record<string, number>;
+  freeSalsaEntitlement: number;
+  freeSalsaClaimed: number;
+  onAddFree: (id: string) => void;
+  onRemoveFree: (id: string) => void;
   onRemove: (id: string) => void;
   onAdd: (id: string) => void;
   onClear: () => void;
   onPickup: () => void;
 }) {
+  const freeSalsaRemaining = freeSalsaEntitlement - freeSalsaClaimed;
   const fmt = (c: number) => `$${(c / 100).toFixed(2)}`;
   const fmtR = (c: number) => `$${(c / 100).toFixed(0)}`;
 
@@ -605,29 +698,46 @@ function CartPanel({
             )}
           </div>
 
-          {cartItems.length === 0 ? (
+          {allCartLines.length === 0 ? (
             <div className="py-6 text-center">
               <UtensilsCrossed className="mx-auto h-8 w-8 text-warm-300" />
               <p className="mt-2 text-sm text-warm-400">Add items to see your order</p>
               <p className="mt-1 text-xs text-warm-300">3 for $10 · 4 for $12 · 6 for $18</p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {cartItems.map(({ item, qty }) => (
-                <div key={item.id} className="flex items-center gap-2 rounded-lg bg-warm-100 px-3 py-2">
-                  <span className="flex-1 text-sm font-medium text-warm-800 truncate">{item.name}</span>
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {allCartLines.map(({ item, qty, isFree }) => (
+                <div
+                  key={`${isFree ? "free-" : ""}${item.id}`}
+                  className={
+                    "flex items-center gap-2 rounded-lg px-3 py-2 " +
+                    (isFree ? "bg-brand-50 ring-1 ring-brand-200" : "bg-warm-100")
+                  }
+                >
+                  <span className="flex-1 truncate text-sm font-medium text-warm-800">
+                    {item.name}
+                    {isFree && (
+                      <span className="ml-1.5 rounded bg-brand-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                        Free
+                      </span>
+                    )}
+                  </span>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => onRemove(item.id)}
+                      onClick={() => (isFree ? onRemoveFree(item.id) : onRemove(item.id))}
                       className="flex h-6 w-6 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
                     <span className="w-5 text-center text-sm font-bold text-warm-900">{qty}</span>
                     <button
-                      onClick={() => onAdd(item.id)}
-                      disabled={atCap}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                      onClick={() =>
+                        isFree
+                          ? freeSalsaRemaining > 0 && onAddFree(item.id)
+                          : !atCap && onAdd(item.id)
+                      }
+                      disabled={isFree ? freeSalsaRemaining <= 0 : atCap}
+                      className="flex h-6 w-6 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -638,6 +748,67 @@ function CartPanel({
           )}
         </CardContent>
       </Card>
+
+      {/* Complimentary salsa picker — 1 free 1oz salsa per 3 empanadas.
+       *  Hidden until the customer earns at least one (3 empanadas). */}
+      {freeSalsaEntitlement > 0 && oneOzSalsas.length > 0 && (
+        <Card className="border-brand-300 bg-brand-50/40">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-warm-900">
+                🎁 Free 1oz salsa
+                {freeSalsaEntitlement > 1 ? "s" : ""}
+              </span>
+              <span className="text-xs font-medium text-warm-600">
+                {freeSalsaClaimed} of {freeSalsaEntitlement} claimed
+              </span>
+            </div>
+            <p className="text-xs text-warm-500">
+              {freeSalsaRemaining > 0
+                ? `Pick ${freeSalsaRemaining} more flavor${freeSalsaRemaining > 1 ? "s" : ""} on the house — yours with every 3 empanadas.`
+                : "All claimed. Add more empanadas to unlock another."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {oneOzSalsas.map((salsa) => {
+                const claimed = freeSalsas[salsa.id] ?? 0;
+                const shortName = salsa.name
+                  .replace(/^Mama['’]s\s+/i, "")
+                  .replace(/\s*\(1oz\)\s*$/i, "");
+                return (
+                  <div
+                    key={salsa.id}
+                    className={
+                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 " +
+                      (claimed > 0 ? "bg-brand-500/15" : "bg-warm-50")
+                    }
+                  >
+                    <span className="flex-1 truncate text-xs font-medium text-warm-800">
+                      {shortName}
+                    </span>
+                    <button
+                      onClick={() => onRemoveFree(salsa.id)}
+                      disabled={claimed === 0}
+                      className="flex h-5 w-5 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Minus className="h-2.5 w-2.5" />
+                    </button>
+                    <span className="w-4 text-center text-xs font-bold text-warm-900">
+                      {claimed}
+                    </span>
+                    <button
+                      onClick={() => onAddFree(salsa.id)}
+                      disabled={freeSalsaRemaining <= 0}
+                      className="flex h-5 w-5 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Plus className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tier nudge — only relevant when there are empanadas in cart and
        *  we're below the pickup cap (no upside left at the cap). */}

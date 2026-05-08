@@ -115,6 +115,11 @@ export async function createCheckoutSession(params: {
 
 export async function createPickupCheckoutSession(params: {
   items: { productId: string; quantity: number }[];
+  /** Complimentary 1oz salsas — 1 free per 3 empanadas in the order.
+   *  Validated server-side against the actual empanada count + product
+   *  category. Sent to Stripe as $0 line items so the receipt shows
+   *  them as gifts. */
+  freeSalsas?: { productId: string; quantity: number }[];
   pickupAt: string; // ISO timestamp
 }) {
   const supabase = await createClient();
@@ -132,18 +137,31 @@ export async function createPickupCheckoutSession(params: {
     return { error: "Pickup time must be in the future" };
   }
 
-  // Look up products to get the authoritative price + name (don't trust
-  // the client; products.csv is the source of truth).
-  const productIds = params.items.map((i) => i.productId);
+  // Look up products to get the authoritative price + name + category
+  // (don't trust the client; products.csv is the source of truth).
+  // Free salsa product IDs are looked up here too so we can validate
+  // they're actually 1oz salsas in a single round-trip.
+  const freeSalsasInput = params.freeSalsas ?? [];
+  const allProductIds = [
+    ...params.items.map((i) => i.productId),
+    ...freeSalsasInput.map((f) => f.productId),
+  ];
   const { data: products, error: prodErr } = await supabase
     .from("products")
-    .select("id, name, price_cents")
-    .in("id", productIds);
+    .select("id, name, price_cents, category")
+    .in("id", allProductIds);
   if (prodErr) return { error: prodErr.message };
 
   const byId = new Map((products ?? []).map((p) => [p.id, p]));
-  const lineItems: { productId: string; name: string; quantity: number; unitPriceCents: number }[] = [];
+  const lineItems: {
+    productId: string;
+    name: string;
+    quantity: number;
+    unitPriceCents: number;
+    isFree: boolean;
+  }[] = [];
   let totalCents = 0;
+  let empanadaQty = 0;
   for (const item of params.items) {
     const product = byId.get(item.productId);
     if (!product) return { error: `Product ${item.productId} not found` };
@@ -153,10 +171,44 @@ export async function createPickupCheckoutSession(params: {
       name: product.name,
       quantity: item.quantity,
       unitPriceCents: product.price_cents,
+      isFree: false,
     });
     totalCents += product.price_cents * item.quantity;
+    if (product.category === "empanada") {
+      empanadaQty += item.quantity;
+    }
   }
   if (lineItems.length === 0) return { error: "Cart is empty" };
+
+  // Validate complimentary salsas: must be 1oz salsa products and
+  // total claimed quantity can't exceed floor(empanadaQty / 3).
+  if (freeSalsasInput.length > 0) {
+    const allowed = Math.floor(empanadaQty / 3);
+    const requested = freeSalsasInput.reduce((s, f) => s + f.quantity, 0);
+    if (requested > allowed) {
+      return {
+        error: `You can claim ${allowed} free 1oz salsa${allowed === 1 ? "" : "s"} with ${empanadaQty} empanadas — you tried to claim ${requested}.`,
+      };
+    }
+    for (const fs of freeSalsasInput) {
+      if (fs.quantity <= 0) continue;
+      const product = byId.get(fs.productId);
+      if (!product) return { error: `Free salsa ${fs.productId} not found` };
+      if (product.category !== "salsa" || !/\(1oz\)/i.test(product.name)) {
+        return {
+          error: `${product.name} isn't eligible for the complimentary 1oz salsa offer.`,
+        };
+      }
+      lineItems.push({
+        productId: product.id,
+        name: `${product.name} — complimentary`,
+        quantity: fs.quantity,
+        unitPriceCents: 0,
+        isFree: true,
+      });
+      // totalCents intentionally unchanged — these are free.
+    }
+  }
 
   const totalQuantity = lineItems.reduce((sum, li) => sum + li.quantity, 0);
   if (totalQuantity > MAX_PICKUP_QUANTITY) {
