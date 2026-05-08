@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getStripeServer } from "@/lib/stripe/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
-import { appUrl } from "@/lib/env";
+import { appUrl, isTaxEnabled } from "@/lib/env";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 import { calcTotal } from "@/lib/empanada-pricing";
 
@@ -54,6 +54,7 @@ export async function createCheckoutSession(params: {
   const recurring = intervalMap[params.cadence] ?? intervalMap.weekly;
   const baseUrl = appUrl();
 
+  const taxOn = isTaxEnabled();
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: "subscription",
@@ -72,9 +73,13 @@ export async function createCheckoutSession(params: {
         quantity: 1,
       },
     ],
-    automatic_tax: { enabled: true },
-    customer_update: { address: "auto", name: "auto" },
-    billing_address_collection: "required",
+    ...(taxOn
+      ? {
+          automatic_tax: { enabled: true } as const,
+          customer_update: { address: "auto", name: "auto" } as const,
+          billing_address_collection: "required" as const,
+        }
+      : {}),
     subscription_data: {
       metadata: {
         subscription_id: params.subscriptionId,
@@ -333,13 +338,18 @@ export async function createPickupCheckoutSession(params: {
     ),
   ].join(",");
 
+  const taxOn = isTaxEnabled();
   const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: "payment",
     line_items: stripeLineItems,
-    automatic_tax: { enabled: true },
-    customer_update: { address: "auto", name: "auto" },
-    billing_address_collection: "required",
+    ...(taxOn
+      ? {
+          automatic_tax: { enabled: true } as const,
+          customer_update: { address: "auto", name: "auto" } as const,
+          billing_address_collection: "required" as const,
+        }
+      : {}),
     success_url: `${baseUrl}/deliveries?pickup=success`,
     cancel_url: `${baseUrl}/menu?pickup=cancelled`,
     metadata: {

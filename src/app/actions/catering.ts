@@ -7,7 +7,7 @@ import { notifyAdminsOfCateringLead } from "@/lib/sms";
 import { CATERING_MIN_QUANTITY, tierCentsPerEmpanada } from "@/lib/limits";
 import { validatePhone } from "@/lib/phone";
 import { getStripeServer } from "@/lib/stripe/server";
-import { appUrl } from "@/lib/env";
+import { appUrl, isTaxEnabled } from "@/lib/env";
 
 const cateringLeadSchema = z.object({
   customerName: z.string().trim().min(1, "Please enter your name").max(120),
@@ -204,6 +204,7 @@ export async function createCateringQuoteCheckout(leadId: string) {
   // Single Stripe line item for the whole quote. We could expand into
   // per-flavor line items, but a single "Catering Order" line shows
   // cleaner on the receipt and matches how the admin negotiated the price.
+  const taxOn = isTaxEnabled();
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: lead.email,
@@ -221,8 +222,12 @@ export async function createCateringQuoteCheckout(leadId: string) {
         quantity: 1,
       },
     ],
-    automatic_tax: { enabled: true },
-    billing_address_collection: "required",
+    ...(taxOn
+      ? {
+          automatic_tax: { enabled: true } as const,
+          billing_address_collection: "required" as const,
+        }
+      : {}),
     success_url: `${appUrl()}/catering/quote/${lead.id}?paid=success`,
     cancel_url: `${appUrl()}/catering/quote/${lead.id}?paid=cancelled`,
     metadata: {

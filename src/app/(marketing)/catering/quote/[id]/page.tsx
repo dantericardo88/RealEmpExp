@@ -4,6 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, Phone, Clock, ChefHat, Truck } from "lucide-react";
 import { CateringQuotePayButton } from "@/components/catering/CateringQuotePayButton";
+import { isTaxEnabled } from "@/lib/env";
 
 type Item = {
   product_id: string;
@@ -71,10 +72,11 @@ export default async function CustomerQuotePage({
   const totalQty = view.revised_total_quantity ?? view.total_quantity;
   const subtotalCents = view.revised_estimate_cents ?? view.estimate_cents;
 
-  // Show an estimated HST line so the customer isn't surprised by the
-  // post-tax total at Stripe Checkout. 13% HST (Ontario) covers ~all
-  // local catering customers; Stripe's automatic_tax recomputes the
-  // exact figure based on the billing address the customer enters.
+  // Tax disclosure on the quote page is gated on the same env var as
+  // the Stripe automatic_tax wiring — if tax isn't enabled, hide the
+  // HST estimate line so the customer-facing total matches what
+  // Stripe will actually charge.
+  const showTax = isTaxEnabled();
   const ESTIMATED_HST_RATE = 0.13;
   const estimatedTaxCents = Math.round(subtotalCents * ESTIMATED_HST_RATE);
   const estimatedTotalCents = subtotalCents + estimatedTaxCents;
@@ -246,23 +248,34 @@ export default async function CustomerQuotePage({
                 <span className="font-medium text-warm-900">{view.location}</span>
               </div>
             )}
-            <div className="flex justify-between border-t border-warm-200 pt-3 text-warm-700">
-              <span>Subtotal</span>
-              <span className="font-medium text-warm-900">{fmt(subtotalCents)}</span>
-            </div>
-            <div className="flex justify-between text-warm-600">
-              <span>HST (13%, estimated)</span>
-              <span className="font-medium text-warm-900">{fmt(estimatedTaxCents)}</span>
-            </div>
-            <div className="flex justify-between border-t border-warm-200 pt-3 text-base">
-              <span className="font-semibold text-warm-900">Estimated total</span>
-              <span className="text-2xl font-bold text-brand-600">
-                {fmt(estimatedTotalCents)}
-              </span>
-            </div>
-            <p className="text-xs text-warm-400">
-              Final tax is calculated at checkout based on your billing address.
-            </p>
+            {showTax ? (
+              <>
+                <div className="flex justify-between border-t border-warm-200 pt-3 text-warm-700">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-warm-900">{fmt(subtotalCents)}</span>
+                </div>
+                <div className="flex justify-between text-warm-600">
+                  <span>HST (13%, estimated)</span>
+                  <span className="font-medium text-warm-900">{fmt(estimatedTaxCents)}</span>
+                </div>
+                <div className="flex justify-between border-t border-warm-200 pt-3 text-base">
+                  <span className="font-semibold text-warm-900">Estimated total</span>
+                  <span className="text-2xl font-bold text-brand-600">
+                    {fmt(estimatedTotalCents)}
+                  </span>
+                </div>
+                <p className="text-xs text-warm-400">
+                  Final tax is calculated at checkout based on your billing address.
+                </p>
+              </>
+            ) : (
+              <div className="flex justify-between border-t border-warm-200 pt-3 text-base">
+                <span className="font-semibold text-warm-900">Total</span>
+                <span className="text-2xl font-bold text-brand-600">
+                  {fmt(subtotalCents)}
+                </span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -272,7 +285,10 @@ export default async function CustomerQuotePage({
         <div className="mt-6">
           <CateringQuotePayButton leadId={view.id} />
           <p className="mt-3 text-center text-xs text-warm-500">
-            Secure payment by Stripe. Subtotal {fmt(subtotalCents)} plus applicable tax.
+            Secure payment by Stripe.{" "}
+            {showTax
+              ? `Subtotal ${fmt(subtotalCents)} plus applicable tax.`
+              : `Final amount: ${fmt(subtotalCents)}.`}
           </p>
         </div>
       )}
