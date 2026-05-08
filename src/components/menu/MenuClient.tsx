@@ -128,14 +128,30 @@ export function MenuClient({
   const [isPending, startTransition] = useTransition();
 
   /* Cart helpers */
-  const totalQty = Object.values(cart).reduce((s, q) => s + q, 0);
-  const atCap = totalQty >= MAX_PICKUP_QUANTITY;
-  const { totalCents, centsEach, tierLabel, savingsCents } = calcTotal(totalQty);
-
   const cartItems = Object.entries(cart)
     .filter(([, qty]) => qty > 0)
     .map(([id, qty]) => ({ item: items.find((i) => i.id === id)!, qty }))
     .filter((ci) => ci.item);
+
+  const totalQty = cartItems.reduce((s, ci) => s + ci.qty, 0);
+  const atCap = totalQty >= MAX_PICKUP_QUANTITY;
+
+  // Pricing splits by category:
+  //   * Empanadas use the bulk tier ladder (3 for $10, 4 for $12, etc.)
+  //   * Everything else (mains, salsas, paletas) charges flat
+  //     price_cents × quantity, no tier discount.
+  // We sum the two subtotals for the grand total. Tier-related fields
+  // (centsEach / tierLabel / savingsCents / next-tier nudge) only make
+  // sense for the empanada portion, so they're computed from empanadaQty.
+  const empanadaQty = cartItems
+    .filter((ci) => ci.item.category === "empanada")
+    .reduce((s, ci) => s + ci.qty, 0);
+  const nonEmpanadaCents = cartItems
+    .filter((ci) => ci.item.category !== "empanada")
+    .reduce((s, ci) => s + ci.item.price_cents * ci.qty, 0);
+  const empanadaTier = calcTotal(empanadaQty);
+  const totalCents = empanadaTier.totalCents + nonEmpanadaCents;
+  const { centsEach, tierLabel, savingsCents } = empanadaTier;
 
   function add(id: string) {
     setCart((p) => ({ ...p, [id]: (p[id] || 0) + 1 }));
@@ -218,10 +234,10 @@ export function MenuClient({
    * empanadas — boxes are empanada-only. */
   const cartHasEmpanadas = cartItems.some((ci) => ci.item.category === "empanada");
 
-  /* Next-tier nudge */
-  const nextTierIdx = TIERS.slice().reverse().findIndex((t) => totalQty < t.min);
+  /* Next-tier nudge — only meaningful for empanadas. */
+  const nextTierIdx = TIERS.slice().reverse().findIndex((t) => empanadaQty < t.min);
   const nextTier = nextTierIdx >= 0 ? TIERS.slice().reverse()[nextTierIdx] : null;
-  const toNextTier = nextTier ? nextTier.min - totalQty : 0;
+  const toNextTier = nextTier ? nextTier.min - empanadaQty : 0;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -377,6 +393,8 @@ export function MenuClient({
           <CartPanel
             cartItems={cartItems}
             totalQty={totalQty}
+            empanadaQty={empanadaQty}
+            nonEmpanadaCents={nonEmpanadaCents}
             totalCents={totalCents}
             centsEach={centsEach}
             tierLabel={tierLabel}
@@ -423,6 +441,8 @@ export function MenuClient({
             <CartPanel
               cartItems={cartItems}
               totalQty={totalQty}
+              empanadaQty={empanadaQty}
+              nonEmpanadaCents={nonEmpanadaCents}
               totalCents={totalCents}
               centsEach={centsEach}
               tierLabel={tierLabel}
@@ -502,11 +522,13 @@ export function MenuClient({
 type Tier = typeof TIERS[number];
 
 function CartPanel({
-  cartItems, totalQty, totalCents, centsEach, tierLabel, savingsCents,
+  cartItems, totalQty, empanadaQty, nonEmpanadaCents, totalCents, centsEach, tierLabel, savingsCents,
   toNextTier, nextTier, isLoggedIn, atCap, cartHasEmpanadas, onRemove, onAdd, onClear, onPickup,
 }: {
   cartItems: { item: MenuItem; qty: number }[];
   totalQty: number;
+  empanadaQty: number;
+  nonEmpanadaCents: number;
   totalCents: number;
   centsEach: number;
   tierLabel: string;
@@ -617,8 +639,9 @@ function CartPanel({
         </CardContent>
       </Card>
 
-      {/* Tier nudge — suppressed when at the pickup cap (no upside left) */}
-      {!atCap && toNextTier > 0 && toNextTier <= 4 && nextTier && (
+      {/* Tier nudge — only relevant when there are empanadas in cart and
+       *  we're below the pickup cap (no upside left at the cap). */}
+      {empanadaQty > 0 && !atCap && toNextTier > 0 && toNextTier <= 4 && nextTier && (
         <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
           Add <strong>{toNextTier} more</strong> to unlock{" "}
           <strong>${(nextTier.centsEach / 100).toFixed(2)}/ea</strong>
@@ -640,22 +663,31 @@ function CartPanel({
         </div>
       )}
 
-      {/* Summary */}
+      {/* Summary — empanadas (bulk-priced) and other items (per-item) shown separately. */}
       {totalQty > 0 && (
         <Card className="border-brand-300">
           <CardContent className="p-4 space-y-2">
-            <div className="flex justify-between text-sm text-warm-600">
-              <span>Qty</span>
-              <span className="font-medium">{totalQty} empanadas</span>
-            </div>
-            <div className="flex justify-between text-sm text-warm-600">
-              <span>Rate</span>
-              <span className="font-medium text-brand-600">{tierLabel}</span>
-            </div>
-            {savingsCents > 0 && (
-              <div className="flex justify-between text-sm text-green-600">
-                <span>You save</span>
-                <span className="font-semibold">{fmt(savingsCents)}</span>
+            {empanadaQty > 0 && (
+              <>
+                <div className="flex justify-between text-sm text-warm-600">
+                  <span>Empanadas</span>
+                  <span className="font-medium">
+                    {empanadaQty} <span className="text-warm-400">·</span>{" "}
+                    <span className="text-brand-600">{tierLabel}</span>
+                  </span>
+                </div>
+                {savingsCents > 0 && (
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Empanada savings</span>
+                    <span className="font-semibold">{fmt(savingsCents)}</span>
+                  </div>
+                )}
+              </>
+            )}
+            {nonEmpanadaCents > 0 && (
+              <div className="flex justify-between text-sm text-warm-600">
+                <span>Other items{empanadaQty > 0 ? "" : ` (${totalQty})`}</span>
+                <span className="font-medium">{fmt(nonEmpanadaCents)}</span>
               </div>
             )}
             <div className="flex justify-between border-t border-warm-200 pt-2 font-bold text-warm-900">
