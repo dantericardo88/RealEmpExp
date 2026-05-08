@@ -69,7 +69,15 @@ export default async function CustomerQuotePage({
   const isPaid = view.payment_status === "paid";
   const items: Item[] = view.revised_items ?? view.items;
   const totalQty = view.revised_total_quantity ?? view.total_quantity;
-  const totalCents = view.revised_estimate_cents ?? view.estimate_cents;
+  const subtotalCents = view.revised_estimate_cents ?? view.estimate_cents;
+
+  // Show an estimated HST line so the customer isn't surprised by the
+  // post-tax total at Stripe Checkout. 13% HST (Ontario) covers ~all
+  // local catering customers; Stripe's automatic_tax recomputes the
+  // exact figure based on the billing address the customer enters.
+  const ESTIMATED_HST_RATE = 0.13;
+  const estimatedTaxCents = Math.round(subtotalCents * ESTIMATED_HST_RATE);
+  const estimatedTotalCents = subtotalCents + estimatedTaxCents;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
@@ -238,12 +246,23 @@ export default async function CustomerQuotePage({
                 <span className="font-medium text-warm-900">{view.location}</span>
               </div>
             )}
+            <div className="flex justify-between border-t border-warm-200 pt-3 text-warm-700">
+              <span>Subtotal</span>
+              <span className="font-medium text-warm-900">{fmt(subtotalCents)}</span>
+            </div>
+            <div className="flex justify-between text-warm-600">
+              <span>HST (13%, estimated)</span>
+              <span className="font-medium text-warm-900">{fmt(estimatedTaxCents)}</span>
+            </div>
             <div className="flex justify-between border-t border-warm-200 pt-3 text-base">
-              <span className="font-semibold text-warm-900">Total</span>
+              <span className="font-semibold text-warm-900">Estimated total</span>
               <span className="text-2xl font-bold text-brand-600">
-                {fmt(totalCents)}
+                {fmt(estimatedTotalCents)}
               </span>
             </div>
+            <p className="text-xs text-warm-400">
+              Final tax is calculated at checkout based on your billing address.
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -253,7 +272,7 @@ export default async function CustomerQuotePage({
         <div className="mt-6">
           <CateringQuotePayButton leadId={view.id} />
           <p className="mt-3 text-center text-xs text-warm-500">
-            Secure payment by Stripe. Final amount: {fmt(totalCents)}.
+            Secure payment by Stripe. Subtotal {fmt(subtotalCents)} plus applicable tax.
           </p>
         </div>
       )}
