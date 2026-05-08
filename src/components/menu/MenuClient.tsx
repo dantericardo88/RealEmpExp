@@ -257,8 +257,15 @@ export function MenuClient({
                   qty > 0 ? "ring-2 ring-brand-500 shadow-md" : ""
                 } ${item.is_sold_out ? "opacity-60" : ""}`}
               >
-                {/* Photo */}
-                <div className="relative aspect-[4/3] bg-warm-100">
+                {/* Photo — paleta photos are inherently portrait
+                 * (3:4) so the card matches that ratio for them; the
+                 * other categories use the standard 4:3 landscape. */}
+                <div
+                  className={
+                    "relative bg-warm-100 " +
+                    (item.category === "paleta" ? "aspect-[3/4]" : "aspect-[4/3]")
+                  }
+                >
                   {item.image_url ? (
                     <Image
                       src={item.image_url}
