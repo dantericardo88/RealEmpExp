@@ -67,10 +67,14 @@ export async function createCheckoutSession(params: {
           },
           unit_amount: params.priceCents,
           recurring,
+          tax_behavior: "exclusive",
         },
         quantity: 1,
       },
     ],
+    automatic_tax: { enabled: true },
+    customer_update: { address: "auto", name: "auto" },
+    billing_address_collection: "required",
     subscription_data: {
       metadata: {
         subscription_id: params.subscriptionId,
@@ -280,6 +284,7 @@ export async function createPickupCheckoutSession(params: {
       currency: string;
       product_data: { name: string; description?: string };
       unit_amount: number;
+      tax_behavior?: "exclusive" | "inclusive" | "unspecified";
     };
     quantity: number;
   }[] = [];
@@ -296,6 +301,7 @@ export async function createPickupCheckoutSession(params: {
           description,
         },
         unit_amount: empanadaTier.totalCents,
+        tax_behavior: "exclusive",
       },
       quantity: 1,
     });
@@ -307,6 +313,7 @@ export async function createPickupCheckoutSession(params: {
         currency: "cad",
         product_data: { name: li.name },
         unit_amount: li.unitPriceCents,
+        tax_behavior: "exclusive",
       },
       quantity: li.quantity,
     });
@@ -330,6 +337,9 @@ export async function createPickupCheckoutSession(params: {
     customer: customerId,
     mode: "payment",
     line_items: stripeLineItems,
+    automatic_tax: { enabled: true },
+    customer_update: { address: "auto", name: "auto" },
+    billing_address_collection: "required",
     success_url: `${baseUrl}/deliveries?pickup=success`,
     cancel_url: `${baseUrl}/menu?pickup=cancelled`,
     metadata: {

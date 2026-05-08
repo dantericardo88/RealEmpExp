@@ -216,10 +216,13 @@ export async function createCateringQuoteCheckout(leadId: string) {
             description: `${totalQty} empanadas`,
           },
           unit_amount: totalCents,
+          tax_behavior: "exclusive",
         },
         quantity: 1,
       },
     ],
+    automatic_tax: { enabled: true },
+    billing_address_collection: "required",
     success_url: `${appUrl()}/catering/quote/${lead.id}?paid=success`,
     cancel_url: `${appUrl()}/catering/quote/${lead.id}?paid=cancelled`,
     metadata: {
