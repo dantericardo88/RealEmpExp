@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { createPickupCheckoutSession } from "@/app/actions/checkout";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
+import { TIERS, calcTotal } from "@/lib/empanada-pricing";
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -35,55 +36,6 @@ export interface MenuItem {
   category?: string;         // "empanada" | "extras" | "salsa" | "paleta"
 }
 
-/* ── Pricing tiers ──────────────────────────────────────── */
-
-const TIERS = [
-  { min: 100, centsEach: 225, label: "100+",    badge: "Bulk rate" },
-  { min: 50,  centsEach: 250, label: "50–99",   badge: "Event rate" },
-  { min: 20,  centsEach: 275, label: "20–49",   badge: "Group rate" },
-  { min: 7,   centsEach: 300, label: "7+",       badge: null },
-  { min: 4,   centsEach: 300, label: "4–6",      badge: null },
-  { min: 3,   centsEach: 334, label: "3 for $10", badge: null },   // $10 fixed
-  { min: 1,   centsEach: 450, label: "Individual", badge: null },
-] as const;
-
-// Fixed bundle prices (override per-unit for small counts)
-const BUNDLE_TOTALS: Record<number, number> = {
-  3: 1000,   // $10.00
-  4: 1200,   // $12.00
-  5: 1500,   // $15.00
-  6: 1800,   // $18.00
-  9: 2700,   // $27.00
-};
-
-function calcTotal(qty: number): { totalCents: number; centsEach: number; tierLabel: string; savingsCents: number } {
-  if (qty === 0) return { totalCents: 0, centsEach: 0, tierLabel: "", savingsCents: 0 };
-
-  let totalCents: number;
-  let centsEach: number;
-  let tierLabel: string;
-
-  if (qty >= 100) {
-    centsEach = 225; totalCents = qty * 225; tierLabel = "100+ bulk rate";
-  } else if (qty >= 50) {
-    centsEach = 250; totalCents = qty * 250; tierLabel = "50–99 event rate";
-  } else if (qty >= 20) {
-    centsEach = 275; totalCents = qty * 275; tierLabel = "20–49 group rate";
-  } else if (BUNDLE_TOTALS[qty]) {
-    totalCents = BUNDLE_TOTALS[qty];
-    centsEach = Math.round(totalCents / qty);
-    tierLabel = `${qty} for $${(totalCents / 100).toFixed(0)}`;
-  } else if (qty > 6) {
-    centsEach = 300; totalCents = qty * 300; tierLabel = "$3.00 each";
-  } else if (qty >= 4) {
-    centsEach = 300; totalCents = qty * 300; tierLabel = "$3.00 each";
-  } else {
-    centsEach = 450; totalCents = qty * 450; tierLabel = "$4.50 each";
-  }
-
-  const savingsCents = qty * 450 - totalCents;
-  return { totalCents, centsEach, tierLabel, savingsCents };
-}
 
 const fmt = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const fmtRound = (cents: number) => `$${(cents / 100).toFixed(0)}`;

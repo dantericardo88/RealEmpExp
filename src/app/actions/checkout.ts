@@ -5,6 +5,7 @@ import { getStripeServer } from "@/lib/stripe/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
 import { appUrl } from "@/lib/env";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
+import { calcTotal } from "@/lib/empanada-pricing";
 
 export async function createCheckoutSession(params: {
   subscriptionId: string;
@@ -153,32 +154,55 @@ export async function createPickupCheckoutSession(params: {
   if (prodErr) return { error: prodErr.message };
 
   const byId = new Map((products ?? []).map((p) => [p.id, p]));
-  const lineItems: {
+
+  // Split the cart into empanadas (bulk-tier priced) and non-empanadas
+  // (flat retail × qty). Empanada flavors are kept per-product so the
+  // order's line_items jsonb retains the kitchen breakdown, but they
+  // are billed as a single combined Stripe line item at the bulk total
+  // — otherwise Stripe charges retail × qty and the customer sees a
+  // higher number than the cart promised.
+  const empanadaItems: { productId: string; name: string; quantity: number }[] = [];
+  const nonEmpanadaLines: {
     productId: string;
     name: string;
     quantity: number;
     unitPriceCents: number;
     isFree: boolean;
   }[] = [];
-  let totalCents = 0;
   let empanadaQty = 0;
+
   for (const item of params.items) {
     const product = byId.get(item.productId);
     if (!product) return { error: `Product ${item.productId} not found` };
     if (item.quantity <= 0) continue;
-    lineItems.push({
-      productId: product.id,
-      name: product.name,
-      quantity: item.quantity,
-      unitPriceCents: product.price_cents,
-      isFree: false,
-    });
-    totalCents += product.price_cents * item.quantity;
+
     if (product.category === "empanada") {
+      empanadaItems.push({
+        productId: product.id,
+        name: product.name,
+        quantity: item.quantity,
+      });
       empanadaQty += item.quantity;
+    } else {
+      nonEmpanadaLines.push({
+        productId: product.id,
+        name: product.name,
+        quantity: item.quantity,
+        unitPriceCents: product.price_cents,
+        isFree: false,
+      });
     }
   }
-  if (lineItems.length === 0) return { error: "Cart is empty" };
+  if (empanadaItems.length === 0 && nonEmpanadaLines.length === 0) {
+    return { error: "Cart is empty" };
+  }
+
+  const empanadaTier = calcTotal(empanadaQty);
+  const nonEmpanadaCents = nonEmpanadaLines.reduce(
+    (s, l) => s + l.unitPriceCents * l.quantity,
+    0
+  );
+  const totalCents = empanadaTier.totalCents + nonEmpanadaCents;
 
   // Validate complimentary salsas: must be 1oz salsa products and
   // total claimed quantity can't exceed floor(empanadaQty / 3).
@@ -199,18 +223,19 @@ export async function createPickupCheckoutSession(params: {
           error: `${product.name} isn't eligible for the complimentary 1oz salsa offer.`,
         };
       }
-      lineItems.push({
+      nonEmpanadaLines.push({
         productId: product.id,
         name: `${product.name} — complimentary`,
         quantity: fs.quantity,
         unitPriceCents: 0,
         isFree: true,
       });
-      // totalCents intentionally unchanged — these are free.
     }
   }
 
-  const totalQuantity = lineItems.reduce((sum, li) => sum + li.quantity, 0);
+  const totalQuantity =
+    empanadaQty +
+    nonEmpanadaLines.reduce((s, l) => s + l.quantity, 0);
   if (totalQuantity > MAX_PICKUP_QUANTITY) {
     return {
       error: `Pickup orders are limited to ${MAX_PICKUP_QUANTITY} empanadas. For larger orders, please visit our catering page.`,
@@ -243,26 +268,76 @@ export async function createPickupCheckoutSession(params: {
 
   const baseUrl = appUrl();
 
-  const session = await stripe.checkout.sessions.create({
-    customer: customerId,
-    mode: "payment",
-    line_items: lineItems.map((li) => ({
+  // Build Stripe line items:
+  //   * Empanadas → ONE combined line item at the bulk-tier total. Per-flavor
+  //     breakdown lives in the description so the receipt still shows what
+  //     was ordered.
+  //   * Non-empanadas → individual lines at retail price.
+  //   * Free salsas → individual lines at $0 (already pushed into
+  //     nonEmpanadaLines with unitPriceCents=0, isFree=true).
+  const stripeLineItems: {
+    price_data: {
+      currency: string;
+      product_data: { name: string; description?: string };
+      unit_amount: number;
+    };
+    quantity: number;
+  }[] = [];
+
+  if (empanadaQty > 0 && empanadaTier.totalCents > 0) {
+    const description = empanadaItems
+      .map((ei) => `${ei.name} × ${ei.quantity}`)
+      .join(", ");
+    stripeLineItems.push({
+      price_data: {
+        currency: "cad",
+        product_data: {
+          name: `Empanadas (${empanadaTier.tierLabel})`,
+          description,
+        },
+        unit_amount: empanadaTier.totalCents,
+      },
+      quantity: 1,
+    });
+  }
+
+  for (const li of nonEmpanadaLines) {
+    stripeLineItems.push({
       price_data: {
         currency: "cad",
         product_data: { name: li.name },
         unit_amount: li.unitPriceCents,
       },
       quantity: li.quantity,
-    })),
+    });
+  }
+
+  // Per-flavor encoding for the webhook → order.line_items jsonb.
+  // Empanada flavors are encoded at the bulk per-unit rate (centsEach)
+  // so the kitchen-facing breakdown reflects what the customer paid
+  // proportionally — Stripe's session.amount_total stays the source
+  // of truth for the actual paid amount.
+  const metadataLineItems = [
+    ...empanadaItems.map(
+      (ei) => `${ei.productId}:${ei.quantity}:${empanadaTier.centsEach}`
+    ),
+    ...nonEmpanadaLines.map(
+      (li) => `${li.productId}:${li.quantity}:${li.unitPriceCents}`
+    ),
+  ].join(",");
+
+  const session = await stripe.checkout.sessions.create({
+    customer: customerId,
+    mode: "payment",
+    line_items: stripeLineItems,
     success_url: `${baseUrl}/deliveries?pickup=success`,
     cancel_url: `${baseUrl}/menu?pickup=cancelled`,
     metadata: {
       order_type: "pickup",
       supabase_user_id: user.id,
       pickup_at: pickupDate.toISOString(),
-      // Stripe metadata caps each value at 500 chars, so compact-encode the
-      // line items as "id:qty:price,id:qty:price". Webhook decodes back.
-      line_items: lineItems.map((li) => `${li.productId}:${li.quantity}:${li.unitPriceCents}`).join(","),
+      // 500-char metadata limit — compact id:qty:price format. Webhook decodes back.
+      line_items: metadataLineItems,
       total_cents: String(totalCents),
     },
   });
@@ -277,7 +352,7 @@ export async function createPickupCheckoutSession(params: {
       role: "customer",
       payload: {
         stripe_session_id: session.id,
-        item_count: lineItems.length,
+        item_count: empanadaItems.length + nonEmpanadaLines.length,
         total_cents: totalCents,
         pickup_at: pickupDate.toISOString(),
       },
