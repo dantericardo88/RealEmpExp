@@ -30,6 +30,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5">
               <li><Link href="/menu" className={linkClass}>Our Menu</Link></li>
               <li><Link href="/catering" className={linkClass}>Catering</Link></li>
+              <li><Link href="/events" className={linkClass}>Find Us at Markets</Link></li>
               <li><Link href="/#subscribe" className={linkClass}>Subscription Plans</Link></li>
               <li>
                 <a href="https://www.ubereats.com/ca/store/real-empanada" target="_blank" rel="noopener noreferrer" className={linkClass}>
