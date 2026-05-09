@@ -277,11 +277,21 @@ async function main() {
   await updateMenuPage(rows);
 
   // Connect to Postgres
+  // Default to the local Supabase Postgres; allow DATABASE_URL to point
+  // at a different cluster (e.g. production Supabase). For prod, grab
+  // the URI from Supabase Dashboard → Project Settings → Database →
+  // Connection string → URI (use the "direct connection" with your
+  // DB password substituted in for the [YOUR-PASSWORD] placeholder).
+  const connectionString =
+    process.env.DATABASE_URL ||
+    "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+  const target = process.env.DATABASE_URL ? "remote (DATABASE_URL)" : "local";
   const client = new pg.Client({
-    connectionString: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+    connectionString,
+    ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : undefined,
   });
   await client.connect();
-  console.log("🔌 Connected to database\n");
+  console.log(`🔌 Connected to database (${target})\n`);
 
   try {
     if (clearFirst) {
