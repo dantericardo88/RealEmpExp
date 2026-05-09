@@ -224,7 +224,19 @@ async function main() {
       }
     } catch (err) {
       errors++;
-      const msg = err instanceof Error ? err.message : String(err);
+      // Supabase Admin API rejects plain objects ({code, message, status})
+      // rather than Error instances, so String(err) was producing "[object Object]"
+      // and hiding the real cause. Pull out the most informative field.
+      const msg =
+        err instanceof Error
+          ? err.message
+          : err && typeof err === "object"
+            ? err.message ||
+              err.msg ||
+              err.error_description ||
+              err.error ||
+              JSON.stringify(err)
+            : String(err);
       console.error(`   ❌ ${email}: ${msg}`);
     }
   }
