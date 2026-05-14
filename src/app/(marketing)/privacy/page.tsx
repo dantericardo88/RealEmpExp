@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy | Real Empanada",
+  description: "Privacy policy for Real Empanada — how we collect, use, and protect your data.",
+  alternates: { canonical: "https://realempanada.com/privacy" },
+  robots: { index: false, follow: false },
+};
+
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">

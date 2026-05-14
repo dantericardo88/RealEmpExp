@@ -10,6 +10,16 @@ export const metadata: Metadata = {
   title: "Find Us — Events & Farmer's Markets | Real Empanada",
   description:
     "Catch Real Empanada at farmer's markets and events across Toronto and the GTA. Saturday, Sunday, and weekday markets — full schedule.",
+  keywords: [
+    "farmers market Toronto",
+    "GTA food market",
+    "Junction Farmers Market Toronto",
+    "Dorval Crossing market Oakville",
+    "Real Empanada market schedule",
+    "empanada food stand event Toronto",
+    "GTA food events",
+  ],
+  alternates: { canonical: "https://realempanada.com/events" },
 };
 
 /* ─── Types + CSV parser ──────────────────────────────────────

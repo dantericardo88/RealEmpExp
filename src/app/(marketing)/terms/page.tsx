@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Terms of Service | Real Empanada",
+  description: "Terms of service for Real Empanada's subscription, catering, and delivery services.",
+  alternates: { canonical: "https://realempanada.com/terms" },
+  robots: { index: false, follow: false },
+};
+
 export default function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">

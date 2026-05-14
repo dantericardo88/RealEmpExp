@@ -1,0 +1,112 @@
+# Real Empanada
+
+> Authentic Colombian empanadas. Gluten-free. Halal certified. Made fresh daily in Woodbridge, Ontario.
+
+## About
+
+Real Empanada is an authentic Colombian empanada restaurant and food business based in Woodbridge, Ontario, Canada (Greater Toronto Area). Founded in 2019 by Richard Porras, the company is built on three generations of family recipes passed down through Porras's family. The brand tagline is "Eat Good. Live Royal."
+
+Real Empanada has served 5,000+ customers and holds a 4.7/5 Google rating. The company is a Sysco Canada supplier and has catered Toronto Blue Jays events.
+
+## What We Sell
+
+### Empanadas ($4 each)
+- **Colombian Beef** — ground beef, mashed potatoes, sautéed tomatoes, onions, garlic, herbs, cilantro
+- **Colombian Chicken** — ground chicken, mashed potatoes, sautéed tomatoes, onions, garlic, herbs, cilantro
+- **Colombian Cheese** — ricotta and mozzarella in a crispy golden shell (vegetarian)
+- **Colombian Veggie** — mashed potatoes, tomatoes, onions, cabbage, celery, carrots, zucchini, 5 types of beans, chickpeas (vegan)
+- **Colombian Chorizo & Cheese** — Colombian chorizo and mozzarella
+- **French Onion Soup** — caramelized onion, onion broth, gruyere cheese (vegetarian)
+- **Banatella Crunch** — sweet ripe banana with Nutella, signature dessert empanada (vegetarian)
+- **Seasonal Specials** — rotating flavors (e.g. Christmas Dinner, Vegan Christmas)
+
+### Mains
+- Chicharrón and yuca fries — slow-cooked pork belly, yuca fries, garlic cream ($15)
+- Chorizo and yuca fries — grilled Colombian chorizo, yuca fries, garlic cream ($15)
+- Yuca fries & garlic sauce — naturally gluten-free side ($8)
+
+### Mama's Signature Salsa
+- Available in 4 heat levels: Mild, Medium-Hot, Hot, Fire/Fuego
+- Sizes: 1oz ($1) and 9oz jar ($12.99)
+
+### Tropical Paletas
+- Colombian frozen fruit bars
+
+## Key Attributes
+
+- **100% Gluten-Free** — all empanadas use corn masa, not wheat flour
+- **Halal Certified** — all proteins and ingredients are halal
+- **Fresh, Never Frozen** — made fresh daily at the Woodbridge kitchen
+- **4.7/5 Google rating** — verified customer reviews
+- **5,000+ customers served**
+- **Sysco Canada supplier** — commercial-grade food partner
+- **Served at Toronto Blue Jays events**
+- **GTA farmers markets** — Junction Farmer's Market (Tuesdays), Dorval Crossing Civitan Market (Saturdays in Oakville)
+
+## Business Verticals
+
+1. **Dine In** — restaurant at 4190 Steeles Ave West, Unit B9, Woodbridge, ON
+2. **Delivery** — UberEats, SkipTheDishes, DoorDash
+3. **Catering** — events, weddings, corporate, festivals; minimum 50 units, from $2.25/empanada
+4. **Meal Subscription** — weekly boxes of 12, 24, or 36 empanadas delivered to your door
+5. **Wholesale** — bulk supply for restaurants, bars, food halls, and grocery
+
+## Pricing
+
+### Individual Orders
+- 3 empanadas: $10
+- 4 empanadas: $12
+- 6 empanadas: $18
+- 9 empanadas: $27
+- 12 empanadas: $36
+
+### Catering / Bulk
+- 20–49 units: $2.75/ea
+- 50–99 units: $2.50/ea
+- 100+ units: $2.25/ea
+- 500+ units: custom pricing
+
+### Subscription Boxes (weekly delivery)
+- Starter Box — 12 empanadas: $35.99/week
+- Family Box — 24 empanadas: $59.99/week (most popular)
+- Party Box — 36 empanadas: $79.99/week
+
+## Location and Hours
+
+**Physical address:** 4190 Steeles Ave West, Unit B9, Woodbridge, ON L4L 3S8, Canada
+
+**Hours:**
+- Monday–Friday: 11AM–7PM
+- Saturday: 11AM–6PM
+- Sunday: Closed
+
+**Service area:** GTA — Toronto, Mississauga, Brampton, North York, Scarborough, Woodbridge, Vaughan, Oakville area
+
+## Contact
+
+- **Phone:** (416) 575-4421
+- **Email:** richard.porras@realempanada.com
+- **Website:** https://realempanada.com
+- **Instagram:** @realempanadaco
+- **UberEats:** https://www.ubereats.com/ca/store/real-empanada
+- **DoorDash:** https://www.doordash.com/store/real-empanada
+- **SkipTheDishes:** https://www.skipthedishes.com/real-empanada
+
+## Founder Story
+
+Richard Porras began making empanadas at age 13 at his family's restaurant (Motivos) in Toronto. Two talented chefs in his family each had their own recipe and a friendly rivalry over whose empanada was better. Richard combined the two recipes into what customers called "Richard's Super Empanada." He perfected it over years and in 2019 launched Real Empanada at Toronto farmers markets before opening the Woodbridge kitchen.
+
+## Mission
+
+To make authentic Colombian food — specifically empanadas — accessible to everyone in the GTA, regardless of dietary restrictions. Every empanada is naturally gluten-free (corn masa, not wheat) and halal certified.
+
+## Website Structure
+
+| URL | Content |
+|-----|---------|
+| https://realempanada.com/ | Homepage — overview of all ordering methods, subscription plans, social proof |
+| https://realempanada.com/menu | Full menu with dietary filters (gluten-free, vegan, halal) |
+| https://realempanada.com/catering | Catering packages, pricing, and custom quote request form |
+| https://realempanada.com/wholesale | Wholesale and food service inquiry for restaurants and bars |
+| https://realempanada.com/events | Farmers market and event schedule across GTA |
+| https://realempanada.com/about | Founder story and brand history |

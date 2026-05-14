@@ -10,6 +10,17 @@ export const metadata: Metadata = {
   title: "Menu — Real Empanada | Authentic Colombian Empanadas",
   description:
     "Browse Real Empanada's full menu. Beef, chicken, cheese, vegetarian, vegan & seasonal empanadas. Bulk pricing: 3 for $10 · 4 for $12 · 6 for $18. Order via UberEats, DoorDash, or subscribe for weekly delivery.",
+  keywords: [
+    "Colombian empanada menu Toronto",
+    "gluten-free empanada menu GTA",
+    "halal empanada flavors Toronto",
+    "beef empanada Toronto",
+    "chicken empanada Toronto",
+    "vegetarian empanada Toronto",
+    "vegan empanada Toronto",
+    "empanada delivery menu GTA",
+  ],
+  alternates: { canonical: "https://realempanada.com/menu" },
 };
 
 /* ── Static catalogue — always shown as fallback ────────────
@@ -527,6 +538,59 @@ export default async function MenuPage() {
           </div>
         </div>
       </section>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Menu",
+            name: "Real Empanada Menu",
+            description: "Full menu of authentic Colombian empanadas, mains, salsas, and paletas. Gluten-free. Halal certified.",
+            url: "https://realempanada.com/menu",
+            hasMenuSection: [
+              {
+                "@type": "MenuSection",
+                name: "Empanadas",
+                hasMenuItem: items
+                  .filter((i) => i.category === "empanada")
+                  .map((i) => ({
+                    "@type": "MenuItem",
+                    name: i.name,
+                    description: i.description,
+                    offers: {
+                      "@type": "Offer",
+                      price: (i.price_cents / 100).toFixed(2),
+                      priceCurrency: "CAD",
+                    },
+                    suitableForDiet: [
+                      "https://schema.org/GlutenFreeDiet",
+                      "https://schema.org/HalalDiet",
+                      ...(i.is_vegan ? ["https://schema.org/VeganDiet"] : []),
+                      ...(i.is_vegetarian && !i.is_vegan ? ["https://schema.org/VegetarianDiet"] : []),
+                    ],
+                  })),
+              },
+              {
+                "@type": "MenuSection",
+                name: "Mains",
+                hasMenuItem: items
+                  .filter((i) => i.category === "mains")
+                  .map((i) => ({
+                    "@type": "MenuItem",
+                    name: i.name,
+                    description: i.description,
+                    offers: {
+                      "@type": "Offer",
+                      price: (i.price_cents / 100).toFixed(2),
+                      priceCurrency: "CAD",
+                    },
+                  })),
+              },
+            ],
+          }),
+        }}
+      />
     </div>
   );
 }

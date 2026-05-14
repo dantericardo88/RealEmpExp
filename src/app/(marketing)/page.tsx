@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   title: "Real Empanada — Authentic Colombian Empanadas | Dine In, Delivery & Catering",
   description:
     "Three generations of family recipes. Dine in at our Steeles Ave location, order delivery via UberEats & SkipTheDishes, book catering for your next event, or subscribe for fresh weekly boxes. Gluten-free. Halal. Made with love.",
+  alternates: { canonical: "https://realempanada.com/" },
 };
 
 /* ── Data ─────────────────────────────────────────────── */

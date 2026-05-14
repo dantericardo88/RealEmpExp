@@ -8,9 +8,21 @@ import {
 } from "@/components/catering/CateringQuoteForm";
 
 export const metadata: Metadata = {
-  title: "Catering",
+  title: "Catering for Events & Corporate | Real Empanada Toronto",
   description:
-    "Authentic Colombian empanadas for corporate events, weddings, festivals, and everything in between. Minimum 50 units. From $2.50/empanada. Build your custom quote in seconds.",
+    "Authentic Colombian empanada catering for corporate events, weddings, festivals, and office parties across Toronto and the GTA. Halal certified. Gluten-free. From $2.25/empanada. 48-hour notice.",
+  keywords: [
+    "empanada catering Toronto",
+    "Colombian catering GTA",
+    "corporate catering Toronto",
+    "wedding catering empanadas",
+    "halal catering Toronto",
+    "gluten-free catering Toronto",
+    "festival food catering",
+    "event catering GTA",
+    "bulk empanadas Toronto",
+  ],
+  alternates: { canonical: "https://realempanada.com/catering" },
 };
 
 const includes = [
@@ -201,6 +213,20 @@ export default async function CateringPage() {
           </div>
         </div>
       </section>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://realempanada.com" },
+              { "@type": "ListItem", position: 2, name: "Catering", item: "https://realempanada.com/catering" },
+            ],
+          }),
+        }}
+      />
     </div>
   );
 }

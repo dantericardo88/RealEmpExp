@@ -84,6 +84,9 @@ export function Header({ user }: HeaderProps) {
               <Link href="/catering" className="px-3 py-2 text-sm font-medium text-warm-600 hover:text-brand-400 rounded-md hover:bg-warm-200 transition-colors">
                 Catering
               </Link>
+              <Link href="/wholesale" className="px-3 py-2 text-sm font-medium text-warm-600 hover:text-brand-400 rounded-md hover:bg-warm-200 transition-colors">
+                Wholesale
+              </Link>
               <Link href="/events" className="px-3 py-2 text-sm font-medium text-warm-600 hover:text-brand-400 rounded-md hover:bg-warm-200 transition-colors">
                 Find Us
               </Link>
@@ -171,6 +174,7 @@ export function Header({ user }: HeaderProps) {
                 <Link href="/menu" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Menu</Link>
                 <Link href="/#ways-to-order" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Order</Link>
                 <Link href="/catering" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Catering</Link>
+                <Link href="/wholesale" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Wholesale</Link>
                 <Link href="/events" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Find Us</Link>
                 <Link href="/#subscribe" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Subscribe</Link>
                 <Link href="/about" className="px-3 py-2 text-sm font-medium text-warm-700 rounded-md hover:bg-warm-200 hover:text-brand-400" onClick={() => setMobileOpen(false)}>Our Story</Link>

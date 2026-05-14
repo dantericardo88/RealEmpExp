@@ -5,9 +5,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Heart, Wheat, BadgeCheck, Leaf, Users, MapPin, ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Our Story",
+  title: "Our Story — Authentic Colombian Empanadas Since 2019 | Real Empanada",
   description:
-    "Richard Porras has perfected Colombian empanadas since age 13. Three generations of family recipes. Learn how Real Empanada went from a family kitchen to Toronto's favourite empanada maker.",
+    "Richard Porras has been perfecting authentic Colombian empanadas since age 13. Three generations of family recipes, founded in 2019. Gluten-free, halal certified, made fresh daily in Woodbridge, Ontario.",
+  keywords: [
+    "authentic Colombian empanadas Toronto",
+    "Colombian food Toronto",
+    "Richard Porras empanadas",
+    "Real Empanada story",
+    "Colombian restaurant GTA",
+    "family recipe empanadas",
+  ],
+  alternates: { canonical: "https://realempanada.com/about" },
 };
 
 const values = [
@@ -199,6 +208,20 @@ export default function AboutPage() {
           </Link>
         </div>
       </section>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://realempanada.com" },
+              { "@type": "ListItem", position: 2, name: "Our Story", item: "https://realempanada.com/about" },
+            ],
+          }),
+        }}
+      />
     </div>
   );
 }
