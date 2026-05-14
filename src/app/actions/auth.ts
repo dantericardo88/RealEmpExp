@@ -1,8 +1,16 @@
 "use server";
 
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function bootstrapProfile(userId: string, email: string, fullName: string | null) {
+  // Rate limit: 3 profile bootstraps per IP per hour to slow automated signup abuse.
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`signup:${ip}`, 3, 60 * 60 * 1000);
+  if (!rl.allowed) {
+    return { error: "Too many signup attempts. Please try again later." };
+  }
+
   const supabase = await createServiceClient();
 
   // Auto-confirm email so the user can sign in immediately. This is only

@@ -71,7 +71,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Admin RBAC: check user role from profiles table
+  // Admin RBAC: allow "admin" and "staff" roles — consistent with admin/layout.tsx.
   if (user && isAdmin) {
     const { data: profile } = await supabase
       .from("profiles")
@@ -79,7 +79,7 @@ export async function updateSession(request: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    if (!profile || profile.role !== "admin") {
+    if (!profile || (profile.role !== "admin" && profile.role !== "staff")) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);

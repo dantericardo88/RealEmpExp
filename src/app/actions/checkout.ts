@@ -7,6 +7,10 @@ import { appUrl, isTaxEnabled } from "@/lib/env";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 import { calcTotal } from "@/lib/empanada-pricing";
 
+// Canonical plan pricing — single source of truth for subscription checkout.
+// Never trust the client-supplied priceCents; always derive from planSize here.
+const PLAN_PRICE_CENTS: Record<number, number> = { 12: 3599, 24: 5999, 36: 7999 };
+
 export async function createCheckoutSession(params: {
   subscriptionId: string;
   planSize: number;
@@ -16,6 +20,12 @@ export async function createCheckoutSession(params: {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
+
+  // Verify price server-side — ignore client-supplied priceCents entirely.
+  const authorizedPriceCents = PLAN_PRICE_CENTS[params.planSize];
+  if (!authorizedPriceCents) {
+    return { error: "Invalid plan size" };
+  }
 
   const stripe = getStripeServer();
 
@@ -51,7 +61,8 @@ export async function createCheckoutSession(params: {
     monthly: { interval: "month", interval_count: 1 },
   };
 
-  const recurring = intervalMap[params.cadence] ?? intervalMap.weekly;
+  const recurring = intervalMap[params.cadence];
+  if (!recurring) return { error: "Invalid cadence. Must be weekly, biweekly, or monthly." };
   const baseUrl = appUrl();
 
   const taxOn = isTaxEnabled();
@@ -66,7 +77,7 @@ export async function createCheckoutSession(params: {
             name: `Real Empanada — ${params.planSize} Pack`,
             description: `${params.planSize} empanadas per delivery`,
           },
-          unit_amount: params.priceCents,
+          unit_amount: authorizedPriceCents,
           recurring,
           tax_behavior: "exclusive",
         },

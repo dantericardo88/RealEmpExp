@@ -136,7 +136,13 @@ export default function SupportPage() {
                     multiple
                     className="hidden"
                     onChange={(e) => {
-                      if (e.target.files) setAttachments((prev) => [...prev, ...Array.from(e.target.files!)]);
+                      if (!e.target.files) return;
+                      const incoming = Array.from(e.target.files);
+                      const combined = [...attachments, ...incoming];
+                      if (combined.length > 5) { alert("Maximum 5 photos allowed."); return; }
+                      const totalBytes = combined.reduce((sum, f) => sum + f.size, 0);
+                      if (totalBytes > 50 * 1024 * 1024) { alert("Total attachment size must be under 50 MB."); return; }
+                      setAttachments(combined);
                     }}
                   />
                 </label>

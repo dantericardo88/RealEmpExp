@@ -6,6 +6,9 @@ import { notifyAdminsOfOrder } from "@/lib/sms";
 import type Stripe from "stripe";
 
 export async function POST(request: NextRequest) {
+  // SECURITY: Must use request.text() (raw body string), NOT request.json().
+  // Stripe signature verification (constructEvent below) hashes the exact raw
+  // bytes Stripe sent. Parsing to JSON first re-serializes and breaks the hash.
   const body = await request.text();
   const signature = request.headers.get("stripe-signature");
 

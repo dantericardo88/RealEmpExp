@@ -8,6 +8,7 @@ import { CATERING_MIN_QUANTITY, tierCentsPerEmpanada } from "@/lib/limits";
 import { validatePhone } from "@/lib/phone";
 import { getStripeServer } from "@/lib/stripe/server";
 import { appUrl, isTaxEnabled } from "@/lib/env";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const cateringLeadSchema = z.object({
   customerName: z.string().trim().min(1, "Please enter your name").max(120),
@@ -34,6 +35,15 @@ const cateringLeadSchema = z.object({
 });
 
 export async function createCateringLead(input: z.infer<typeof cateringLeadSchema>) {
+  // Rate limit: 5 submissions per IP per 15 minutes to block spam.
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`catering:${ip}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      error: `Too many requests. Please try again in ${rl.retryAfterSeconds} seconds or call us directly.`,
+    };
+  }
+
   const parsed = cateringLeadSchema.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
@@ -169,6 +179,13 @@ export async function createCateringLead(input: z.infer<typeof cateringLeadSchem
 export async function createCateringQuoteCheckout(leadId: string) {
   if (!leadId || typeof leadId !== "string") {
     return { error: "Missing quote ID" };
+  }
+
+  // Rate limit: 10 checkout attempts per IP per hour to prevent UUID enumeration.
+  const ip = await getClientIp();
+  const rl = checkRateLimit(`catering-checkout:${ip}`, 10, 60 * 60 * 1000);
+  if (!rl.allowed) {
+    return { error: `Too many requests. Please try again in ${rl.retryAfterSeconds} seconds.` };
   }
 
   // Public-readable view via service client (RLS would otherwise block

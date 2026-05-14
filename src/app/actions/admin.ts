@@ -192,9 +192,16 @@ export async function togglePromotion(promotionId: string, isActive: boolean) {
 
 // --- Support Tickets ---
 
+const VALID_TICKET_STATUSES = ["open", "pending", "in-progress", "resolved", "closed"] as const;
+const VALID_TICKET_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+
 export async function updateTicketStatus(ticketId: string, status: string) {
   const { error, supabase } = await requireAdmin();
   if (error || !supabase) return { error: error ?? "Unauthorized" };
+
+  if (!(VALID_TICKET_STATUSES as readonly string[]).includes(status)) {
+    return { error: "Invalid status value" };
+  }
 
   const updateData: Record<string, unknown> = { status };
   if (status === "resolved") updateData.resolved_at = new Date().toISOString();
@@ -211,6 +218,10 @@ export async function updateTicketStatus(ticketId: string, status: string) {
 export async function updateTicketPriority(ticketId: string, priority: string) {
   const { error, supabase } = await requireAdmin();
   if (error || !supabase) return { error: error ?? "Unauthorized" };
+
+  if (!(VALID_TICKET_PRIORITIES as readonly string[]).includes(priority)) {
+    return { error: "Invalid priority value" };
+  }
 
   const { error: updateError } = await supabase
     .from("support_tickets")

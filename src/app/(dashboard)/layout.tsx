@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Footer } from "@/components/layout/footer";
@@ -10,6 +11,9 @@ export default async function DashboardLayout({
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+
+  // Defense-in-depth: never render the dashboard for unauthenticated requests.
+  if (!user) redirect("/login");
 
   const profile = user
     ? { email: user.email ?? "", full_name: user.user_metadata?.full_name ?? null }

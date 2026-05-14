@@ -1,10 +1,28 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Defense-in-depth: middleware handles the primary redirect, but this
+  // layout guard ensures /admin is never rendered even if middleware is
+  // misconfigured or bypassed (e.g., direct RSC fetch, miscached response).
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  if (!profile || (profile.role !== "admin" && profile.role !== "staff")) {
+    redirect("/dashboard");
+  }
+
   return (
     <div className="flex min-h-screen">
       <AdminSidebar />
