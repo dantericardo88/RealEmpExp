@@ -188,8 +188,8 @@ export default function HomePage() {
             {/* Right — food photo */}
             <div className="relative hidden lg:block h-full min-h-[600px]">
               <Image
-                src="https://realempanada.com/wp-content/uploads/2020/06/colombian-Empanadas.jpg"
-                alt="Fresh Real Empanada — golden, crispy, authentic Colombian"
+                src="/brand/hero-food.jpg"
+                alt="Fresh Real Empanada — golden, crispy, authentic Colombian empanadas on dark slate"
                 fill
                 className="object-cover object-center"
                 priority
