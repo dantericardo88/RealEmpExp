@@ -1,0 +1,21 @@
+CREATE TABLE `cateringInquiries` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`contactName` varchar(200) NOT NULL,
+	`contactEmail` varchar(320) NOT NULL,
+	`contactPhone` varchar(20),
+	`companyName` varchar(200),
+	`eventType` enum('corporate','wedding','birthday','graduation','community','festival','other') NOT NULL,
+	`guestCount` int NOT NULL,
+	`eventDate` timestamp,
+	`eventVenue` varchar(300),
+	`budget` enum('under_500','500_1000','1000_2500','2500_5000','over_5000'),
+	`flavourPrefs` text,
+	`dietaryNeeds` text,
+	`message` text,
+	`packageInterest` enum('starter','royal','grand_feast','custom'),
+	`status` enum('new','contacted','quoted','confirmed','completed','declined') NOT NULL DEFAULT 'new',
+	`adminNotes` text,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `cateringInquiries_id` PRIMARY KEY(`id`)
+);

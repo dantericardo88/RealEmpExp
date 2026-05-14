@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1775137761677,
+      "tag": "0000_true_thunderbolt",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1775138034624,
+      "tag": "0001_nice_black_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1775182630105,
+      "tag": "0002_flippant_ultimates",
+      "breakpoints": true
+    }
+  ]
+}

@@ -31,6 +31,10 @@ yarn-error.log*
 # user data — contains plaintext passwords, never commit
 scripts/users.csv
 
+# local tool state — machine-specific, never project code
+.claude/
+.dantecode/
+
 # vercel
 .vercel
 
