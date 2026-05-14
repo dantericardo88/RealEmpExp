@@ -24,9 +24,8 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env
-.env*.local
+# env files — never commit any env file (no templates kept in repo)
+.env*
 
 # user data — contains plaintext passwords, never commit
 scripts/users.csv

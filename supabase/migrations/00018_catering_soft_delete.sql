@@ -15,9 +15,12 @@ CREATE INDEX IF NOT EXISTS catering_leads_not_deleted_idx
 -- Customer SELECT: not applicable (customers cannot read catering_leads directly).
 -- Public INSERT: allowed via service role only (existing policy unchanged).
 
--- Drop the old blanket admin select policy if it exists, then re-create it
--- with a soft-delete-aware variant.
+-- Drop the old admin policies (from 00012 and any prior variant) so we can
+-- re-create them with a soft-delete-aware, role-IN-aware version.
 DROP POLICY IF EXISTS "Admins can manage catering leads" ON catering_leads;
+DROP POLICY IF EXISTS "Admins can view all catering leads" ON catering_leads;
+DROP POLICY IF EXISTS "Admins can update catering leads" ON catering_leads;
+DROP POLICY IF EXISTS "Admins can read all catering leads including deleted" ON catering_leads;
 
 CREATE POLICY "Admins can read all catering leads including deleted"
   ON catering_leads FOR SELECT
