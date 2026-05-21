@@ -3,7 +3,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { getStripeServer } from "@/lib/stripe/server";
 import { createEvent, emitEvent } from "@/lib/events/emit";
-import { appUrl, isTaxEnabled } from "@/lib/env";
+import { appUrl, isCheckoutEnabled, isTaxEnabled } from "@/lib/env";
+
+const CHECKOUT_DISABLED_MESSAGE =
+  "Online checkout is temporarily unavailable while we finalize our payment system. Please call (416) 575-4421 to place an order.";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 import { calcTotal } from "@/lib/empanada-pricing";
 
@@ -17,6 +20,8 @@ export async function createCheckoutSession(params: {
   priceCents: number;
   cadence: string;
 }) {
+  if (!isCheckoutEnabled()) return { error: CHECKOUT_DISABLED_MESSAGE };
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
@@ -143,6 +148,8 @@ export async function createPickupCheckoutSession(params: {
   freeSalsas?: { productId: string; quantity: number }[];
   pickupAt: string; // ISO timestamp
 }) {
+  if (!isCheckoutEnabled()) return { error: CHECKOUT_DISABLED_MESSAGE };
+
   const supabase = await createClient();
   const {
     data: { user },

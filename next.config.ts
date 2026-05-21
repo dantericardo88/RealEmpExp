@@ -8,6 +8,31 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com"
   : "script-src 'self' 'unsafe-inline' https://js.stripe.com";
 
+// In dev, allow connections to local Supabase Docker (default ports 54321 / 54322).
+// `upgrade-insecure-requests` is also dropped in dev because Supabase local runs HTTP.
+const connectSrc = isDev
+  ? "connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:* https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://checkout.stripe.com"
+  : "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://checkout.stripe.com";
+
+const cspDirectives = [
+  "default-src 'self'",
+  scriptSrc,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://*.supabase.co https://realempanada.com",
+  "font-src 'self'",
+  connectSrc,
+  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+];
+
+// upgrade-insecure-requests forces all HTTP -> HTTPS at the browser level,
+// which breaks local Supabase (HTTP-only). Only emit it in production.
+if (!isDev) {
+  cspDirectives.push("upgrade-insecure-requests");
+}
+
 const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -20,19 +45,7 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      scriptSrc,
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://*.supabase.co https://realempanada.com",
-      "font-src 'self'",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://checkout.stripe.com",
-      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "upgrade-insecure-requests",
-    ].join("; "),
+    value: cspDirectives.join("; "),
   },
 ];
 

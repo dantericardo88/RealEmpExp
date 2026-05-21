@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lato, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { CheckoutDisabledBanner } from "@/components/marketing/checkout-disabled-banner";
 
 const lato = Lato({
   subsets: ["latin"],
@@ -164,6 +165,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(restaurantSchema) }}
         />
+        <CheckoutDisabledBanner />
         {children}
       </body>
     </html>

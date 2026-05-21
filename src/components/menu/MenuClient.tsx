@@ -13,8 +13,12 @@ import {
   Package, Plus, Minus, Trash2, UtensilsCrossed, Phone, X, Clock, Loader2,
 } from "lucide-react";
 import { createPickupCheckoutSession } from "@/app/actions/checkout";
+import { buttonVariants } from "@/components/ui/button";
+import { isCheckoutEnabled } from "@/lib/env";
 import { MAX_PICKUP_QUANTITY } from "@/lib/limits";
 import { TIERS, calcTotal } from "@/lib/empanada-pricing";
+
+const CHECKOUT_ENABLED = isCheckoutEnabled();
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -542,10 +546,19 @@ export function MenuClient({
             <Button variant="outline" onClick={() => setPickupOpen(false)} disabled={isPending}>
               Cancel
             </Button>
-            <Button onClick={handlePickupSubmit} disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Continue to Payment
-            </Button>
+            {CHECKOUT_ENABLED ? (
+              <Button onClick={handlePickupSubmit} disabled={isPending}>
+                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                Continue to Payment
+              </Button>
+            ) : (
+              <a
+                href="tel:+14165754421"
+                className={buttonVariants({ variant: "default", size: "default" })}
+              >
+                <Phone className="h-4 w-4" /> Call to Order — (416) 575-4421
+              </a>
+            )}
           </div>
         </DialogContent>
       </Dialog>

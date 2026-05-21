@@ -7,7 +7,7 @@ import { notifyAdminsOfCateringLead } from "@/lib/sms";
 import { CATERING_MIN_QUANTITY, tierCentsPerEmpanada } from "@/lib/limits";
 import { validatePhone } from "@/lib/phone";
 import { getStripeServer } from "@/lib/stripe/server";
-import { appUrl, isTaxEnabled } from "@/lib/env";
+import { appUrl, isCheckoutEnabled, isTaxEnabled } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const cateringLeadSchema = z.object({
@@ -177,6 +177,13 @@ export async function createCateringLead(input: z.infer<typeof cateringLeadSchem
  * ──────────────────────────────────────────────────────────────────── */
 
 export async function createCateringQuoteCheckout(leadId: string) {
+  if (!isCheckoutEnabled()) {
+    return {
+      error:
+        "Online payment is temporarily unavailable while we finalize our payment system. Please call (416) 575-4421 to complete this catering order.",
+    };
+  }
+
   if (!leadId || typeof leadId !== "string") {
     return { error: "Missing quote ID" };
   }
