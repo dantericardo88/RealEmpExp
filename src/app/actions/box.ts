@@ -94,6 +94,11 @@ export async function removeSlotFromBox(params: {
 export async function replaceAllSlots(params: {
   boxSelectionId: string;
   items: { productId: string; quantity: number }[];
+  /** Complimentary 1oz salsas — 1 free per 3 empanadas in this box.
+   *  Validated against actual slot count at commit time. Saved to
+   *  box_selections.salsa_selections jsonb so the webhook can carry
+   *  them forward each cycle alongside the empanada slots. */
+  salsas?: { productId: string; quantity: number }[];
 }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -136,6 +141,17 @@ export async function replaceAllSlots(params: {
     const { error } = await admin.from("box_slots").insert(slots);
     if (error) return { error: error.message };
   }
+
+  // Persist salsa picks. Normalize to positive-quantity entries; final
+  // count validation against empanada count happens in commitBox.
+  const normalizedSalsas = (params.salsas ?? [])
+    .filter((s) => s.quantity > 0)
+    .map((s) => ({ productId: s.productId, quantity: s.quantity }));
+  const { error: salsaErr } = await admin
+    .from("box_selections")
+    .update({ salsa_selections: normalizedSalsas })
+    .eq("id", params.boxSelectionId);
+  if (salsaErr) return { error: salsaErr.message };
 
   return { success: true, slotCount: slots.length };
 }
@@ -200,6 +216,47 @@ export async function commitBox(boxSelectionId: string) {
     return { error: "Subscription is missing a delivery date" };
   }
 
+  // Validate complimentary salsa picks against the empanada count.
+  // 1 free 1oz salsa per 3 empanadas, same rule as pickup orders.
+  // Salsas are server-verified against the products table here so we
+  // never trust the client-supplied selection.
+  const rawSalsas = (box as unknown as { salsa_selections: { productId: string; quantity: number }[] | null }).salsa_selections ?? [];
+  const salsaTotal = rawSalsas.reduce((sum, s) => sum + (s.quantity || 0), 0);
+  const empanadaCount = slotCount ?? 0;
+  const entitlement = Math.floor(empanadaCount / 3);
+  if (salsaTotal > entitlement) {
+    return { error: `Too many salsas — entitled to ${entitlement}, picked ${salsaTotal}` };
+  }
+
+  let salsaLineItems: { product_id: string; name: string; quantity: number; unit_price_cents: number; is_complimentary: true }[] = [];
+  if (rawSalsas.length > 0) {
+    const salsaIds = rawSalsas.map((s) => s.productId);
+    const { data: salsaProducts, error: spErr } = await admin
+      .from("products")
+      .select("id, name, category")
+      .in("id", salsaIds);
+    if (spErr) return { error: spErr.message };
+
+    const byId = new Map((salsaProducts ?? []).map((p) => [p.id, p]));
+    for (const pick of rawSalsas) {
+      const product = byId.get(pick.productId);
+      if (!product) return { error: `Salsa ${pick.productId} not found` };
+      if (product.category !== "salsa") {
+        return { error: `${product.name} is not a salsa` };
+      }
+      if (!/\(1oz\)/i.test(product.name)) {
+        return { error: `Only 1oz salsas are complimentary; ${product.name} is not eligible` };
+      }
+      salsaLineItems.push({
+        product_id: product.id,
+        name: product.name,
+        quantity: pick.quantity,
+        unit_price_cents: 0,
+        is_complimentary: true,
+      });
+    }
+  }
+
   // 1. Mark the box committed
   const { error: commitErr } = await supabase
     .from("box_selections")
@@ -212,6 +269,8 @@ export async function commitBox(boxSelectionId: string) {
   // 2. Create the order. Service client bypasses RLS so we can write the
   //    box_selection_id link in one shot. Idempotent on (box_selection_id):
   //    if the user re-commits, we don't double-create.
+  // Note: empanada selections live in box_slots (joined via box_selection_id);
+  // line_items here only carries the $0 complimentary salsa picks.
   const { data: existingOrder } = await admin
     .from("orders")
     .select("id")
@@ -229,6 +288,7 @@ export async function commitBox(boxSelectionId: string) {
         delivery_date: deliveryDate,
         total_cents: totalCents,
         status: "pending",
+        line_items: salsaLineItems,
       })
       .select("id")
       .single();

@@ -344,11 +344,14 @@ export async function POST(request: NextRequest) {
             .limit(1)
             .maybeSingle();
 
-          // Auto-fill: copy slots from the user's most recent committed box,
-          // if there is one. (A future improvement: use user_preferences.)
+          // Auto-fill: copy slots + salsa preferences from the user's most
+          // recent committed box, if there is one. (A future improvement:
+          // use user_preferences.) salsa_selections carries forward the
+          // same way empanada slots do, so a subscriber who picked salsas
+          // on signup keeps getting them each cycle without re-visiting /box.
           const { data: prevBox } = await supabase
             .from("box_selections")
-            .select("id")
+            .select("id, salsa_selections")
             .eq("user_id", localSub.user_id)
             .eq("is_committed", true)
             .order("created_at", { ascending: false })
@@ -362,7 +365,9 @@ export async function POST(request: NextRequest) {
                 .eq("box_selection_id", prevBox.id)
             : { data: null };
 
-          // Create the new box selection
+          // Create the new box selection. Carry forward salsa picks from
+          // the previous box so they ride into this cycle's order below.
+          const carriedSalsas = (prevBox as { salsa_selections?: { productId: string; quantity: number }[] } | null)?.salsa_selections ?? [];
           const { data: newBox, error: boxErr } = menuWindow
             ? await supabase
                 .from("box_selections")
@@ -372,6 +377,7 @@ export async function POST(request: NextRequest) {
                   subscription_id: localSub.id,
                   is_complete: !!prevSlots?.length,
                   is_committed: !!prevSlots?.length,
+                  salsa_selections: carriedSalsas,
                 })
                 .select("id")
                 .single()
@@ -397,6 +403,31 @@ export async function POST(request: NextRequest) {
           const planPrice: Record<number, number> = { 12: 3599, 24: 5999, 36: 7999 };
           const totalCents = planPrice[localSub.plan_size] ?? invoice.amount_paid ?? 0;
 
+          // Re-expand carried salsa picks into $0 line items for this
+          // cycle's order. Missing products (deleted/renamed) are skipped
+          // silently — the kitchen sees the rest. line_items mirrors the
+          // shape produced by commitBox on the user's first /box visit.
+          let cycleSalsaLineItems: { product_id: string; name: string; quantity: number; unit_price_cents: number; is_complimentary: true }[] = [];
+          if (carriedSalsas.length > 0) {
+            const salsaIds = carriedSalsas.map((s) => s.productId);
+            const { data: salsaProducts } = await supabase
+              .from("products")
+              .select("id, name")
+              .in("id", salsaIds);
+            const byId = new Map((salsaProducts ?? []).map((p) => [p.id, p]));
+            for (const pick of carriedSalsas) {
+              const product = byId.get(pick.productId);
+              if (!product) continue;
+              cycleSalsaLineItems.push({
+                product_id: product.id,
+                name: product.name,
+                quantity: pick.quantity,
+                unit_price_cents: 0,
+                is_complimentary: true,
+              });
+            }
+          }
+
           // Create the order for this cycle
           const { data: newOrder, error: orderErr } = await supabase
             .from("orders")
@@ -407,6 +438,7 @@ export async function POST(request: NextRequest) {
               delivery_date: nextDeliveryDate,
               total_cents: totalCents,
               status: "pending",
+              line_items: cycleSalsaLineItems,
             })
             .select("id")
             .single();

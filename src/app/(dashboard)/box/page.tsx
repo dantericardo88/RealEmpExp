@@ -57,8 +57,16 @@ interface MenuItem {
   product: Product;
 }
 
-// Cart maps productId → quantity
+// Cart maps productId → quantity. Salsas use the same shape but live
+// in their own state because they're complimentary (price=0) and have
+// independent quantity rules (1 free per 3 empanadas).
 type Cart = Record<string, number>;
+
+interface SalsaProduct {
+  id: string;
+  name: string;
+  price_cents: number;
+}
 
 const spiceLabels: Record<string, string> = {
   mild: "Mild",
@@ -105,6 +113,10 @@ export default function BoxPage() {
   const [showMobileCart, setShowMobileCart] = useState(false);
   const [confirmStep, setConfirmStep] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Complimentary 1oz salsas — 1 free per 3 empanadas. Stored separately
+  // from `cart` because the kitchen treats them as gifts, not paid items.
+  const [salsas, setSalsas] = useState<SalsaProduct[]>([]);
+  const [freeSalsas, setFreeSalsas] = useState<Record<string, number>>({});
 
   // Load data on mount
   useEffect(() => {
@@ -142,14 +154,36 @@ export default function BoxPage() {
       }
 
       // Get available products from menu — empanadas only. Subscription
-      // boxes are empanada-exclusive; salsas / paletas / extras live in
-      // menu_items for /menu but should never appear as box slots.
+      // boxes are empanada-exclusive for the main slots; complimentary
+      // 1oz salsas (1 free per 3 empanadas) are loaded separately below
+      // and ride along as $0 line items on the order.
       const { data: items } = await supabase
         .from("menu_items")
         .select("*, product:products(*)")
         .eq("menu_window_id", menuWindow.id)
         .eq("product.category", "empanada")
         .order("display_order", { ascending: true });
+
+      // Load 1oz salsa flavors directly from products (independent of
+      // menu_window because salsas aren't seasonal — they're always
+      // available alongside any empanada box). Sort by spice level
+      // (mild → medium → hot → extra_hot) so the picker reads naturally
+      // and matches the /menu ordering.
+      const SPICE_ORDER: Record<string, number> = {
+        mild: 1, medium: 2, hot: 3, extra_hot: 4,
+      };
+      const { data: salsaRows } = await supabase
+        .from("products")
+        .select("id, name, price_cents, spice_level")
+        .eq("category", "salsa");
+      if (salsaRows) {
+        setSalsas(
+          salsaRows
+            .filter((s) => /\(1oz\)/i.test(s.name))
+            .sort((a, b) => (SPICE_ORDER[a.spice_level] ?? 99) - (SPICE_ORDER[b.spice_level] ?? 99))
+            .map((s) => ({ id: s.id, name: s.name, price_cents: s.price_cents }))
+        );
+      }
 
       if (items) {
         setMenuItems(
@@ -179,7 +213,12 @@ export default function BoxPage() {
         );
       }
 
-      // Find or create box selection for this menu window
+      // Find or create box selection for this menu window.
+      // TODO (Path 2 enhancement): after subscription cycles auto-commit
+      // via webhook, /box can't load the committed box for further edits.
+      // Loading committed-but-unlocked boxes + in-place commit would let
+      // subscribers tweak future deliveries until kitchen-prep starts.
+      // Tracked in memory project_subscription_edit_gap.md.
       let { data: existingBox } = await supabase
         .from("box_selections")
         .select("*")
@@ -221,6 +260,16 @@ export default function BoxPage() {
           }
           setCart(cartFromSlots);
         }
+
+        // Restore salsa picks from the previous save / webhook carry-over.
+        const savedSalsas = (existingBox as unknown as { salsa_selections?: { productId: string; quantity: number }[] }).salsa_selections;
+        if (savedSalsas && savedSalsas.length > 0) {
+          const next: Record<string, number> = {};
+          for (const s of savedSalsas) {
+            if (s.quantity > 0) next[s.productId] = s.quantity;
+          }
+          setFreeSalsas(next);
+        }
       }
 
       setLoading(false);
@@ -234,6 +283,49 @@ export default function BoxPage() {
   const remaining = planSize - totalItems;
   const isComplete = totalItems >= planSize;
   const isOverfilled = totalItems > planSize;
+
+  // Salsa entitlement — 1 free 1oz salsa per 3 empanadas. Same rule as
+  // the pickup flow on /menu so subscribers and pickup customers get a
+  // consistent perk.
+  const salsaEntitlement = Math.floor(totalItems / 3);
+  const salsaClaimed = Object.values(freeSalsas).reduce((s, q) => s + q, 0);
+  const salsaRemaining = salsaEntitlement - salsaClaimed;
+
+  // Auto-trim free salsas if the customer removes empanadas and falls
+  // below their previously-claimed entitlement (e.g., went from 12 to 9
+  // empanadas → 4 salsas → 3 salsas allowed; one gets dropped).
+  useEffect(() => {
+    setFreeSalsas((prev) => {
+      const claimed = Object.values(prev).reduce((s, q) => s + q, 0);
+      if (claimed <= salsaEntitlement) return prev;
+      const next = { ...prev };
+      let toRemove = claimed - salsaEntitlement;
+      for (const id of Object.keys(next)) {
+        if (toRemove <= 0) break;
+        const drop = Math.min(next[id], toRemove);
+        next[id] -= drop;
+        toRemove -= drop;
+        if (next[id] <= 0) delete next[id];
+      }
+      return next;
+    });
+  }, [salsaEntitlement]);
+
+  function addFreeSalsa(id: string) {
+    if (salsaRemaining <= 0) return;
+    setFreeSalsas((p) => ({ ...p, [id]: (p[id] || 0) + 1 }));
+    setSaved(false);
+  }
+
+  function removeFreeSalsa(id: string) {
+    setFreeSalsas((p) => {
+      const next = { ...p };
+      if (next[id] > 1) next[id]--;
+      else delete next[id];
+      return next;
+    });
+    setSaved(false);
+  }
 
   const getProduct = useCallback(
     (productId: string) => menuItems.find((mi) => mi.product.id === productId)?.product,
@@ -288,6 +380,12 @@ export default function BoxPage() {
 
   /* ── Server sync ─────────────────────────────── */
 
+  function salsaPayload() {
+    return Object.entries(freeSalsas)
+      .filter(([, q]) => q > 0)
+      .map(([productId, quantity]) => ({ productId, quantity }));
+  }
+
   function handleSave() {
     if (!boxId) return;
     startTransition(async () => {
@@ -295,7 +393,11 @@ export default function BoxPage() {
         productId,
         quantity,
       }));
-      const result = await replaceAllSlots({ boxSelectionId: boxId, items });
+      const result = await replaceAllSlots({
+        boxSelectionId: boxId,
+        items,
+        salsas: salsaPayload(),
+      });
       if ("error" in result && result.error) {
         setError(result.error);
         return;
@@ -312,7 +414,11 @@ export default function BoxPage() {
         productId,
         quantity,
       }));
-      const saveResult = await replaceAllSlots({ boxSelectionId: boxId, items });
+      const saveResult = await replaceAllSlots({
+        boxSelectionId: boxId,
+        items,
+        salsas: salsaPayload(),
+      });
       if ("error" in saveResult && saveResult.error) {
         setError(saveResult.error);
         return;
@@ -350,6 +456,14 @@ export default function BoxPage() {
   const cartItems = Object.entries(cart)
     .map(([pid, qty]) => ({ product: getProduct(pid), quantity: qty }))
     .filter((ci) => ci.product) as { product: Product; quantity: number }[];
+
+  // Salsa rows joined to their product metadata for display.
+  const salsaRowsForDisplay = Object.entries(freeSalsas)
+    .map(([pid, quantity]) => {
+      const salsa = salsas.find((s) => s.id === pid);
+      return salsa ? { id: salsa.id, name: salsa.name, quantity } : null;
+    })
+    .filter((row): row is { id: string; name: string; quantity: number } => row !== null);
 
   /* ── Loading state ───────────────────────────── */
 
@@ -419,6 +533,32 @@ export default function BoxPage() {
             ))}
           </CardContent>
         </Card>
+
+        {salsaRowsForDisplay.length > 0 && (
+          <Card>
+            <CardContent className="divide-y divide-warm-200 p-0">
+              <div className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-warm-500">
+                Complimentary salsas
+              </div>
+              {salsaRowsForDisplay.map((row) => (
+                <div key={row.id} className="flex items-center justify-between p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 text-lg">
+                      🌶️
+                    </div>
+                    <div>
+                      <p className="font-medium text-warm-900">{row.name}</p>
+                      <p className="text-xs text-green-500">Free with your box</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-warm-900">x{row.quantity}</p>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Order summary */}
         <Card className="border-brand-700">
@@ -688,10 +828,17 @@ export default function BoxPage() {
               isComplete={isComplete}
               isPending={isPending}
               saved={saved}
+              salsas={salsas}
+              freeSalsas={freeSalsas}
+              salsaEntitlement={salsaEntitlement}
+              salsaClaimed={salsaClaimed}
+              salsaRemaining={salsaRemaining}
               onAdd={addToCart}
               onRemove={removeFromCart}
               onClear={clearCart}
               onAutoFill={autoFill}
+              onAddSalsa={addFreeSalsa}
+              onRemoveSalsa={removeFreeSalsa}
               onSave={handleSave}
               onConfirm={() => setConfirmStep(true)}
             />
@@ -737,10 +884,17 @@ export default function BoxPage() {
               isComplete={isComplete}
               isPending={isPending}
               saved={saved}
+              salsas={salsas}
+              freeSalsas={freeSalsas}
+              salsaEntitlement={salsaEntitlement}
+              salsaClaimed={salsaClaimed}
+              salsaRemaining={salsaRemaining}
               onAdd={addToCart}
               onRemove={removeFromCart}
               onClear={clearCart}
               onAutoFill={autoFill}
+              onAddSalsa={addFreeSalsa}
+              onRemoveSalsa={removeFreeSalsa}
               onSave={handleSave}
               onConfirm={() => {
                 setShowMobileCart(false);
@@ -764,10 +918,17 @@ function CartPanel({
   isComplete,
   isPending,
   saved,
+  salsas,
+  freeSalsas,
+  salsaEntitlement,
+  salsaClaimed,
+  salsaRemaining,
   onAdd,
   onRemove,
   onClear,
   onAutoFill,
+  onAddSalsa,
+  onRemoveSalsa,
   onSave,
   onConfirm,
 }: {
@@ -778,10 +939,17 @@ function CartPanel({
   isComplete: boolean;
   isPending: boolean;
   saved: boolean;
+  salsas: SalsaProduct[];
+  freeSalsas: Record<string, number>;
+  salsaEntitlement: number;
+  salsaClaimed: number;
+  salsaRemaining: number;
   onAdd: (id: string) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
   onAutoFill: () => void;
+  onAddSalsa: (id: string) => void;
+  onRemoveSalsa: (id: string) => void;
   onSave: () => void;
   onConfirm: () => void;
 }) {
@@ -867,6 +1035,68 @@ function CartPanel({
           <Sparkles className="h-3.5 w-3.5" /> Auto-Fill
         </Button>
       </div>
+
+      {/* Complimentary salsa picker — 1 free 1oz salsa per 3 empanadas.
+          Hidden until the customer earns at least one (3+ empanadas).
+          Styled identically to the /menu version so customers see the
+          same component whether they're ordering pickup or subscribing. */}
+      {salsaEntitlement > 0 && salsas.length > 0 && (
+        <Card className="border-brand-300 bg-brand-50/40">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-warm-900">
+                🎁 Free 1oz salsa{salsaEntitlement > 1 ? "s" : ""}
+              </span>
+              <span className="text-xs font-medium text-warm-600">
+                {salsaClaimed} of {salsaEntitlement} claimed
+              </span>
+            </div>
+            <p className="text-xs text-warm-500">
+              {salsaRemaining > 0
+                ? `Pick ${salsaRemaining} more flavor${salsaRemaining > 1 ? "s" : ""} on the house — yours with every 3 empanadas.`
+                : "All claimed. Add more empanadas to unlock another."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {salsas.map((salsa) => {
+                const claimed = freeSalsas[salsa.id] ?? 0;
+                const shortName = salsa.name
+                  .replace(/^Mama['’]s\s+/i, "")
+                  .replace(/\s*\(1oz\)\s*$/i, "");
+                return (
+                  <div
+                    key={salsa.id}
+                    className={
+                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 " +
+                      (claimed > 0 ? "bg-brand-500/15" : "bg-warm-50")
+                    }
+                  >
+                    <span className="flex-1 truncate text-xs font-medium text-warm-800">
+                      {shortName}
+                    </span>
+                    <button
+                      onClick={() => onRemoveSalsa(salsa.id)}
+                      disabled={claimed === 0}
+                      className="flex h-5 w-5 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Minus className="h-2.5 w-2.5" />
+                    </button>
+                    <span className="w-4 text-center text-xs font-bold text-warm-900">
+                      {claimed}
+                    </span>
+                    <button
+                      onClick={() => onAddSalsa(salsa.id)}
+                      disabled={salsaRemaining <= 0}
+                      className="flex h-5 w-5 items-center justify-center rounded border border-warm-300 text-warm-500 hover:bg-warm-200 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <Plus className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Remaining slots hint */}
       {remaining > 0 && totalItems > 0 && (

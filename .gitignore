@@ -30,6 +30,9 @@ yarn-error.log*
 # user data — contains plaintext passwords, never commit
 scripts/users.csv
 
+# local dev-only SQL helpers — destructive, machine-specific
+scripts/reset-orders-data.sql
+
 # local tool state — machine-specific, never project code
 .claude/
 .dantecode/

@@ -1,6 +1,7 @@
 import type { EventEnvelope, } from "@/types/events";
 import type { UserRole } from "@/types/database";
 import { generateId } from "@/lib/utils";
+import { createServiceClient } from "@/lib/supabase/server";
 
 /** Build a canonical event envelope. In production this would write to an event store / queue. */
 export function createEvent<T extends Record<string, unknown>>(params: {
@@ -33,15 +34,25 @@ export function createEvent<T extends Record<string, unknown>>(params: {
 
 /**
  * Emit an event — logs to audit_events table.
+ *
+ * Always uses a fresh service-role client because migration 00019 locked
+ * audit_events down to service_role only (no public RLS policies). Server
+ * actions that run under a user-context Supabase client would otherwise
+ * trip RLS error 42501 ("new row violates row-level security policy").
+ *
+ * The second `_supabase` parameter is kept only for backward compatibility
+ * with existing call sites; it's ignored. New code can omit it.
+ *
  * In a real deployment this would also publish to a message bus.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function emitEvent<T extends Record<string, unknown>>(
   envelope: EventEnvelope<T>,
-  supabase: any
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars
+  _supabase?: any
 ) {
   try {
-    const { error } = await supabase.from("audit_events").insert({
+    const admin = await createServiceClient();
+    const { error } = await admin.from("audit_events").insert({
       id: envelope.event_id,
       event_type: envelope.event_type,
       producer_track: envelope.producer_track,
